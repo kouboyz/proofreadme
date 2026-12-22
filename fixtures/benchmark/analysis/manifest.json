@@ -1,0 +1,10 @@
+{
+  "version": "1",
+  "cases": [
+    {"case_id": "api-many", "kind": "api", "dataset": "analysis"},
+    {"case_id": "batch-many", "kind": "batch", "dataset": "analysis"},
+    {"case_id": "library-many", "kind": "library", "dataset": "analysis"},
+    {"case_id": "mixed-skew", "kind": "mixed", "dataset": "analysis"},
+    {"case_id": "sparse", "kind": "api", "dataset": "analysis"}
+  ]
+}

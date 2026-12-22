@@ -1,0 +1,8 @@
+<job xmlns="https://jakarta.ee/xml/ns/jakartaee" id="rateReadings" version="2.0">
+  <step id="readUsage" next="calculateCharges">
+    <batchlet ref="readUsageTask"/>
+  </step>
+  <step id="calculateCharges">
+    <batchlet ref="calculateChargesTask"/>
+  </step>
+</job>

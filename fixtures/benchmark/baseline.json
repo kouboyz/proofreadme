@@ -1,0 +1,1573 @@
+{
+  "benchmark_version": "1",
+  "by_cohort": {
+    "added": {
+      "by_section": {
+        "architecture": {
+          "denominator": 1,
+          "numerator": 1,
+          "rate": 1.0
+        },
+        "badges": {
+          "denominator": 4,
+          "numerator": 4,
+          "rate": 1.0
+        },
+        "build": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "features": {
+          "denominator": 4,
+          "numerator": 4,
+          "rate": 1.0
+        },
+        "overview": {
+          "denominator": 4,
+          "numerator": 4,
+          "rate": 1.0
+        },
+        "test": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "tree": {
+          "denominator": 4,
+          "numerator": 4,
+          "rate": 1.0
+        }
+      },
+      "candidate_count": 83,
+      "coverage": {
+        "denominator": 20,
+        "numerator": 9,
+        "rate": 0.45
+      },
+      "errors": {
+        "denominator": 25,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "failures": {},
+      "inclusion": {
+        "denominator": 20,
+        "numerator": 9,
+        "rate": 0.45
+      },
+      "overview_format": {
+        "denominator": 4,
+        "numerator": 4,
+        "rate": 1.0
+      },
+      "overview_recall": {
+        "denominator": 8,
+        "numerator": 1,
+        "rate": 0.125
+      },
+      "planned": 5,
+      "primary_recall": {
+        "denominator": 12,
+        "numerator": 4,
+        "rate": 0.3333333333333333
+      },
+      "scored": 5,
+      "sections": {
+        "denominator": 17,
+        "numerator": 17,
+        "rate": 1.0
+      },
+      "traceability": {
+        "denominator": 25,
+        "numerator": 25,
+        "rate": 1.0
+      },
+      "unresolved": 0,
+      "unscored": 0
+    },
+    "original": {
+      "by_section": {
+        "architecture": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "badges": {
+          "denominator": 5,
+          "numerator": 5,
+          "rate": 1.0
+        },
+        "build": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "features": {
+          "denominator": 5,
+          "numerator": 5,
+          "rate": 1.0
+        },
+        "overview": {
+          "denominator": 5,
+          "numerator": 5,
+          "rate": 1.0
+        },
+        "test": {
+          "denominator": 1,
+          "numerator": 1,
+          "rate": 1.0
+        },
+        "tree": {
+          "denominator": 5,
+          "numerator": 5,
+          "rate": 1.0
+        }
+      },
+      "candidate_count": 12,
+      "coverage": {
+        "denominator": 10,
+        "numerator": 9,
+        "rate": 0.9
+      },
+      "errors": {
+        "denominator": 29,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "failures": {},
+      "inclusion": {
+        "denominator": 9,
+        "numerator": 9,
+        "rate": 1.0
+      },
+      "overview_format": {
+        "denominator": 5,
+        "numerator": 5,
+        "rate": 1.0
+      },
+      "overview_recall": {
+        "denominator": 8,
+        "numerator": 7,
+        "rate": 0.875
+      },
+      "planned": 5,
+      "primary_recall": {
+        "denominator": 8,
+        "numerator": 7,
+        "rate": 0.875
+      },
+      "scored": 5,
+      "sections": {
+        "denominator": 25,
+        "numerator": 25,
+        "rate": 1.0
+      },
+      "traceability": {
+        "denominator": 29,
+        "numerator": 29,
+        "rate": 1.0
+      },
+      "unresolved": 0,
+      "unscored": 0
+    }
+  },
+  "by_kind": {
+    "api": {
+      "by_section": {
+        "architecture": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "badges": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "build": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "features": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "overview": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "test": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "tree": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        }
+      },
+      "candidate_count": 22,
+      "coverage": {
+        "denominator": 7,
+        "numerator": 4,
+        "rate": 0.5714285714285714
+      },
+      "errors": {
+        "denominator": 11,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "failures": {},
+      "inclusion": {
+        "denominator": 7,
+        "numerator": 4,
+        "rate": 0.5714285714285714
+      },
+      "overview_format": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "overview_recall": {
+        "denominator": 4,
+        "numerator": 2,
+        "rate": 0.5
+      },
+      "planned": 3,
+      "primary_recall": {
+        "denominator": 5,
+        "numerator": 3,
+        "rate": 0.6
+      },
+      "scored": 3,
+      "sections": {
+        "denominator": 8,
+        "numerator": 8,
+        "rate": 1.0
+      },
+      "traceability": {
+        "denominator": 11,
+        "numerator": 11,
+        "rate": 1.0
+      },
+      "unresolved": 0,
+      "unscored": 0
+    },
+    "batch": {
+      "by_section": {
+        "architecture": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "badges": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "build": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "features": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "overview": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "test": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "tree": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        }
+      },
+      "candidate_count": 23,
+      "coverage": {
+        "denominator": 6,
+        "numerator": 4,
+        "rate": 0.6666666666666666
+      },
+      "errors": {
+        "denominator": 7,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "failures": {},
+      "inclusion": {
+        "denominator": 6,
+        "numerator": 4,
+        "rate": 0.6666666666666666
+      },
+      "overview_format": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "overview_recall": {
+        "denominator": 3,
+        "numerator": 1,
+        "rate": 0.3333333333333333
+      },
+      "planned": 2,
+      "primary_recall": {
+        "denominator": 4,
+        "numerator": 3,
+        "rate": 0.75
+      },
+      "scored": 2,
+      "sections": {
+        "denominator": 8,
+        "numerator": 8,
+        "rate": 1.0
+      },
+      "traceability": {
+        "denominator": 7,
+        "numerator": 7,
+        "rate": 1.0
+      },
+      "unresolved": 0,
+      "unscored": 0
+    },
+    "library": {
+      "by_section": {
+        "architecture": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "badges": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "build": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "features": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "overview": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "test": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null
+        },
+        "tree": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        }
+      },
+      "candidate_count": 31,
+      "coverage": {
+        "denominator": 6,
+        "numerator": 3,
+        "rate": 0.5
+      },
+      "errors": {
+        "denominator": 6,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "failures": {},
+      "inclusion": {
+        "denominator": 6,
+        "numerator": 3,
+        "rate": 0.5
+      },
+      "overview_format": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "overview_recall": {
+        "denominator": 3,
+        "numerator": 1,
+        "rate": 0.3333333333333333
+      },
+      "planned": 2,
+      "primary_recall": {
+        "denominator": 4,
+        "numerator": 1,
+        "rate": 0.25
+      },
+      "scored": 2,
+      "sections": {
+        "denominator": 8,
+        "numerator": 8,
+        "rate": 1.0
+      },
+      "traceability": {
+        "denominator": 6,
+        "numerator": 6,
+        "rate": 1.0
+      },
+      "unresolved": 0,
+      "unscored": 0
+    },
+    "mixed": {
+      "by_section": {
+        "architecture": {
+          "denominator": 3,
+          "numerator": 3,
+          "rate": 1.0
+        },
+        "badges": {
+          "denominator": 3,
+          "numerator": 3,
+          "rate": 1.0
+        },
+        "build": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0
+        },
+        "features": {
+          "denominator": 3,
+          "numerator": 3,
+          "rate": 1.0
+        },
+        "overview": {
+          "denominator": 3,
+          "numerator": 3,
+          "rate": 1.0
+        },
+        "test": {
+          "denominator": 1,
+          "numerator": 1,
+          "rate": 1.0
+        },
+        "tree": {
+          "denominator": 3,
+          "numerator": 3,
+          "rate": 1.0
+        }
+      },
+      "candidate_count": 19,
+      "coverage": {
+        "denominator": 11,
+        "numerator": 7,
+        "rate": 0.6363636363636364
+      },
+      "errors": {
+        "denominator": 30,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "failures": {},
+      "inclusion": {
+        "denominator": 10,
+        "numerator": 7,
+        "rate": 0.7
+      },
+      "overview_format": {
+        "denominator": 3,
+        "numerator": 3,
+        "rate": 1.0
+      },
+      "overview_recall": {
+        "denominator": 6,
+        "numerator": 4,
+        "rate": 0.6666666666666666
+      },
+      "planned": 3,
+      "primary_recall": {
+        "denominator": 7,
+        "numerator": 4,
+        "rate": 0.5714285714285714
+      },
+      "scored": 3,
+      "sections": {
+        "denominator": 18,
+        "numerator": 18,
+        "rate": 1.0
+      },
+      "traceability": {
+        "denominator": 30,
+        "numerator": 30,
+        "rate": 1.0
+      },
+      "unresolved": 0,
+      "unscored": 0
+    }
+  },
+  "cases": [
+    {
+      "candidate_count": 2,
+      "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+      "case_id": "api",
+      "cohort": "original",
+      "coverage": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "covered": [
+        "detail",
+        "list"
+      ],
+      "errors": {
+        "denominator": 5,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "evidence_digest": "160aa2b69b0db8ec7d0f5b18d0259445ef117c86c83962e45c1dc78ba9a3c060",
+      "expectation_digest": "4b08006cf0f0523156395e7cac93f6337e14b1e32a9e9e51419aefddf38b5e77",
+      "failure": null,
+      "findings": [],
+      "inclusion": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "kind": "api",
+      "missing_analysis": [],
+      "missing_generation": [],
+      "missing_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "omitted_sections": [],
+      "output_digest": "6697a3d1b42858060aa68cd8ac9c62795f2cc51dfec60cc0494cf0a274d95584",
+      "overview_checks": {
+        "characters": 54,
+        "duplicate_fact": false,
+        "duplicate_sentence": false,
+        "passes": true,
+        "sentences": 1,
+        "unknown": false
+      },
+      "overview_covered": [
+        "detail",
+        "list"
+      ],
+      "overview_format": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "overview_missing": [],
+      "overview_recall": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "policy_version": "rules-1",
+      "primary_covered": [
+        "detail",
+        "list"
+      ],
+      "primary_missing": [],
+      "primary_recall": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "sections": {
+        "denominator": 4,
+        "numerator": 4,
+        "rate": 1.0
+      },
+      "selection_digest": "41a7256c34e9da62cb3bdacdb4b00ef042a3d1469d01c47d8c501e705d9e4f12",
+      "snapshot": "7cc6bfabb5a7bc0630d2342e0f2bfe937ece78dcc28f2dd65e6d0a8dc8de2f70",
+      "status": "scored",
+      "template_version": "ja-1",
+      "traceability": {
+        "denominator": 5,
+        "numerator": 5,
+        "rate": 1.0
+      },
+      "unavailable_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "unresolved": 0
+    },
+    {
+      "candidate_count": 20,
+      "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+      "case_id": "api-many",
+      "cohort": "added",
+      "coverage": {
+        "denominator": 5,
+        "numerator": 2,
+        "rate": 0.4
+      },
+      "covered": [
+        "cancel",
+        "lookup"
+      ],
+      "errors": {
+        "denominator": 6,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "evidence_digest": "28ee0293e112b6658e9e2daf1bde58719c6f22820693225e1db0206a473ff3d1",
+      "expectation_digest": "6cebeded0adad3cd345fd1f1bdacf2fa622965c74b195d179a014fb94cd57006",
+      "failure": null,
+      "findings": [],
+      "inclusion": {
+        "denominator": 5,
+        "numerator": 2,
+        "rate": 0.4
+      },
+      "kind": "api",
+      "missing_analysis": [],
+      "missing_generation": [
+        "change",
+        "confirm",
+        "create"
+      ],
+      "missing_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "omitted_sections": [],
+      "output_digest": "7147db1b4b9b3df7f7fb5bdf271fcfc4c8a045cc6535f27e029f391541e0d2a9",
+      "overview_checks": {
+        "characters": 92,
+        "duplicate_fact": false,
+        "duplicate_sentence": false,
+        "passes": true,
+        "sentences": 1,
+        "unknown": false
+      },
+      "overview_covered": [],
+      "overview_format": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "overview_missing": [
+        "create",
+        "lookup"
+      ],
+      "overview_recall": {
+        "denominator": 2,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "policy_version": "rules-1",
+      "primary_covered": [
+        "lookup"
+      ],
+      "primary_missing": [
+        "confirm",
+        "create"
+      ],
+      "primary_recall": {
+        "denominator": 3,
+        "numerator": 1,
+        "rate": 0.3333333333333333
+      },
+      "sections": {
+        "denominator": 4,
+        "numerator": 4,
+        "rate": 1.0
+      },
+      "selection_digest": "0ae91bb692b04959ae4ea7c9ba0254e51fa6e654ab59296217503540ab71a659",
+      "snapshot": "4e241e4f508b9f0eba01eaf15135f622ffd1a0698d179b0ea5d6252e69934de6",
+      "status": "scored",
+      "template_version": "ja-1",
+      "traceability": {
+        "denominator": 6,
+        "numerator": 6,
+        "rate": 1.0
+      },
+      "unavailable_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "unresolved": 0
+    },
+    {
+      "candidate_count": 2,
+      "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+      "case_id": "batch",
+      "cohort": "original",
+      "coverage": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "covered": [
+        "export"
+      ],
+      "errors": {
+        "denominator": 2,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "evidence_digest": "ea5af5c0fd870ec5853767f7b0e982c2a240d5bbeccbe015cd85c505aafe6e7a",
+      "expectation_digest": "2c80c11606305090f12541b44950520134f8e6333d0c4b7d26723abd61381540",
+      "failure": null,
+      "findings": [],
+      "inclusion": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "kind": "batch",
+      "missing_analysis": [],
+      "missing_generation": [],
+      "missing_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "omitted_sections": [],
+      "output_digest": "8eedb0732fd05b546036950b30a03e9fa75b2bc4ebf58cc793a190c008abda02",
+      "overview_checks": {
+        "characters": 43,
+        "duplicate_fact": false,
+        "duplicate_sentence": false,
+        "passes": true,
+        "sentences": 1,
+        "unknown": false
+      },
+      "overview_covered": [
+        "export"
+      ],
+      "overview_format": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "overview_missing": [],
+      "overview_recall": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "policy_version": "rules-1",
+      "primary_covered": [
+        "export"
+      ],
+      "primary_missing": [],
+      "primary_recall": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "sections": {
+        "denominator": 4,
+        "numerator": 4,
+        "rate": 1.0
+      },
+      "selection_digest": "37f43286925af85b32004bc4e869ea60617605319e30d4b0b7845dff721509c6",
+      "snapshot": "c35c7c46c175e4c742164cc5f35f81c6a01c6e7e79a69d6477f8ddce2dee62f5",
+      "status": "scored",
+      "template_version": "ja-1",
+      "traceability": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "unavailable_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "unresolved": 0
+    },
+    {
+      "candidate_count": 21,
+      "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+      "case_id": "batch-many",
+      "cohort": "added",
+      "coverage": {
+        "denominator": 5,
+        "numerator": 3,
+        "rate": 0.6
+      },
+      "covered": [
+        "collect",
+        "export",
+        "import"
+      ],
+      "errors": {
+        "denominator": 5,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "evidence_digest": "ed3af80295dfbee28edbdbc7a590270fb60bbbc23e6d8b94b90292ece8c7a560",
+      "expectation_digest": "ae086648328e4289acfe00c72f17716f30cf30bb130c55ded10413dd2e906f4d",
+      "failure": null,
+      "findings": [],
+      "inclusion": {
+        "denominator": 5,
+        "numerator": 3,
+        "rate": 0.6
+      },
+      "kind": "batch",
+      "missing_analysis": [],
+      "missing_generation": [
+        "rate",
+        "validate"
+      ],
+      "missing_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "omitted_sections": [],
+      "output_digest": "8a9fafc89ac3e29ce7113542349317c4539ee3c0e19a0493ddae1ef7ad931723",
+      "overview_checks": {
+        "characters": 51,
+        "duplicate_fact": false,
+        "duplicate_sentence": false,
+        "passes": true,
+        "sentences": 1,
+        "unknown": false
+      },
+      "overview_covered": [],
+      "overview_format": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "overview_missing": [
+        "export",
+        "rate"
+      ],
+      "overview_recall": {
+        "denominator": 2,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "policy_version": "rules-1",
+      "primary_covered": [
+        "collect",
+        "export"
+      ],
+      "primary_missing": [
+        "rate"
+      ],
+      "primary_recall": {
+        "denominator": 3,
+        "numerator": 2,
+        "rate": 0.6666666666666666
+      },
+      "sections": {
+        "denominator": 4,
+        "numerator": 4,
+        "rate": 1.0
+      },
+      "selection_digest": "74f2bf54287d290a01871bfdb4e6c6dc01419430559a44045e34ff8d913ab760",
+      "snapshot": "3c81281665ea3035a76568e7beb124be67546fee2a8a7f134e4d97ca820c8f8e",
+      "status": "scored",
+      "template_version": "ja-1",
+      "traceability": {
+        "denominator": 5,
+        "numerator": 5,
+        "rate": 1.0
+      },
+      "unavailable_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "unresolved": 0
+    },
+    {
+      "candidate_count": 1,
+      "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+      "case_id": "library",
+      "cohort": "original",
+      "coverage": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "covered": [
+        "money"
+      ],
+      "errors": {
+        "denominator": 1,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "evidence_digest": "78f43e549f5288fc41668dbb279dbcd6086bfb5226cad73818fd70bee0a0a64a",
+      "expectation_digest": "40acde9188bd5929fe6555883ff65aa9d9c2d06c3be76d58c7285e8b1ee48ab4",
+      "failure": null,
+      "findings": [],
+      "inclusion": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "kind": "library",
+      "missing_analysis": [],
+      "missing_generation": [],
+      "missing_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "omitted_sections": [],
+      "output_digest": "88ab59929916a8d7c57b51a1681313c6f25a7eb3ad8336e339d82dc2695f28e0",
+      "overview_checks": {
+        "characters": 28,
+        "duplicate_fact": false,
+        "duplicate_sentence": false,
+        "passes": true,
+        "sentences": 1,
+        "unknown": false
+      },
+      "overview_covered": [
+        "money"
+      ],
+      "overview_format": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "overview_missing": [],
+      "overview_recall": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "policy_version": "rules-1",
+      "primary_covered": [
+        "money"
+      ],
+      "primary_missing": [],
+      "primary_recall": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "sections": {
+        "denominator": 4,
+        "numerator": 4,
+        "rate": 1.0
+      },
+      "selection_digest": "a594582705ea8c0786ce5ebac80cc06c29f0d17a7f36b0c3dbcc40263f731e65",
+      "snapshot": "ee67a02f73c9268bd3be8c5c2c16c1579b94bd5ad39425b5291606e4da0d7578",
+      "status": "scored",
+      "template_version": "ja-1",
+      "traceability": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "unavailable_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "unresolved": 0
+    },
+    {
+      "candidate_count": 30,
+      "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+      "case_id": "library-many",
+      "cohort": "added",
+      "coverage": {
+        "denominator": 5,
+        "numerator": 2,
+        "rate": 0.4
+      },
+      "covered": [
+        "address",
+        "coordinates"
+      ],
+      "errors": {
+        "denominator": 5,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "evidence_digest": "1d3e93457e9860842d352bfd3ace84b7e526b67ae032a56ea3edd2db77472c9b",
+      "expectation_digest": "fe4b87cf3cf5b55b2cc51ff8fae571e2fed1e057ae109d5d19453a7888945a3d",
+      "failure": null,
+      "findings": [],
+      "inclusion": {
+        "denominator": 5,
+        "numerator": 2,
+        "rate": 0.4
+      },
+      "kind": "library",
+      "missing_analysis": [],
+      "missing_generation": [
+        "geocode",
+        "match",
+        "plan"
+      ],
+      "missing_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "omitted_sections": [],
+      "output_digest": "df62dc6dae8383740d3c5f49efb2ba8fe00f3e2e5d89fc1ba7f5a4489fa9a408",
+      "overview_checks": {
+        "characters": 68,
+        "duplicate_fact": false,
+        "duplicate_sentence": false,
+        "passes": true,
+        "sentences": 1,
+        "unknown": false
+      },
+      "overview_covered": [],
+      "overview_format": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "overview_missing": [
+        "geocode",
+        "plan"
+      ],
+      "overview_recall": {
+        "denominator": 2,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "policy_version": "rules-1",
+      "primary_covered": [],
+      "primary_missing": [
+        "geocode",
+        "match",
+        "plan"
+      ],
+      "primary_recall": {
+        "denominator": 3,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "sections": {
+        "denominator": 4,
+        "numerator": 4,
+        "rate": 1.0
+      },
+      "selection_digest": "c16bfa9637d9161dcccaca510ffef397530e513c9cdcd2c2b93ae2163a70f50c",
+      "snapshot": "e48385d3e0c3bb0e6591c53e32b60908f9cf88bb07ead51960d4119af9c68c03",
+      "status": "scored",
+      "template_version": "ja-1",
+      "traceability": {
+        "denominator": 5,
+        "numerator": 5,
+        "rate": 1.0
+      },
+      "unavailable_sections": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "unresolved": 0
+    },
+    {
+      "candidate_count": 3,
+      "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+      "case_id": "mixed",
+      "cohort": "original",
+      "coverage": {
+        "denominator": 2,
+        "numerator": 1,
+        "rate": 0.5
+      },
+      "covered": [
+        "lookup"
+      ],
+      "errors": {
+        "denominator": 7,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "evidence_digest": "dc1c9a78b5e18c3218b3c2809173bb0e817552d7bfbdea4e7531f2f15211b2de",
+      "expectation_digest": "36afa0c1c481843b1ca6d690278c396b420f84eb7a879c23136cb54afd002870",
+      "failure": null,
+      "findings": [],
+      "inclusion": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "kind": "mixed",
+      "missing_analysis": [
+        "export"
+      ],
+      "missing_generation": [],
+      "missing_sections": [
+        "test"
+      ],
+      "omitted_sections": [],
+      "output_digest": "74ec223fe0fa285aade127e4ff8319b349fabd62eee2312ff3bff6114788cb35",
+      "overview_checks": {
+        "characters": 72,
+        "duplicate_fact": false,
+        "duplicate_sentence": false,
+        "passes": true,
+        "sentences": 1,
+        "unknown": false
+      },
+      "overview_covered": [
+        "lookup"
+      ],
+      "overview_format": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "overview_missing": [
+        "export"
+      ],
+      "overview_recall": {
+        "denominator": 2,
+        "numerator": 1,
+        "rate": 0.5
+      },
+      "policy_version": "rules-1",
+      "primary_covered": [
+        "lookup"
+      ],
+      "primary_missing": [
+        "export"
+      ],
+      "primary_recall": {
+        "denominator": 2,
+        "numerator": 1,
+        "rate": 0.5
+      },
+      "sections": {
+        "denominator": 6,
+        "numerator": 6,
+        "rate": 1.0
+      },
+      "selection_digest": "19934958b937c5ff3efa24ca005353979283daba4f908362d27e8c6ab6948edc",
+      "snapshot": "fac7e0a8ea7b865b4415fbfbdfcb88ec606fd34092871a427e6a439329dd2301",
+      "status": "scored",
+      "template_version": "ja-1",
+      "traceability": {
+        "denominator": 7,
+        "numerator": 7,
+        "rate": 1.0
+      },
+      "unavailable_sections": [
+        "test"
+      ],
+      "unresolved": 0
+    },
+    {
+      "candidate_count": 12,
+      "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+      "case_id": "mixed-skew",
+      "cohort": "added",
+      "coverage": {
+        "denominator": 5,
+        "numerator": 2,
+        "rate": 0.4
+      },
+      "covered": [
+        "events",
+        "lookup"
+      ],
+      "errors": {
+        "denominator": 9,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "evidence_digest": "81ec43bf27d1a700e1e18899edf39e37c10697fedc63b1f7ec6a0b7653a8493f",
+      "expectation_digest": "83b195114bc12d46b2053d59f2e74e8ce23267d3ffb538b4f9981ba9bbc81889",
+      "failure": null,
+      "findings": [],
+      "inclusion": {
+        "denominator": 5,
+        "numerator": 2,
+        "rate": 0.4
+      },
+      "kind": "mixed",
+      "missing_analysis": [],
+      "missing_generation": [
+        "dispatch",
+        "parcel",
+        "register"
+      ],
+      "missing_sections": [
+        "build",
+        "test"
+      ],
+      "omitted_sections": [],
+      "output_digest": "2e46d4ba52a65db484cd231b61d280d5fe6289f56cf87af3fb1da6d555b5dd2e",
+      "overview_checks": {
+        "characters": 54,
+        "duplicate_fact": false,
+        "duplicate_sentence": false,
+        "passes": true,
+        "sentences": 1,
+        "unknown": false
+      },
+      "overview_covered": [
+        "lookup"
+      ],
+      "overview_format": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "overview_missing": [
+        "dispatch"
+      ],
+      "overview_recall": {
+        "denominator": 2,
+        "numerator": 1,
+        "rate": 0.5
+      },
+      "policy_version": "rules-1",
+      "primary_covered": [
+        "lookup"
+      ],
+      "primary_missing": [
+        "dispatch",
+        "register"
+      ],
+      "primary_recall": {
+        "denominator": 3,
+        "numerator": 1,
+        "rate": 0.3333333333333333
+      },
+      "sections": {
+        "denominator": 5,
+        "numerator": 5,
+        "rate": 1.0
+      },
+      "selection_digest": "d569e43185ab80f435094293bdc311cbefa550fb7a1bacdbdf2f25f6479a7307",
+      "snapshot": "57f4c32418d674a0ca4ac2121cbd20354a9ed01f1b5fff34cfb3d2b27a9fcd0e",
+      "status": "scored",
+      "template_version": "ja-1",
+      "traceability": {
+        "denominator": 9,
+        "numerator": 9,
+        "rate": 1.0
+      },
+      "unavailable_sections": [
+        "build",
+        "test"
+      ],
+      "unresolved": 0
+    },
+    {
+      "candidate_count": 4,
+      "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+      "case_id": "reactor",
+      "cohort": "original",
+      "coverage": {
+        "denominator": 4,
+        "numerator": 4,
+        "rate": 1.0
+      },
+      "covered": [
+        "account",
+        "check",
+        "lookup",
+        "reconcile"
+      ],
+      "errors": {
+        "denominator": 14,
+        "numerator": 0,
+        "rate": 0.0
+      },
+      "evidence_digest": "8b92b0d5aa93b36c68f3ec1f223a4ad80a27a819fcbd0288c108d12ed607258b",
+      "expectation_digest": "d275238549efabab8f77c6dadf442f0a44f428f82a687535c2b054cd6b7c356f",
+      "failure": null,
+      "findings": [],
+      "inclusion": {
+        "denominator": 4,
+        "numerator": 4,
+        "rate": 1.0
+      },
+      "kind": "mixed",
+      "missing_analysis": [],
+      "missing_generation": [],
+      "missing_sections": [],
+      "omitted_sections": [],
+      "output_digest": "db274af3ad6387c4869a6191ed48ac8e1f63bb1510b8cf70c66d791d51671df3",
+      "overview_checks": {
+        "characters": 72,
+        "duplicate_fact": false,
+        "duplicate_sentence": false,
+        "passes": true,
+        "sentences": 1,
+        "unknown": false
+      },
+      "overview_covered": [
+        "lookup",
+        "reconcile"
+      ],
+      "overview_format": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "overview_missing": [],
+      "overview_recall": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "policy_version": "rules-1",
+      "primary_covered": [
+        "lookup",
+        "reconcile"
+      ],
+      "primary_missing": [],
+      "primary_recall": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "sections": {
+        "denominator": 7,
+        "numerator": 7,
+        "rate": 1.0
+      },
+      "selection_digest": "591672e088d30bc2c59b4aaa589fdc3c89c14cebb9291cef49956a7abacf590a",
+      "snapshot": "b821c19261035e9904f4857f1bccc7849a561ebcb7ab8007dc6a34fb4bd257f7",
+      "status": "scored",
+      "template_version": "ja-1",
+      "traceability": {
+        "denominator": 14,
+        "numerator": 14,
+        "rate": 1.0
+      },
+      "unavailable_sections": [],
+      "unresolved": 0
+    },
+    {
+      "candidate_count": 0,
+      "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "case_id": "sparse",
+      "cohort": "added",
+      "coverage": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null
+      },
+      "covered": [],
+      "errors": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null
+      },
+      "evidence_digest": "b298fcdfa4caeb31cfccd450d742fcd276116a682f6448d61d21187814af05d5",
+      "expectation_digest": "e89ddd2395b39481d28a34536d50b1e3789596dc0087296bae6eebfaed87c73c",
+      "failure": null,
+      "findings": [],
+      "inclusion": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null
+      },
+      "kind": "api",
+      "missing_analysis": [],
+      "missing_generation": [],
+      "missing_sections": [
+        "badges",
+        "overview",
+        "features",
+        "tree",
+        "architecture",
+        "build",
+        "test"
+      ],
+      "omitted_sections": [],
+      "output_digest": "58498aff1e38e921d7c8783d29e898725d27b7931c49859b345fc7dec780d773",
+      "overview_checks": {
+        "characters": null,
+        "duplicate_fact": null,
+        "duplicate_sentence": null,
+        "passes": null,
+        "sentences": null,
+        "unknown": true
+      },
+      "overview_covered": [],
+      "overview_format": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null
+      },
+      "overview_missing": [],
+      "overview_recall": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null
+      },
+      "policy_version": "rules-1",
+      "primary_covered": [],
+      "primary_missing": [],
+      "primary_recall": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null
+      },
+      "sections": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null
+      },
+      "selection_digest": "fe1d2b70e24526ff22094a14282b232abf769b7a4ab9105cdd291db52f480307",
+      "snapshot": "eaab35821fce4e7e1ad174e99cd0fa99b692d011e1bbf778740aecc5c00202be",
+      "status": "scored",
+      "template_version": "ja-1",
+      "traceability": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null
+      },
+      "unavailable_sections": [
+        "badges",
+        "overview",
+        "features",
+        "tree",
+        "architecture",
+        "build",
+        "test"
+      ],
+      "unresolved": 0
+    }
+  ],
+  "dataset_versions": {
+    "added": {
+      "analysis": "1",
+      "generation": "1"
+    },
+    "original": {
+      "analysis": "1",
+      "generation": "1"
+    }
+  },
+  "extractor_versions": {
+    "batch_xml": "1",
+    "ci": "1",
+    "java": "1",
+    "maven": "2"
+  },
+  "limits": {
+    "features": 5,
+    "overview": 2,
+    "overview_characters": 120
+  },
+  "not_evaluated": [
+    "real_repository_accuracy",
+    "runtime_environment",
+    "naturalness",
+    "reader_comprehension",
+    "model_variability",
+    "cost",
+    "latency",
+    "publication"
+  ],
+  "overall": {
+    "by_section": {
+      "architecture": {
+        "denominator": 3,
+        "numerator": 3,
+        "rate": 1.0
+      },
+      "badges": {
+        "denominator": 9,
+        "numerator": 9,
+        "rate": 1.0
+      },
+      "build": {
+        "denominator": 2,
+        "numerator": 2,
+        "rate": 1.0
+      },
+      "features": {
+        "denominator": 9,
+        "numerator": 9,
+        "rate": 1.0
+      },
+      "overview": {
+        "denominator": 9,
+        "numerator": 9,
+        "rate": 1.0
+      },
+      "test": {
+        "denominator": 1,
+        "numerator": 1,
+        "rate": 1.0
+      },
+      "tree": {
+        "denominator": 9,
+        "numerator": 9,
+        "rate": 1.0
+      }
+    },
+    "candidate_count": 95,
+    "coverage": {
+      "denominator": 30,
+      "numerator": 18,
+      "rate": 0.6
+    },
+    "errors": {
+      "denominator": 54,
+      "numerator": 0,
+      "rate": 0.0
+    },
+    "failures": {},
+    "inclusion": {
+      "denominator": 29,
+      "numerator": 18,
+      "rate": 0.6206896551724138
+    },
+    "overview_format": {
+      "denominator": 9,
+      "numerator": 9,
+      "rate": 1.0
+    },
+    "overview_recall": {
+      "denominator": 16,
+      "numerator": 8,
+      "rate": 0.5
+    },
+    "planned": 10,
+    "primary_recall": {
+      "denominator": 20,
+      "numerator": 11,
+      "rate": 0.55
+    },
+    "scored": 10,
+    "sections": {
+      "denominator": 42,
+      "numerator": 42,
+      "rate": 1.0
+    },
+    "traceability": {
+      "denominator": 54,
+      "numerator": 54,
+      "rate": 1.0
+    },
+    "unresolved": 0,
+    "unscored": 0
+  }
+}

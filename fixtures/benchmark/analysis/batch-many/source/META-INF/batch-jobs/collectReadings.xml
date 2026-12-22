@@ -1,0 +1,8 @@
+<job xmlns="https://jakarta.ee/xml/ns/jakartaee" id="collectReadings" version="2.0">
+  <step id="readMeters" next="storeReadings">
+    <batchlet ref="readMetersTask"/>
+  </step>
+  <step id="storeReadings">
+    <batchlet ref="storeReadingsTask"/>
+  </step>
+</job>

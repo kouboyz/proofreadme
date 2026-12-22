@@ -1,0 +1,29 @@
+{
+  "required_features": [],
+  "facts": [
+    {
+      "id": "test-api",
+      "module": ".",
+      "usage": "test",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "stub.PaymentApi",
+      "file": "src/test/java/stub/PaymentApi.java",
+      "symbol": "PaymentApi",
+      "technology": "Java"
+    },
+    {
+      "id": "test-charge",
+      "module": ".",
+      "usage": "test",
+      "fact_type": "endpoint",
+      "subject": "stub.PaymentApi",
+      "relation": "declares",
+      "object": "POST /payments",
+      "file": "src/test/java/stub/PaymentApi.java",
+      "symbol": "charge",
+      "technology": "Spring MVC"
+    }
+  ]
+}

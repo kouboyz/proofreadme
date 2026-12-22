@@ -3,6 +3,7 @@
 Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用します。最初に、どんな誤りと欠落を検出したいかを小さな例で定義します。生成方法を変えるたびに同じ入力で比較し、改善した点と悪化した点を記録します。
 
 [Phase 1の要件](docs/first-task.md) · [評価仕様](docs/evaluation.md) ·
+[固定ルールとの比較](docs/benchmark.md) ·
 [公開判定](docs/publication-policy.md) · [品質目標](vision.md)
 
 ## ロードマップ
@@ -12,6 +13,7 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 | 1 | 合成リポジトリ、独立した正解データ、評価器、JSONレポート | 正例と誤例の採点が手計算と一致し、同一入力で結果が再現する |
 | 2 | 静的解析とEvidence Store | Java／Mavenの複合構成で本番・テスト・モジュール・出典を区別し、抽出結果を正解と照合できる |
 | 3 | AIを使わないREADME生成 | 7項目を共通テンプレートで描画し、掲載内容と根拠の対応、再現性、既知の欠落を記録できる |
+| 3.5 | 合成10件での固定ルールの成績と比較仕様 | 主要機能の優先度と概要を採点し、採用条件を事前に決め、保存したJSONを再現できる |
 | 4 | AIによる主要機能の選定と概要の作成 | 同一ケースでPhase 3と比較し、誤記、網羅率、出力の変動、費用を説明できる |
 | 5 | 自動検証、再生成、モデル比較、公開判定 | 失敗時の処理が決まり、未確認情報が公開候補に入らない。実際の書き込みは行わない |
 | 6 | 入力変更に対するテスト、ミューテーションテスト、誤記の故障注入 | 入力変更に応じた出力差分と、検査を弱めた場合のテスト失敗を確認できる |
@@ -20,7 +22,7 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 
 各Phaseは独立して検査できるPRに分けます。件数は展開の目安です。実リポジトリの読み取りや書き込みは、対象と権限が決まってから行います。
 
-## Phase 1〜3の開発環境
+## Phase 1〜3.5の開発環境
 
 Python 3.13とuvを使い、Pydanticでデータ形式を検査します。
 テストにはpytestとHypothesis、静的検査と整形にはRuffを使います。PDD Kitの導入は見送ります。
@@ -182,6 +184,74 @@ reports/tools/node_modules/.bin/mmdc -i reports/generated/mixed/README.md -o rep
 reports/tools/node_modules/.bin/mmdc -i reports/generated/reactor/README.md -o reports/reactor.svg
 ```
 
+## Phase 3.5の再現手順
+
+[比較仕様と採用条件](docs/benchmark.md) · [手書きの優先度](fixtures/benchmark/priorities.json) ·
+[固定ルールの実測レポート](fixtures/benchmark/baseline.json)
+
+初回同期の後、同じチェックアウトのルートで実行します。Phase 1〜3のCLIと評価件数は変わりません。
+`evaluate-benchmark` は既定の `--dataset fixtures` から既存5件と `benchmark/` 配下の追加5件を読みます。
+保存先や終了コードは `evaluate-generation` と共通です。
+
+```sh
+export UV_OFFLINE=1
+uv run python -m proofreadme evaluate-benchmark \
+  --samples-dir reports/benchmark-samples --output reports/benchmark.json
+uv run python -m proofreadme evaluate-benchmark \
+  --output reports/benchmark-repeat.json
+uv run python -m proofreadme evaluate-benchmark \
+  --from-dir reports/benchmark-samples --output reports/benchmark-recheck.json
+cmp reports/benchmark.json reports/benchmark-repeat.json
+cmp reports/benchmark.json reports/benchmark-recheck.json
+cmp fixtures/benchmark/baseline.json reports/benchmark.json
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+1. [手計算のテスト](tests/test_benchmark_data.py) は入力と掲載規則から求めた件数を検査します。
+   [再現テスト](tests/test_benchmark_baseline.py) は比較用JSONのない入力コピーでも同じ結果になることを検査します。
+2. 差があれば `diff -u fixtures/benchmark/baseline.json reports/benchmark.json` でケースごとに調べます。
+   先に入力、候補、正解、規則、予算の変更を確認し、次に選択や本文の差、誤記、欠落、失敗の差を確認します。
+3. ケースを追加するときは [追加分の一覧](fixtures/benchmark/analysis/manifest.json) に登録し、
+   解析用正解、[掲載を許可する事実](fixtures/benchmark/generation/manifest.json)、優先度と理由、手計算を先に記入します。
+   既存の5件は参照のまま維持します。比較対象の変更理由と影響範囲を記録し、該当するデータや規則の版を更新します。
+4. 採点契約を変更したときは比較仕様と `benchmark_version` も更新します。
+   基準を改訂するときだけ、旧版との差と手計算を照合し、再実行で一致した実測レポートを `baseline.json` に保存します。
+   評価コマンドやテストから自動更新しません。実測値から正解や手計算を作らないでください。
+
+### 生成した10件のMarkdown検査
+
+[Phase 3と同じツール](#markdownと図の検査) を導入済みの環境で、既定の規則を使います。
+
+```sh
+reports/tools/node_modules/.bin/markdownlint-cli2 'reports/benchmark-samples/*/README.md'
+```
+
+10件とも指摘は0件、終了コードは0です。`api-many` の概要では長いHTTP操作の間に改行を入れ、
+各操作のコード表記を保ちつつ、MD013の既定上限80文字に収めます。概要の形式評価では、改行を含む本文を対象に
+バッククォートを除いて120文字以内かを検査します。
+Markdownの行長と概要の簡潔さは別々に検査します。
+
+### 複合3件の図の検査
+
+上記の10件から、依存・参照の図がある3件をMermaid CLIで描画します。
+macOSのChromeを使う例です。検査用のSVGは生成したREADMEと別に保存します。
+
+```sh
+chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+export PUPPETEER_EXECUTABLE_PATH="$chrome"
+for case_id in mixed reactor mixed-skew
+do
+  reports/tools/node_modules/.bin/mmdc \
+    -i "reports/benchmark-samples/$case_id/README.md" \
+    -o "reports/benchmark-$case_id.svg"
+done
+```
+
+Markdownの図には連番が付きます。各ケースの `reports/benchmark-<ケースID>-1.svg` で、
+矢印が宣言元から参照先へ向き、関係の種類とともにREADMEの説明と一致することを確認します。
+
 ## 変更を評価する方法
 
 | 手法 | 比較するもの | 具体例 |
@@ -208,7 +278,7 @@ Markdownと図は共通設定のmarkdownlint-cli2、Mermaid CLIで検査し、�
 
 ## モデルの比較と失敗時の処理
 
-- Phase 3の固定ルールを基準に、主要機能の選定と概要を別々に評価します。
+- Phase 3の固定ルールを基準に、[Phase 3.5の比較仕様](docs/benchmark.md) で主要機能の選定と概要を別々に評価します。
   入力には正解を含めません。将来モジュール単位で候補を絞るときは全方式に共通の処理として元の根拠IDを保持し、基準も再測定します。
 - AIには構造化した候補の選択、順序、根拠に沿った概要案を任せます。検証できない言い換えは定型文に戻します。図の辺、技術名、パス、コマンドは根拠データから描画します。
 - Codex、Claude Code、Copilot CLI、利用できるGLM・DeepSeek、必要に応じてOllamaを比較します。Promptfooを使う場合も採点規則は共通です。別モデルの評価は欠落や読みやすさの調査に使い、公開可否の決定はプログラムで行います。

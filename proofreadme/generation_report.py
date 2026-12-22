@@ -1,6 +1,7 @@
 """Evaluate generated selections against independent fact and section expectations."""
 
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 from .analysis import extract
@@ -8,7 +9,7 @@ from .analysis.evidence import EvidenceStore, digest
 from .analysis.scanner import Snapshot, scan
 from .analysis_report import AnalysisManifest, Gold, match_facts
 from .generation import Audit, generate, render, save
-from .generation.contract import FEATURE_LIMIT, OVERVIEW_LIMIT, Sections
+from .generation.contract import FEATURE_LIMIT, OVERVIEW_LIMIT, Sections, in_scope
 from .generation.selection import select
 from .models import Identifier, Record, Text
 from .report import InputError, load
@@ -35,6 +36,23 @@ METRICS = ("errors", "traceability", "inclusion", "coverage", "sections")
 def score_generation(
     gold: Gold, allowed: Allowed, snapshot: Snapshot, store: EvidenceStore, audit: Audit
 ) -> dict:
+    result, _ = score_sections(gold, allowed, snapshot, store, audit)
+    return result
+
+
+def ambiguous_overview_steps(store: EvidenceStore) -> set[str]:
+    """The overview names XML steps without the parent Job shown in features."""
+    steps = [f for f in store.facts if f.relation == "has_step" and in_scope(f)]
+    parents = defaultdict(set)
+    for step in steps:
+        parents[step.module, step.object].add(step.subject)
+    return {f.id for f in steps if len(parents[f.module, f.object]) > 1}
+
+
+def score_sections(
+    gold: Gold, allowed: Allowed, snapshot: Snapshot, store: EvidenceStore, audit: Audit
+) -> tuple[dict, set[str]]:
+    """Return the Phase 3 metrics and groups credited specifically in the overview."""
     if (store.repository, store.snapshot) != (
         audit.repository,
         audit.snapshot,
@@ -54,8 +72,7 @@ def score_generation(
     extracted = {a.feature for a in answers.values()} & required
     selected, traced, bad_refs, findings = set(), set(), set(), set()
     available = {answer.id for answer in answers.values()}
-    unavailable, omitted = [], []
-    covered = set()
+    unavailable, omitted, credited = [], [], {}
     for section, items in audit.sections:
         permitted = set(
             allowed.features if section == "overview" else getattr(allowed, section)
@@ -78,8 +95,15 @@ def score_generation(
                 else:
                     valid_ids.add(fid)
         # A correct feature is still present if only its overview citation is wrong.
-        if section == "features":
-            covered = {answers[fid].feature for fid in valid_ids} & required
+        if section in {"features", "overview"}:
+            # Ambiguous steps are still true and traceable facts. Withhold only
+            # their parent-specific overview credit, before grouping citations.
+            excluded = (
+                ambiguous_overview_steps(store) if section == "overview" else set()
+            )
+            credited[section] = {
+                answers[fid].feature for fid in valid_ids - excluded
+            } & required
         if not (permitted & available):
             unavailable.append(section)
         elif not valid_ids:
@@ -87,7 +111,8 @@ def score_generation(
 
     eligible = len(Sections.model_fields) - len(unavailable)
     errors = {fid for fid, _, _ in findings}
-    return {
+    covered = credited["features"]
+    result = {
         "sections": metric(eligible - len(omitted), eligible),
         "omitted_sections": omitted,
         "unavailable_sections": unavailable,
@@ -104,9 +129,10 @@ def score_generation(
         ],
         "unresolved": len(store.unresolved),
     }
+    return result, credited["overview"]
 
 
-def summarize(rows: list[dict]) -> dict:
+def summarize(rows: list[dict], metrics: tuple[str, ...] = METRICS) -> dict:
     scored = [row for row in rows if row["status"] == "scored"]
     by_section = {}
     for section in Sections.model_fields:
@@ -126,7 +152,7 @@ def summarize(rows: list[dict]) -> dict:
                 sum(r[key]["numerator"] for r in scored),
                 sum(r[key]["denominator"] for r in scored),
             )
-            for key in METRICS
+            for key in metrics
         },
     }
 
@@ -179,25 +205,33 @@ def read_audit(root: Path, store: EvidenceStore) -> Audit:
     return audit
 
 
-def evaluate_case(
+@dataclass
+class VerifiedSample:
+    store: EvidenceStore
+    audit: Audit
+    files: dict[str, str]
+    overview_groups: set[str]
+
+
+def evaluate_sample(
     gold: Gold,
     allowed: Allowed,
     snapshot: Snapshot,
     name: str,
     samples_dir: Path | None,
     from_dir: Path | None,
-) -> dict:
+) -> tuple[dict, VerifiedSample | None]:
     store = extract(snapshot, name)
     if from_dir is None:
         audit, files = generate(store)
     else:
         audit = read_audit(from_dir / name, store)
-    result = score_generation(gold, allowed, snapshot, store, audit)
+    result, overview_groups = score_sections(gold, allowed, snapshot, store, audit)
     check_accounting(store, audit)
     try:
         expected = render(store, audit)
     except ValueError:
-        return {**unscored("invalid_selection"), "findings": result["findings"]}
+        return {**unscored("invalid_selection"), "findings": result["findings"]}, None
     if from_dir is not None:
         check_files(from_dir / name, expected)
     elif files != expected:
@@ -208,7 +242,7 @@ def evaluate_case(
             check_files(samples_dir / name, expected)
         except (OSError, ValueError) as exc:
             raise InputError("output_error") from exc
-    return {
+    row = {
         **result,
         "status": "scored",
         "failure": None,
@@ -218,6 +252,19 @@ def evaluate_case(
         "policy_version": audit.policy_version,
         "template_version": audit.template_version,
     }
+    return row, VerifiedSample(store, audit, expected, overview_groups)
+
+
+def evaluate_case(
+    gold: Gold,
+    allowed: Allowed,
+    snapshot: Snapshot,
+    name: str,
+    samples_dir: Path | None,
+    from_dir: Path | None,
+) -> dict:
+    result, _ = evaluate_sample(gold, allowed, snapshot, name, samples_dir, from_dir)
+    return result
 
 
 def unscored(reason: str) -> dict:
