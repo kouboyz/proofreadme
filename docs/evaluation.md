@@ -25,18 +25,32 @@
 
 ### Phase 1の入力ファイル
 
-[manifest.json](../fixtures/evaluation/manifest.json) の `version` が評価データの版です。`cases` の各要素に `case_id`、`kind`（`api`、`batch`、`library`、`mixed`）、予定する候補IDの配列 `candidates` を指定します。ケースと候補の組を採点の単位とします。IDには英小文字、数字、ハイフン、アンダースコアを使い、先頭は英小文字または数字にします。
+[manifest.json](../fixtures/evaluation/manifest.json) の `version` が評価データの版です。
+`cases` の各要素に `case_id`、`kind`（`api`、`batch`、`library`、`mixed`）、
+予定する候補IDの配列 `candidates` を指定します。ケースと候補の組を採点の単位とします。
+IDには英小文字、数字、ハイフン、アンダースコアを使い、先頭は英小文字または数字にします。
 
 | ケースごとのファイル | 役割 |
 | --- | --- |
 | `source/` | 人が正解を確認するための合成ソースやCI記録。採点時には読み込まない |
-| `reference.json` | `case_id`、必須機能の一覧 `required_features`、根拠IDと出典の対応 `evidence`、許可する事実 `facts`、禁止事項 `forbidden` |
-| `candidates/<候補ID>.json` | `case_id`、`candidate_id`、掲載する事実 `facts`。一覧のIDと一致すること |
+| `reference.json` | ケースID、必須機能、根拠IDと出典の対応、許可する事実、禁止事項 |
+| `candidates/<候補ID>.json` | `case_id`、`candidate_id`、掲載事実 `facts`。IDは一覧と一致 |
 | `expected.json` | テスト専用の期待結果。候補IDごとに診断と機能の一覧、各指標を `[分子, 分母]` で記録 |
 
-事実には `id`、`module`、`usage`（`production`、`test`、`build`、`internal`）、`subject`、`relation`、`object`、`evidence_id` が必要です。`relation` が `build` または `test` のときだけ、`command` に作業場所 `cwd` と実行ファイル名から始まる引数列 `argv` を指定します。引数列の順序も照合します。正解側だけが事実に `feature` を付けられます。禁止事項には事実の `id`、理由コード `reason`、根拠ID `evidence_id` を指定します。
+`reference.json` に `case_id`、必須機能 `required_features`、
+出典の対応表 `evidence`、許可する事実 `facts`、禁止事項 `forbidden` を指定します。
 
-たとえば[複合構成の誤例](../fixtures/evaluation/mixed/candidates/wrong.json)では、`api-common` の依存方向が逆なので `reversed_dependency`、`batch-common` が依存関係を示すimport文の代わりに型定義を参照しているので `evidence_mismatch`、`api-build` の手順を別モジュールに掲載したので `module_mismatch` を記録します。
+事実には `id`、`module`、`usage`（`production`、`test`、`build`、`internal`）、`subject`、
+`relation`、`object`、`evidence_id` が必要です。
+`relation` が `build` または `test` のときだけ、
+`command` に作業場所 `cwd` と実行ファイル名から始まる引数列 `argv` を指定します。引数列の順序も照合します。
+正解側だけが事実に `feature` を付けられます。
+禁止事項には事実の `id`、理由コード `reason`、根拠ID `evidence_id` を指定します。
+
+たとえば[複合構成の誤例](../fixtures/evaluation/mixed/candidates/wrong.json)では、
+`api-common` の依存方向が逆なので `reversed_dependency`、
+`batch-common` が依存関係を示すimport文の代わりに型定義を参照しているので `evidence_mismatch`、
+`api-build` の手順を別モジュールに掲載したので `module_mismatch` を記録します。
 
 ## 採点
 
@@ -67,10 +81,13 @@
 
 JSONには評価データの版、候補の識別子、ケースID、種別、採点状態、理由コードと対象ID、必須機能の欠落、各指標の分子・分母・比率、リポジトリ種別ごとの集計と全体の集計を含めます。キーと配列の順序を固定し、時刻、絶対パス、実行時間などは比較対象から分離します。同じ入力なら同じJSONになることをテストします。
 
-- `cases` はケースID、候補IDの順に並びます。`scored` では `findings` に誤記の対象IDと理由、`covered` と `missing` に掲載済みと未掲載の必須機能を記録します。例として、APIの `list_only` は誤記がなく、`missing` に `detail` が残ります。
+- `cases` はケースID、候補IDの順に並びます。
+  `scored` では `findings` に誤記の対象IDと理由、`covered` と `missing` に掲載済みと未掲載の必須機能を記録します。
+  例として、APIの `list_only` は誤記がなく、`missing` に `detail` が残ります。
 - `errors` と `coverage` の `numerator` は分子、`denominator` は分母、`rate` は0〜1の比率です。同一候補内で事実の全項目が一致した場合に重複を除きます。IDが同じでも内容が異なれば個別に採点します。
 - `unscored` では診断、機能の一覧、両指標を `null` とし、`failure` に欠測（`missing_candidate`）、JSONの破損（`invalid_json`）、形式やIDの不一致（`invalid_candidate`）、採点処理の失敗（`processing_error`）などを記録します。正解データに問題がある場合はそのケースの全候補が評価不能になります。
-- `by_kind` と `overall` には予定数 `planned`、採点済み数 `scored`、評価不能数 `unscored`、原因別の件数 `failures` と、採点できた候補の両指標を記録します。
+- `by_kind` と `overall` には予定数 `planned`、採点済み数 `scored`、評価不能数 `unscored`、
+  原因別の件数 `failures` と、採点できた候補の両指標を記録します。
 
 Phase 2では固定候補とは別に、抽出結果そのものを採点します。レンダリング後のREADMEに掲載データと異なる説明が入り込まないことも確認します。モデルの比較時には正解を含まない入力を共通にし、版、費用、試行回数、出力の変動を別途記録します。
 
@@ -78,9 +95,15 @@ Phase 2では固定候補とは別に、抽出結果そのものを採点しま�
 
 ## Phase 2の採点契約
 
-[解析用の一覧](../fixtures/analysis/manifest.json) に5件を登録し、同じ階層の各ケース名のJSONに手作業で正解を定義します。既存4件の入力はPhase 1の `source/` をそのまま使います。新しい [reactor](../fixtures/analysis/reactor/source) は複合構成として合算します。抽出器は入力ディレクトリだけを受け取ります。
+[解析用の一覧](../fixtures/analysis/manifest.json) に5件を登録し、
+同じ階層の各ケース名のJSONに手作業で正解を定義します。既存4件の入力はPhase 1の `source/` をそのまま使います。
+新しい [reactor](../fixtures/analysis/reactor/source) は複合構成として合算します。
+抽出器は入力ディレクトリだけを受け取ります。
 
-採点対象は出力した全事実です。Mavenの座標・集約・親子・Java設定・依存宣言と内部依存、Javaの公開トップレベル型とモジュール間import、HTTP宣言、Job、Step、CI記録、既存の必須機能を含めます。テスト用途も採点します。ファイル目録と未解決診断は事実とは別に検査します。MixedのCSV出力はPhase 1の必須機能に残します。実行時のデータ形式を推測しない限り、ここはFNが1件残る想定です。
+採点対象は出力した全事実です。
+Mavenの座標・集約・親子・Java設定・依存宣言と内部依存、Javaの公開トップレベル型とモジュール間import、HTTP宣言、Job、Step、
+CI記録、既存の必須機能を含めます。テスト用途も採点します。ファイル目録と未解決診断は事実とは別に検査します。
+MixedのCSV出力はPhase 1の必須機能に残します。実行時のデータ形式を推測しない限り、ここはFNが1件残る想定です。
 
 | ケース | 正解事実 | 必須機能 |
 | --- | ---: | ---: |
@@ -91,16 +114,26 @@ Phase 2では固定候補とは別に、抽出結果そのものを採点しま�
 | reactor | 32 | 4 |
 | 合計 | 50 | 10 |
 
-意味（モジュール、用途、型、主語、関係、対象、scope、技術名、コマンドの全項目）と出典（相対ファイル名、シンボル）を組にして一致を判定します。Javaは構文木上の宣言・import・リテラルの行番号とシンボルを照合します。XMLは要素名・値・id、CIは実行IDまたは定義のキーを確認します。手書きIDは診断用です。Phase 1の単体モジュールはルート `.`、型は完全修飾名、HTTPは宣言、importは静的参照として正解側で対応付けます。機能は正解のうち一致したグループを一度だけ数えます。
+意味（モジュール、用途、型、主語、関係、対象、scope、技術名、コマンドの全項目）と出典（相対ファイル名、シンボル）を組にして一致を判定します。
+Javaは構文木上の宣言・import・リテラルの行番号とシンボルを照合します。XMLは要素名・値・id、CIは実行IDまたは定義のキーを確認します。
+手書きIDは診断用です。Phase 1の単体モジュールはルート `.`、型は完全修飾名、HTTPは宣言、importは静的参照として正解側で対応付けます。
+機能は正解のうち一致したグループを一度だけ数えます。
 
-一致した組をTP、余分な組をFP、欠けた組をFNとします。適合率はTP/(TP+FP)、再現率はTP/(TP+FN)、F1は2TP/(2TP+FP+FN)です。出典追跡率は実ファイルで位置を特定できる抽出事実数を全抽出事実数で割ります。正解との意味の一致とは別に測ります。未解決は診断の件数です。率は分母0なら `null`、種別・全体は採点できたケースの分子・分母を合算します。入力欠落や評価エラーは評価不能として残します。
-
+一致した組をTP、余分な組をFP、欠けた組をFNとします。適合率はTP/(TP+FP)、再現率はTP/(TP+FN)、F1は2TP/(2TP+FP+FN)です。
+出典追跡率は実ファイルで位置を特定できる抽出事実数を全抽出事実数で割ります。正解との意味の一致とは別に測ります。未解決は診断の件数です。
+率は分母0なら `null`、種別・全体は採点できたケースの分子・分母を合算します。入力欠落や評価エラーは評価不能として残します。
 
 ### 出典と評価範囲の注意
 
-- `cases[].false_positives` は余分な抽出事実のID、`false_negatives` は欠落した手書きID、`missing` は欠けた機能です。未解決のファイルがあっても抽出できた分を採点し、診断を `diagnostics` に残します。入力ルートの欠落や正解データの異常は `unscored` として率から除き、件数と原因を集計します。
-- 出典追跡率は主な宣言位置を特定できた割合です。版の解決に関わる親POMの全プロパティ、同名シンボルの一意性、実行記録の真正性を保証する指標ではありません。[親POMへのたどり方](evidence-store.md#親pomへのたどり方) も参照してください。
-- 初回レビューで単体BatchのCIの論理名と物理モジュールの区別を明確にしました。[CI記録](../fixtures/evaluation/batch/source/ci.json) の `cwd` が `.` なので、Phase 2の正解ではJobと同じ物理モジュール `.` を指定し、`subject` に記録上の `batch` を残しました。技術名も宣言元から手で追記し、誤った技術の付与を検出します。正解数と必須機能、Phase 1の全データに変更はありません。
+- `cases[].false_positives` は余分な抽出事実のID、`false_negatives` は欠落した手書きID、
+  `missing` は欠けた機能です。未解決のファイルがあっても抽出できた分を採点し、診断を `diagnostics` に残します。
+  入力ルートの欠落や正解データの異常は `unscored` として率から除き、件数と原因を集計します。
+- 出典追跡率は主な宣言位置を特定できた割合です。版の解決に関わる親POMの全プロパティ、同名シンボルの一意性、実行記録の真正性を保証する指標ではありません。
+  [親POMへのたどり方](evidence-store.md#親pomへのたどり方) も参照してください。
+- 初回レビューで単体BatchのCIの論理名と物理モジュールの区別を明確にしました。
+  [CI記録](../fixtures/evaluation/batch/source/ci.json) の `cwd` が `.` なので、
+  Phase 2の正解ではJobと同じ物理モジュール `.` を指定し、`subject` に記録上の `batch` を残しました。
+  技術名も宣言元から手で追記し、誤った技術の付与を検出します。正解数と必須機能、Phase 1の全データに変更はありません。
 
 ### 合成5件の結果
 
@@ -112,4 +145,54 @@ Phase 2では固定候補とは別に、抽出結果そのものを採点しま�
 | Mixed（2件） | 39 | 0 | 1 | 100% | 97.5% | 98.73% | 0 | 39/39 | 5/6 |
 | 全体 | 49 | 0 | 1 | 100% | 98% | 98.99% | 0 | 49/49 | 9/10 |
 
-[既存Mixedの出力処理](../fixtures/evaluation/mixed/source/batch/src/main/java/batch/EntryWriter.java) は必須機能 `export` の根拠ですが、現在の抽出器ではメソッド本体の出力形式を判定しません。未解決の診断は試みた解析で判断できない場合の記録なので、対応外の処理に伴うFNが診断数を上回ることがあります。
+[既存Mixedの出力処理](../fixtures/evaluation/mixed/source/batch/src/main/java/batch/EntryWriter.java)
+は必須機能 `export` の根拠ですが、現在の抽出器ではメソッド本体の出力形式を判定しません。
+未解決の診断は試みた解析で判断できない場合の記録なので、対応外の処理に伴うFNが診断数を上回ることがあります。
+
+## Phase 3の採点契約
+
+Phase 2の5件と正解50事実をそのまま使います。[掲載を許可する事実](../fixtures/generation/manifest.json) は各出典を読んで項目別に手で指定します。概要には主要機能と同じ候補を使えます。正解のIDや必須グループを生成器には渡しません。代表例の予算は主要機能5件、概要2件です。
+
+| ケース | 掲載事実（重複除外） | 掲載した必須機能 / 抽出済み / 全体 | 見落とせない条件 |
+| --- | ---: | ---: | --- |
+| api | 5 | 2 / 2 / 2 | 2つのGETを区別し、テスト専用Kafkaを除外 |
+| batch | 2 | 1 / 1 / 1 | Jobと配下のStepは同じ機能。実行0件のテスト手順は省略 |
+| library | 1 | 1 / 1 / 1 | 公開recordだけを紹介 |
+| mixed | 7 | 1 / 1 / 2 | Javaの参照2本。ビルドはapiのみ。CSV出力は抽出漏れ |
+| reactor | 14 | 4 / 4 / 4 | Maven依存2本とimport 2本。JobとStepの接続は不明。テスト3件はapiのみ |
+| 全体 | 29 | 9 / 9 / 10 | 誤記0件、出典追跡29/29、生成時の掲載漏れ0件 |
+
+同じ事実を複数の箇所に使っても分母は1件です。いずれかの用途・出典が不正ならその事実は誤記です。
+出典追跡は元のファイルで宣言位置を確認でき、掲載箇所の参照が一致した割合です。主要機能欄に正しく載ったグループだけを数えます。
+他の欄だけでの掲載は加点せず、概要だけの誤記があっても正しい主要機能の得点を保ちます。
+必須機能から抽出済みを引いた差と、抽出済みから掲載済みを引いた差を分けます。空の選択は採点し、欠測や処理失敗は一覧に残して比率から除きます。
+分母0の率は `null` です。
+
+### Phase 3のレポート
+
+- `errors` は誤記率、`traceability` は出典追跡率です。`findings` に事実IDと掲載先、未知の事実、出典の不一致、意味の不一致、掲載先の違反を記録します。
+- `inclusion` は抽出済み必須機能に対する掲載率、`coverage` は全必須機能に対する網羅率です。
+  `missing_analysis` は抽出漏れ、`missing_generation` は掲載漏れです。
+  `missing_sections` は未確認の項目です。数え方は[選定規則](generation.md)も参照してください。
+- `--from-dir` は合成入力を再解析し、監査記録の対象、出典、固定規則に照らした除外理由、
+  保存したREADME・バッジと同じテンプレートによる再描画の一致を確認します。
+  欠測は `missing_output`、本文やSVGの差は `render_mismatch` として評価不能になります。
+  単独生成でも利用できるよう、ケースごとの `evidence.json` は任意です。存在する場合は再解析したStoreとの一致も求めます。
+  実行に失敗したケースも含めて `planned`、`scored`、`unscored` と `failures` を確認します。
+- 誤記率の対象は構造化した掲載事実です。本文の再描画照合は差し替えの検出に使います。
+  同じテンプレートに共通する誤りは再描画だけでは見つからないため、[テスト](../tests/test_generation.py)で図の向き、コマンド、
+  表示語句を別に確認します。任意の自由文や実行環境の正しさは採点しません。`not_evaluated` に未評価の範囲を明記します。
+
+### 未確認の項目と比較時の注意
+
+`sections` は、当該欄に掲載できる正解を抽出できたケースのうち、正しい事実を1件以上載せた割合です。`by_section` で項目別の分子と分母を確認できます。項目内の内容の多さは測りません。
+
+- 5件×7項目の35欄中、掲載できたのは25欄です。
+  未確認10欄（アーキテクチャ3、ビルド3、テスト4）は掲載できる根拠がない `unavailable_sections` です。
+- 根拠があるのに有効な記述がない `omitted_sections` は0欄です。掲載可能な欄に対する率は25/25です。
+- 各ケースの `selection_digest` は掲載順を含む参照の一覧から計算します。同じ得点でも選択や順序の違いを検出できます。
+  入力のスナップショット、方式・テンプレートの版、`limits` と一緒に比較します。
+
+既存5件の主要機能候補は最多4件です。5件の上限を超える入力で重要な機能を優先できるかは、この集計だけでは分かりません。
+[追加のテスト](../tests/test_generation_report.py) は2モジュールの公開型6件のうち6番目を必須にします。
+固定規則では必須機能を抽出できても掲載は0/1です。5件の基準値とは分けて検査します。

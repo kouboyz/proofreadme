@@ -2,9 +2,9 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
-from .models import Candidate, Case, Manifest, Record, Reference, unique_keys
+from .models import Candidate, Case, Manifest, Reference, unique_keys
 from .scoring import metric, score
 
 
@@ -12,7 +12,7 @@ class InputError(Exception):
     """A stable failure code, without raw input or machine-specific paths."""
 
 
-def load[T: Record](path: Path, model: type[T]) -> T:
+def load[T: BaseModel](path: Path, model: type[T]) -> T:
     name = model.__name__.lower()
     try:
         data = json.loads(
