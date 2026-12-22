@@ -18,6 +18,11 @@ def overlaps(output: Path, protected: Path) -> bool:
     )
 
 
+def check_report_path(parser, output: Path | None, bundle: Path | None) -> None:
+    if output and (output.suffix != ".json" or (bundle and overlaps(output, bundle))):
+        parser.error("生成物の外に評価用JSONの保存先を指定してください")
+
+
 def write_report(output: Path | None, result: dict, protected: Path | None) -> None:
     content = (
         json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
@@ -69,6 +74,21 @@ def main() -> int:
     generate_parser.add_argument(
         "--output-dir", type=Path, required=True, help="生成物専用のディレクトリ"
     )
+    experiment = commands.add_parser(
+        "compare-selection", help="合成10件で4方式を3回比較"
+    )
+    source = experiment.add_mutually_exclusive_group(required=True)
+    source.add_argument("--model", help="ローカルOllamaのモデル名とタグ")
+    source.add_argument("--recording", type=Path, help="モデルなしで再生する実測記録")
+    experiment.add_argument(
+        "--output-dir", type=Path, required=True, help="新規の保存先"
+    )
+    experiment.add_argument("--yen-per-hour", type=float, help="計算資源単価（円/時）")
+    replay = commands.add_parser(
+        "verify-selection", help="保存済みの比較結果を再描画・再採点"
+    )
+    replay.add_argument("--from-dir", type=Path, required=True)
+    replay.add_argument("--output", **output)
     for action, description in (
         ("evaluate-generation", "合成ケースのREADMEと掲載記録を評価"),
         ("evaluate-benchmark", "既存・追加ケースで機能選定と概要を評価"),
@@ -84,7 +104,39 @@ def main() -> int:
     args = parser.parse_args()
     protected = bundle = None
     try:
-        if args.action == "analyze":
+        if args.action in {"compare-selection", "verify-selection"}:
+            from .experiment import experiment as run_experiment
+            from .experiment import recheck
+
+            protected = Path("fixtures")
+            if args.action == "compare-selection":
+                from .ollama import Ollama
+
+                if overlaps(args.output_dir, protected) or overlaps(
+                    protected, args.output_dir
+                ):
+                    parser.error("評価データと保存先を分けてください")
+                result = run_experiment(
+                    protected,
+                    args.output_dir,
+                    model=Ollama(args.model) if args.model else None,
+                    recording=args.recording,
+                    yen_per_hour=args.yen_per_hour,
+                )
+            else:
+                bundle = args.from_dir
+                check_report_path(parser, args.output, bundle)
+                result = recheck(protected, bundle)
+            partial = any(
+                not all(row["replayed"])
+                or row["totals"]["unscored"]
+                or row["totals"]["final_failures"]
+                or not row["checks"]["comparable"]
+                for row in result.values()
+            )
+            if args.action == "compare-selection":
+                return int(partial)
+        elif args.action == "analyze":
             from .analysis import analyze
 
             protected = args.repo
@@ -119,11 +171,7 @@ def main() -> int:
                     "評価データと生成物には互いを含まないディレクトリを指定してください"
                 )
             bundle = args.samples_dir or args.from_dir
-            if args.output and (
-                args.output.suffix != ".json"
-                or (bundle and overlaps(args.output, bundle))
-            ):
-                parser.error("生成物の外に評価用JSONの保存先を指定してください")
+            check_report_path(parser, args.output, bundle)
             result = evaluate_samples(
                 args.dataset, samples_dir=args.samples_dir, from_dir=args.from_dir
             )

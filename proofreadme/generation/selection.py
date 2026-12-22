@@ -1,8 +1,9 @@
 """Choose references only. No access to source files, prose or expected answers."""
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 
-from ..analysis.evidence import Evidence, EvidenceStore, Fact
+from ..analysis.evidence import Evidence, EvidenceStore, Fact, digest
 from .contract import (
     BADGES,
     EDGES,
@@ -81,7 +82,23 @@ def feature_candidates(
     return list(features.values())
 
 
-def select(store: EvidenceStore) -> Audit:
+@dataclass
+class Pool:
+    """Common input to ranking, before either section's limit is applied."""
+
+    evidence: dict[str, Evidence]
+    active: list[Fact]
+    build: list[Fact]
+    test: list[Fact]
+    excluded: list[Exclusion]
+    candidates: list[Fact]
+
+    @property
+    def candidates_digest(self) -> str:
+        return digest([[f.id, f.evidence_id] for f in self.candidates])
+
+
+def prepare(store: EvidenceStore) -> Pool:
     store.references()
     evidence = {e.id: e for e in store.evidence}
     ordered = sorted(store.facts, key=lambda f: (f.module, f.object, f.subject, f.id))
@@ -96,6 +113,17 @@ def select(store: EvidenceStore) -> Audit:
             excluded.append(exclude(f, "out_of_scope"))
     build, test = select_commands(ordered, excluded)
     candidates = feature_candidates(active, evidence, excluded)
+    return Pool(evidence, active, build, test, excluded, candidates)
+
+
+def select(store: EvidenceStore) -> Audit:
+    return fixed(store, prepare(store))
+
+
+def fixed(store: EvidenceStore, pool: Pool) -> Audit:
+    active, evidence, candidates = pool.active, pool.evidence, pool.candidates
+    build, test = pool.build, pool.test
+    excluded = pool.excluded.copy()
     features = candidates[:FEATURE_LIMIT]
     excluded.extend(
         exclude(f, "feature_limit", "features") for f in candidates[FEATURE_LIMIT:]

@@ -3,7 +3,7 @@
 Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用します。最初に、どんな誤りと欠落を検出したいかを小さな例で定義します。生成方法を変えるたびに同じ入力で比較し、改善した点と悪化した点を記録します。
 
 [Phase 1の要件](docs/first-task.md) · [評価仕様](docs/evaluation.md) ·
-[固定ルールとの比較](docs/benchmark.md) ·
+[固定ルールとの比較](docs/benchmark.md) · [Phase 4の実測](docs/phase4.md) ·
 [公開判定](docs/publication-policy.md) · [品質目標](vision.md)
 
 ## ロードマップ
@@ -22,7 +22,7 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 
 各Phaseは独立して検査できるPRに分けます。件数は展開の目安です。実リポジトリの読み取りや書き込みは、対象と権限が決まってから行います。
 
-## Phase 1〜3.5の開発環境
+## Phase 1〜4の開発環境
 
 Python 3.13とuvを使い、Pydanticでデータ形式を検査します。
 テストにはpytestとHypothesis、静的検査と整形にはRuffを使います。PDD Kitの導入は見送ります。
@@ -252,6 +252,80 @@ done
 Markdownの図には連番が付きます。各ケースの `reports/benchmark-<ケースID>-1.svg` で、
 矢印が宣言元から参照先へ向き、関係の種類とともにREADMEの説明と一致することを確認します。
 
+## Phase 4の再現手順
+
+[採用条件](docs/benchmark.md#phase-4で採用を検討する条件) · [実測結果と変更例](docs/phase4.md) ·
+[選定と監査](docs/generation.md#phase-4の比較用選定)
+
+### モデルを呼ばずに再生する
+
+依存関係の同期後に、リポジトリのルートで実行します。保存先は `fixtures` の外にある新規ディレクトリです。
+`--recording` は管理下の実測記録を使います。既存のREADMEや採点値を正解として使いません。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m proofreadme evaluate-benchmark --output reports/phase4-baseline.json
+cmp fixtures/benchmark/baseline.json reports/phase4-baseline.json
+uv run python -m proofreadme compare-selection \
+  --recording docs/experiments/phase4.json --output-dir reports/phase4
+uv run python -m proofreadme verify-selection \
+  --from-dir reports/phase4 --output reports/phase4-recheck.json
+cmp reports/phase4/comparison.json reports/phase4-recheck.json
+cmp docs/experiments/phase4.json reports/phase4/recording.json
+```
+
+上のMarkdown検査ツールを導入済みなら、全120件を検査できます。
+
+```sh
+reports/tools/node_modules/.bin/markdownlint-cli2 'reports/phase4/*/*/*/README.md'
+```
+
+`compare-selection` の保存先には次のファイルが入ります。
+
+| ファイル | 確認する内容 |
+| --- | --- |
+| `recording.json` | 実行条件、単価、各ケースの開始時刻と経過時間、失敗コード、切替、候補と選択、採点ハッシュ |
+| `<方式>/<回>/<ケース>/` | `README.md`、バッジ、`evidence.json`、`audit.json` |
+| `<方式>/<回>/scores.json` | 従来の採点と、各欄の選択順 `choices`、概要本文 `overview_text` |
+| `comparison.json` | 方式別の採用条件、集計、変動、各回の差分、ケース別の `lost`・`gained`、評価不能の理由 |
+
+`verify-selection` は記録から再生成・再採点し、結果を標準出力または生成物の外のJSONに出します。
+`replayed` は各回の全件一致、`stable_cases` は独立3回で選択順と概要が一致したケース数です。
+`scores.json` の `not_evaluated` は単一試行の範囲です。費用、時間、変動は `comparison.json` で確認します。
+再生時の経過時間や費用は再計測せず、実験時の記録を引き継ぎます。
+記録全体の `integrity` は意図しない変更の検出用です。入力とハッシュを同時に書き換えた場合の真正性は保証しません。
+
+通常終了は0です。評価不能、照合不一致、最終失敗、比較条件の不一致は結果を残して1を返します。
+記録形式・入力一覧・保存先のエラーは2です。採用条件の未達は実験の失敗と区別し、`eligible` に反映します。
+
+### ローカルモデルで新しく測定する
+
+この手順だけ、ローカルで起動済みのOllamaと導入済みのモデルを使います。
+`UV_OFFLINE` はuvの通信を止めます。モデル呼び出しは `127.0.0.1:11434` に限定します。
+プロキシ、リダイレクト、クラウドモデル、自動ダウンロードは使いません。
+モデル名と版を照合し、各要求の前にモデルのダイジェストを再確認します。合成10件だけを使ってください。
+
+```sh
+uv run --offline python -m proofreadme compare-selection \
+  --model qwen3.6:35b-mlx --output-dir reports/phase4-new
+uv run --offline python -m proofreadme verify-selection \
+  --from-dir reports/phase4-new --output reports/phase4-new-recheck.json
+cmp reports/phase4-new/comparison.json reports/phase4-new-recheck.json
+```
+
+計算資源の時間単価が分かっているときだけ、実行前に `--yen-per-hour` で円/時を指定します。
+全方式で経過秒数に単価を掛けて3,600で割ります。追加額と追加時間は各方式30件の合計から
+固定ルール30件の合計を引いて30で割ります。単価を省略した場合は費用を `null` にします。
+
+[モデルのインターフェース](proofreadme/generation/ai.py) は設定を返す `describe` と
+構造化応答を返す `complete` です。[実モデル](proofreadme/ollama.py) と
+[オフライン用の模擬モデル](tests/test_experiment.py) を分けています。
+方式を追加するときは入力、件数、シードと採点契約を固定し、正例と異常応答のテストを先に用意します。
+保存済みの実測値を新しい正解に転用しません。
+
 ## 変更を評価する方法
 
 | 手法 | 比較するもの | 具体例 |
@@ -280,7 +354,8 @@ Markdownと図は共通設定のmarkdownlint-cli2、Mermaid CLIで検査し、�
 
 - Phase 3の固定ルールを基準に、[Phase 3.5の比較仕様](docs/benchmark.md) で主要機能の選定と概要を別々に評価します。
   入力には正解を含めません。将来モジュール単位で候補を絞るときは全方式に共通の処理として元の根拠IDを保持し、基準も再測定します。
-- AIには構造化した候補の選択、順序、根拠に沿った概要案を任せます。検証できない言い換えは定型文に戻します。図の辺、技術名、パス、コマンドは根拠データから描画します。
+- Phase 4でAIに任せるのは主要機能と概要に載せるIDの選定と順序です。概要は共通の定型文です。
+  図の辺、技術名、パス、コマンドは根拠データから描画します。
 - Codex、Claude Code、Copilot CLI、利用できるGLM・DeepSeek、必要に応じてOllamaを比較します。Promptfooを使う場合も採点規則は共通です。別モデルの評価は欠落や読みやすさの調査に使い、公開可否の決定はプログラムで行います。
 - 候補外の選択や形式違反は理由を返して最大2回まで再試行します。それでも通らないときは固定ルールに戻します。抽出漏れは再解析し、省略した版にも同じ検査を行います。
 - Phase 5で [公開判定の12件](fixtures/publication-cases.json)、全17,496通りの有効入力、
