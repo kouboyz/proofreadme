@@ -98,10 +98,31 @@ class Evidence(Record):
     technology: Text | None = None
 
 
+def fact_id(repository: str, claim: Claim, file: str, symbol: str) -> str:
+    # Exclude the IDs of a deserialized Fact. Line shifts preserve its identity.
+    meaning = claim.model_dump(include=set(Claim.model_fields))
+    return "f_" + digest([repository, meaning, file, symbol])
+
+
+def evidence_id(
+    repository: str,
+    snapshot: str,
+    file: str,
+    line: int | None,
+    symbol: str,
+    extractor: Extractor,
+    version: str,
+    technology: str | None,
+) -> str:
+    return "e_" + digest(
+        [repository, snapshot, file, line, symbol, extractor, version, technology]
+    )
+
+
 class EvidenceStore(Record):
     schema_version: Literal["1"] = "1"
     repository: Text
-    snapshot: Text
+    snapshot: str = Field(pattern=r"^[0-9a-f]{64}$")
     directories: list[str]
     modules: list[str]
     files: list[SourceFile]
@@ -111,6 +132,9 @@ class EvidenceStore(Record):
 
     @model_validator(mode="after")
     def references(self) -> Self:
+        require_unique(self.directories)
+        require_unique(self.modules)
+        require_unique([item.file for item in self.files])
         require_unique([item.id for item in self.facts])
         require_unique([item.id for item in self.evidence])
         modules = set(self.modules)
@@ -119,8 +143,25 @@ class EvidenceStore(Record):
         files = {item.file for item in self.files}
         if any(item.file not in files for item in self.evidence):
             raise ValueError("unknown file")
-        if {f.evidence_id for f in self.facts} != {e.id for e in self.evidence}:
+        refs = {item.id: item for item in self.evidence}
+        if {f.evidence_id for f in self.facts} != refs.keys():
             raise ValueError("inconsistent evidence")
+        for ref in self.evidence:
+            if ref.id != evidence_id(
+                self.repository,
+                self.snapshot,
+                ref.file,
+                ref.line,
+                ref.symbol,
+                ref.extractor,
+                ref.version,
+                ref.technology,
+            ):
+                raise ValueError("inconsistent evidence ID")
+        for fact in self.facts:
+            ref = refs[fact.evidence_id]
+            if fact.id != fact_id(self.repository, fact, ref.file, ref.symbol):
+                raise ValueError("inconsistent fact ID")
         return self
 
 
@@ -165,23 +206,19 @@ class Collector:
             scope=scope,
             command=command,
         )
-        # Stable across line shifts. Evidence is pinned to the actual snapshot.
-        key = [self.repository, claim.model_dump(), source.file, symbol]
-        fact_id = "f_" + digest(key)
-        if fact_id in self.facts:
+        fid = fact_id(self.repository, claim, source.file, symbol)
+        if fid in self.facts:
             return
         version = EXTRACTOR_VERSIONS[extractor]
-        eid = "e_" + digest(
-            [
-                self.repository,
-                self.snapshot,
-                source.file,
-                line,
-                symbol,
-                extractor,
-                version,
-                technology,
-            ]
+        eid = evidence_id(
+            self.repository,
+            self.snapshot,
+            source.file,
+            line,
+            symbol,
+            extractor,
+            version,
+            technology,
         )
         self.evidence[eid] = Evidence(
             id=eid,
@@ -192,4 +229,4 @@ class Collector:
             version=version,
             technology=technology,
         )
-        self.facts[fact_id] = Fact(id=fact_id, evidence_id=eid, **claim.model_dump())
+        self.facts[fid] = Fact(id=fid, evidence_id=eid, **claim.model_dump())

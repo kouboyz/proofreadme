@@ -1,0 +1,45 @@
+{
+  "version": "1",
+  "cases": {
+    "api": {
+      "badges": ["entries", "project", "rest"],
+      "features": ["list-entries", "get-entry"],
+      "tree": ["entries", "project"],
+      "architecture": [],
+      "build": [],
+      "test": []
+    },
+    "batch": {
+      "badges": ["export-job"],
+      "features": ["export-job", "write-step"],
+      "tree": ["export-job"],
+      "architecture": [],
+      "build": [],
+      "test": []
+    },
+    "library": {
+      "badges": ["public-money"],
+      "features": ["public-money"],
+      "tree": ["public-money"],
+      "architecture": [],
+      "build": [],
+      "test": []
+    },
+    "mixed": {
+      "badges": ["api", "lookup-entry", "api-build"],
+      "features": ["lookup-entry", "writer", "entry"],
+      "tree": ["api", "writer", "entry"],
+      "architecture": ["api-common", "batch-common"],
+      "build": ["api-build"],
+      "test": []
+    },
+    "reactor": {
+      "badges": ["controller", "root", "mvc", "spring-batch"],
+      "features": ["account-get", "reconcile", "check", "account"],
+      "tree": ["controller", "config", "account", "root"],
+      "architecture": ["web-core", "jobs-core", "web-import", "batch-import"],
+      "build": ["run"],
+      "test": ["run"]
+    }
+  }
+}

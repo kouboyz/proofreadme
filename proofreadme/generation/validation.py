@@ -1,0 +1,251 @@
+"""Constrain the display vocabulary even when an input's hashes were recomputed."""
+
+import re
+from collections import defaultdict
+from pathlib import PurePosixPath
+from unicodedata import category
+
+from ..analysis.evidence import Evidence, EvidenceStore, Execution, Fact, safe
+from ..analysis.java import VERBS
+from ..analysis.maven import TECH
+from ..analysis.records import FLAGS, GOALS, identifier, relative
+from ..analysis.scanner import classify
+from .contract import (
+    BADGES,
+    EDGES,
+    FEATURE_LIMIT,
+    FEATURES,
+    OVERVIEW_LIMIT,
+    TREE,
+    Audit,
+    command_exclusion,
+    in_scope,
+)
+
+JAVA_TYPES = {"declares_class", "declares_record", "declares_interface"}
+SCOPES = {"compile", "provided", "runtime"}
+
+
+def java_qualified_name(value: str) -> bool:
+    """Keep Java spelling, including combining marks, but exclude invisible controls."""
+    for part in value.split("."):
+        if not part:
+            return False
+        for index, char in enumerate(part):
+            kind = category(char)
+            if kind.startswith("L") or kind in {"Nl", "Sc", "Pc"}:
+                continue
+            if index == 0 or kind not in {"Nd", "Mn", "Mc"}:
+                return False
+    return True
+
+
+def check_ci(
+    f: Fact, ref: Evidence, active: set[str], root_artifact: str | None
+) -> bool:
+    cmd = f.command
+    if not cmd:
+        return False
+    goals = set(cmd.argv[1:]) & GOALS
+    alias = (
+        active == {"."} and identifier(f.subject) and root_artifact in (None, f.subject)
+    )
+    if not (
+        ref.extractor == "ci"
+        and ref.file == "ci.json"
+        and ref.technology == "Maven"
+        and f.module == cmd.cwd
+        and f.module in active
+        and (f.module == f.subject or alias)
+        and cmd.argv[0] in {"mvn", "./mvnw", "mvnw"}
+        and len(cmd.argv) <= 32
+        and goals
+        and set(cmd.argv[1:]) <= GOALS | FLAGS
+        and f.usage == ("test" if goals & {"test", "integration-test"} else "build")
+    ):
+        return False
+    if isinstance(cmd, Execution):
+        return bool(
+            f.relation == "recorded"
+            and f.object == ref.symbol
+            and cmd.tests_verified == (cmd.exit_code == 0 and (cmd.tests_run or 0) > 0)
+            and identifier(f.object)
+            and (not cmd.artifact or relative(cmd.artifact))
+            and (
+                not cmd.tests_run
+                or goals & {"test", "integration-test", "package", "verify", "install"}
+            )
+        )
+    return f.relation == "defines_command" and f.object == cmd.argv[0]
+
+
+def check_declaration(f: Fact, ref: Evidence, usage: str, active: set[str]) -> bool:
+    kind, rel, tech = f.fact_type, f.relation, ref.technology
+    if kind in ("project", "dependency", "module_dependency"):
+        if (
+            ref.extractor != "maven"
+            or usage != "build"
+            or f.subject != f.module
+            or PurePosixPath(ref.file).name != "pom.xml"
+        ):
+            return False
+        if kind == "project":
+            return rel == "maven_project" and f.usage == "build" and tech == "Maven"
+        if f.scope not in SCOPES or f.usage != "production":
+            return False
+        if kind == "dependency":
+            return rel == "declares_dependency" and tech == TECH.get(
+                f.object.rpartition(":")[0]
+            )
+        return rel == "depends_on" and f.object in active and f.object != f.subject
+    if f.usage != "production" or usage != "production" or f.scope is not None:
+        return False
+    if ref.extractor == "batch_xml":
+        return (
+            tech == "Jakarta Batch"
+            and ref.symbol == f.object
+            and identifier(f.object)
+            and (
+                (kind == "job" and rel == "defines_job")
+                or (kind == "step" and rel == "has_step" and identifier(f.subject))
+            )
+        )
+    if ref.extractor != "java" or not ref.file.endswith(".java"):
+        return False
+    if kind == "static_import":
+        return (
+            rel == "imports"
+            and f.subject == f.module
+            and f.object in active
+            and f.subject != f.object
+        )
+    if kind == "java_type":
+        return (
+            rel in JAVA_TYPES
+            and tech == "Java"
+            and f.object.rpartition(".")[2] == ref.symbol
+            and java_qualified_name(f.object)
+        )
+    if kind == "endpoint":
+        verb, _, path = f.object.partition(" ")
+        return (
+            rel == "declares"
+            and tech in {"Spring MVC", "Jakarta REST"}
+            and verb in VERBS
+            and bool(re.fullmatch(r"/[\w./{}~-]*", path))
+        )
+    return (
+        kind in {"job", "step"}
+        and rel == f"defines_{kind}"
+        and tech == "Spring Batch"
+        and ref.symbol == f.object
+        and bool(re.fullmatch(r"[\w./{}~-]+", f.object))
+    )
+
+
+def check_edges(store: EvidenceStore, refs: dict[str, Evidence]) -> None:
+    """Match both ends independently against declarations in this snapshot."""
+    owners = defaultdict(list)
+    projects = defaultdict(list)
+    declarations = set()
+    jobs = set()
+    for f in store.facts:
+        if f.fact_type == "java_type" and f.usage == "production":
+            owners[f.object].append(f.module)
+        elif f.fact_type == "job" and f.usage == "production":
+            jobs.add((refs[f.evidence_id].file, f.object))
+        elif f.fact_type == "project" and f.usage == "build":
+            projects[f.object].append(f.module)
+        elif f.fact_type == "dependency" and f.usage == "production":
+            ref = refs[f.evidence_id]
+            declarations.add((f.module, f.scope, ref.file, ref.symbol, f.object))
+    linked = {
+        (src, scope, file, symbol, projects[gav][0])
+        for src, scope, file, symbol, gav in declarations
+        if len(projects[gav]) == 1
+    }
+    for f in store.facts:
+        if not in_scope(f):
+            continue
+        ref = refs[f.evidence_id]
+        if f.relation == "has_step" and (ref.file, f.subject) not in jobs:
+            raise ValueError("job mismatch")
+        if f.fact_type == "static_import" and owners[ref.symbol] != [f.object]:
+            raise ValueError("import target mismatch")
+        if (
+            f.fact_type == "module_dependency"
+            and (f.module, f.scope, ref.file, ref.symbol, f.object) not in linked
+        ):
+            raise ValueError("dependency target mismatch")
+
+
+def check_inputs(store: EvidenceStore) -> None:
+    if not identifier(store.repository) or not all(relative(m) for m in store.modules):
+        raise ValueError("invalid name")
+    refs = {r.id: r for r in store.evidence}
+    files = {s.file: s for s in store.files}
+    active = {s.module for s in store.files if s.usage in {"production", "build"}}
+    root = next(
+        (
+            f.object.split(":")[1]
+            for f in store.facts
+            if f.fact_type == "project" and f.module == "." and f.object.count(":") == 2
+        ),
+        "" if "pom.xml" in files else None,
+    )
+    for f in store.facts:
+        ref = refs[f.evidence_id]
+        src = files[ref.file]
+        if f.command is not None:
+            if not check_ci(f, ref, active, root):
+                raise ValueError("invalid CI")
+            continue
+        if not in_scope(f) or f.fact_type not in (*BADGES, *EDGES):
+            continue
+        if not (
+            relative(ref.file)
+            and src.module == f.module
+            and PurePosixPath(ref.file).is_relative_to(f.module)
+            and src.usage == classify(PurePosixPath(ref.file))
+            and safe(f.object)
+            and safe(f.subject)
+            and check_declaration(f, ref, src.usage, active)
+        ):
+            raise ValueError("invalid declaration")
+    check_edges(store, refs)
+
+
+def validate_selection(store: EvidenceStore, audit: Audit) -> dict[str, Fact]:
+    """Guard the renderer even if a caller bypassed the default ranking."""
+    store.references()
+    check_inputs(store)
+    if (store.repository, store.snapshot) != (audit.repository, audit.snapshot):
+        raise ValueError("wrong snapshot")
+    if (
+        len(audit.sections.features) > FEATURE_LIMIT
+        or len(audit.sections.overview) > OVERVIEW_LIMIT
+    ):
+        raise ValueError("selection exceeds budget")
+    facts = {f.id: f for f in store.facts}
+    refs = {e.id: e for e in store.evidence}
+    kinds = {
+        "features": FEATURES,
+        "overview": FEATURES,
+        "architecture": EDGES,
+        "tree": TREE,
+        "badges": BADGES,
+    }
+    for section, citations in audit.sections:
+        for item in citations:
+            fact = facts.get(item.fact_id)
+            if not fact or item.evidence_id != fact.evidence_id:
+                raise ValueError("invalid citation")
+            if section in {"build", "test"} or fact.command:
+                target = "build" if section == "badges" else section
+                if target not in {"build", "test"} or command_exclusion(fact, target):
+                    raise ValueError("unverified command")
+            elif not in_scope(fact) or fact.fact_type not in kinds[section]:
+                raise ValueError("ineligible fact")
+            if section == "badges" and not refs[item.evidence_id].technology:
+                raise ValueError("unknown technology")
+    return facts

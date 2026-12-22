@@ -2,14 +2,15 @@
 
 Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用します。最初に、どんな誤りと欠落を検出したいかを小さな例で定義します。生成方法を変えるたびに同じ入力で比較し、改善した点と悪化した点を記録します。
 
-[Phase 1の要件](docs/first-task.md) · [評価仕様](docs/evaluation.md) · [公開判定](docs/publication-policy.md) · [品質目標](vision.md)
+[Phase 1の要件](docs/first-task.md) · [評価仕様](docs/evaluation.md) ·
+[公開判定](docs/publication-policy.md) · [品質目標](vision.md)
 
 ## ロードマップ
 
 | Phase | 成果物 | 次に進むための確認 |
 | --- | --- | --- |
 | 1 | 合成リポジトリ、独立した正解データ、評価器、JSONレポート | 正例と誤例の採点が手計算と一致し、同一入力で結果が再現する |
-| 2 | 静的解析と根拠データの保存（Evidence Store） | Java／Mavenの複合構成で本番・テスト・モジュール・出典を区別し、抽出結果を正解と照合できる |
+| 2 | 静的解析とEvidence Store | Java／Mavenの複合構成で本番・テスト・モジュール・出典を区別し、抽出結果を正解と照合できる |
 | 3 | AIを使わないREADME生成 | 7項目を共通テンプレートで描画し、掲載内容と根拠の対応、再現性、既知の欠落を記録できる |
 | 4 | AIによる主要機能の選定と概要の作成 | 同一ケースでPhase 3と比較し、誤記、網羅率、出力の変動、費用を説明できる |
 | 5 | 自動検証、再生成、モデル比較、公開判定 | 失敗時の処理が決まり、未確認情報が公開候補に入らない。実際の書き込みは行わない |
@@ -19,13 +20,17 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 
 各Phaseは独立して検査できるPRに分けます。件数は展開の目安です。実リポジトリの読み取りや書き込みは、対象と権限が決まってから行います。
 
-## Phase 1・2の開発環境
+## Phase 1〜3の開発環境
 
-Python 3.13とuvを使い、Pydanticでデータ形式を検査します。テストにはpytestとHypothesis、静的検査と整形にはRuffを使います。PDD Kitの導入は見送ります。形式検証が必要な規則が具体化した段階で、通常のテストに対して得られる効果を再評価します。
+Python 3.13とuvを使い、Pydanticでデータ形式を検査します。
+テストにはpytestとHypothesis、静的検査と整形にはRuffを使います。PDD Kitの導入は見送ります。
+形式検証が必要な規則が具体化した段階で、通常のテストに対して得られる効果を再評価します。
 
 ### 新しいチェックアウトでの実行
 
-uvを用意してリポジトリのルートで次のコマンドを実行します。`.python-version` でPython 3.13を指定しています。初回の `uv sync --locked` でPythonと依存パッケージを取得し、`uv.lock` に従って開発用の仮想環境を作成します。以降は同じシェルでuvの通信を無効にします。JDK、Maven、モデル、APIキー、実リポジトリは不要です。
+uvを用意してリポジトリのルートで次のコマンドを実行します。`.python-version` でPython 3.13を指定しています。
+初回の `uv sync --locked` でPythonと依存パッケージを取得し、`uv.lock` に従って開発用の仮想環境を作成します。
+以降は同じシェルでuvの通信を無効にします。JDK、Maven、モデル、APIキー、実リポジトリは不要です。
 
 ```sh
 uv sync --locked
@@ -38,7 +43,9 @@ uv run python -m proofreadme --output reports/repeat.json
 cmp reports/evaluation.json reports/repeat.json
 ```
 
-`cmp` が無出力で終了コード0なら、2回のJSONはバイト単位で一致しています。`reports/` はGitの管理対象外です。`--output` を省くと標準出力にJSONを書き出します。`--dataset` で評価対象の一覧があるディレクトリを変更できます。既定は [fixtures/evaluation](fixtures/evaluation) です。
+`cmp` が無出力で終了コード0なら、2回のJSONはバイト単位で一致しています。`reports/` はGitの管理対象外です。
+`--output` を省くと標準出力にJSONを書き出します。`--dataset` で評価対象の一覧があるディレクトリを変更できます。
+既定は [fixtures/evaluation](fixtures/evaluation) です。
 
 ### Phase 1の結果の確認
 
@@ -58,14 +65,19 @@ cmp reports/evaluation.json reports/repeat.json
 
 ### Phase 1のケースを追加する手順
 
-1. [manifest.json](fixtures/evaluation/manifest.json) にケースID、種別、候補ID一覧を登録し、評価データの版を更新します。ケースIDと同名のディレクトリに合成ソースと模擬CI記録を `source/` として置きます。
-2. 出典を読み、許可する事実、必須機能、禁止事項を `reference.json` に記入します。掲載する事実は `candidates/<候補ID>.json` に独立して記入します。[APIの例](fixtures/evaluation/api)と[入力仕様](docs/evaluation.md)を参照してください。
+1. [manifest.json](fixtures/evaluation/manifest.json) にケースID、種別、候補ID一覧を登録し、
+   評価データの版を更新します。ケースIDと同名のディレクトリに合成ソースと模擬CI記録を `source/` として置きます。
+2. 出典を読み、許可する事実、必須機能、禁止事項を `reference.json` に記入します。
+   掲載する事実は `candidates/<候補ID>.json` に独立して記入します。
+   [APIの例](fixtures/evaluation/api)と[入力仕様](docs/evaluation.md)を参照してください。
 3. 診断、掲載した機能、欠落した機能、各指標の分子と分母を手計算して `expected.json` に固定します。値を変える場合は出典や要件の変更理由を明記し、[集計テスト](tests/test_report.py)と上表の期待値も見直します。評価器の出力から期待値を生成しません。
 4. 変更前にテストで差を確認し、実装を変更してから上記コマンドを再実行します。
 
 ## Phase 2の再現手順
 
-[アーキテクチャと制約](docs/architecture.md)、[保存形式](docs/evidence-store.md)、[採点契約](docs/evaluation.md#phase-2の採点契約) を参照してください。初回同期の後、同じシェルで実行します。uvの既定キャッシュに書き込めない場合は、同期の前に `export UV_CACHE_DIR="$PWD/.uv-cache"` を指定します。
+[アーキテクチャと制約](docs/architecture.md)、[保存形式](docs/evidence-store.md)、
+[採点契約](docs/evaluation.md#phase-2の採点契約) を参照してください。初回同期の後、同じシェルで実行します。
+uvの既定キャッシュに書き込めない場合は、同期の前に `export UV_CACHE_DIR="$PWD/.uv-cache"` を指定します。
 
 ```sh
 export UV_OFFLINE=1
@@ -74,27 +86,101 @@ uv run pytest tests/test_analysis.py tests/test_analysis_report.py tests/test_an
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
-uv run python -m proofreadme analyze --repo fixtures/analysis/reactor/source --repository ledger --output reports/evidence.json
-uv run python -m proofreadme analyze --repo fixtures/analysis/reactor/source --repository ledger --output reports/evidence-repeat.json
+uv run python -m proofreadme analyze \
+  --repo fixtures/analysis/reactor/source --repository ledger \
+  --output reports/evidence.json
+uv run python -m proofreadme analyze \
+  --repo fixtures/analysis/reactor/source --repository ledger \
+  --output reports/evidence-repeat.json
 cmp reports/evidence.json reports/evidence-repeat.json
 uv run python -m proofreadme evaluate-analysis --output reports/analysis.json
 uv run python -m proofreadme evaluate-analysis --output reports/analysis-repeat.json
 cmp reports/analysis.json reports/analysis-repeat.json
 ```
 
-- `analyze` は読み取り専用の `--repo` と任意の論理名 `--repository` を受け取ります。入力パスにはシンボリックリンクを含めません。macOSで一時ディレクトリを指定する場合は `/private/tmp` など実体のパスを使います。出力先には解析対象外を指定します。省略時は標準出力です。
-- `evaluate-analysis` の `--dataset` は `analysis/` と `evaluation/` を含むディレクトリ（既定は `fixtures`）です。評価用一覧と手書き正解は管理下のデータを使います。抽出器は各ケースの `source/` だけを読みます。
+- `analyze` は読み取り専用の `--repo` と任意の論理名 `--repository` を受け取ります。
+  入力パスにはシンボリックリンクを含めません。macOSで一時ディレクトリを指定する場合は `/private/tmp` など実体のパスを使います。
+  出力先には解析対象外を指定します。省略時は標準出力です。
+- `evaluate-analysis` の `--dataset` は `analysis/` と `evaluation/` を含むディレクトリ（既定は
+  `fixtures`）です。評価用一覧と手書き正解は管理下のデータを使います。抽出器は各ケースの `source/` だけを読みます。
 - 新しい2コマンドは通常終了で0、未解決診断または評価不能があるときは結果を残して1、入力ルート・一覧が読めない場合や出力エラーは2を返します。FPやFNの有無は評価結果です。pytestが期待値との差を検査します。
 - [新しい複合構成](fixtures/analysis/reactor/source) は単独で32事実、必須機能4件です。既存4ケースを合わせた全体では適合率49/49、再現率49/50、F1は98/99、出典追跡率49/49、主要機能9/10を期待します。未解決0件でも評価対象にあるCSV出力は欠落します。
 
-親POMの依存管理に関する回帰だけを確認するには `uv run pytest tests/test_analysis.py -k 'inherited or invalid_child_property'` を実行します。子が上書きした版とscope、兄弟モジュールの独立性、直接指定の優先、未解決時の保留を検査します。
+親POMの依存管理に関する回帰だけを確認するには
+`uv run pytest tests/test_analysis.py -k 'inherited or invalid_child_property'`
+を実行します。子が上書きした版とscope、兄弟モジュールの独立性、直接指定の優先、未解決時の保留を検査します。
 
 ### Phase 2の評価を拡張する手順
 
-1. `fixtures/analysis/manifest.json` にケースを追加して版を更新します。新規入力は `fixtures/analysis/<case_id>/source/` に置き、既存のPhase 1データは変更せず参照できます。
+1. `fixtures/analysis/manifest.json` にケースを追加して版を更新します。
+   新規入力は `fixtures/analysis/<case_id>/source/` に置き、既存のPhase 1データは変更せず参照できます。
 2. 抽出器を実行する前にソースと合成CI記録を読み、`fixtures/analysis/<case_id>.json` に事実、ファイル、シンボル、技術名、必須機能グループを記入します。出力からの自動更新は禁止です。
 3. [手計算のテスト](tests/test_analysis_report.py) に期待する分子・分母、誤検出や見逃しを記入します。異常入力・用途の混入は小さな一時コピーで再現します。抽出規則を変更したときは抽出器の版も見直します。
 4. 変更後は両Phaseのテストと上記の再現手順を実行します。出典のずれ、未解決、評価不能、事実と機能の欠落を別々に調べます。
+
+## Phase 3の再現手順
+
+[生成規則と監査記録](docs/generation.md) · [掲載事実の正解](fixtures/generation/manifest.json) ·
+[採点仕様](docs/evaluation.md#phase-3の採点契約) · [見本](docs/examples/reactor/README.md)
+
+上記の同期とPhase 2の解析を済ませ、リポジトリのルートで実行します。出力には解析対象や手書きREADMEを置いていない専用ディレクトリを指定します。既存ファイルの内容が違うときは上書きを拒否するため、生成規則を変更して比較する場合は別の保存先を指定します。
+
+```sh
+export UV_OFFLINE=1
+uv run python -m proofreadme generate --evidence reports/evidence.json \
+  --output-dir reports/ledger
+uv run python -m proofreadme generate --evidence reports/evidence.json \
+  --output-dir reports/ledger-repeat
+diff -r reports/ledger reports/ledger-repeat
+uv run python -m proofreadme evaluate-generation \
+  --samples-dir reports/generated \
+  --output reports/generation.json
+uv run python -m proofreadme evaluate-generation \
+  --samples-dir reports/generated-repeat \
+  --output reports/generation-repeat.json
+diff -r reports/generated reports/generated-repeat
+cmp reports/generation.json reports/generation-repeat.json
+uv run python -m proofreadme evaluate-generation --from-dir reports/generated \
+  --output reports/recheck.json
+cmp reports/generation.json reports/recheck.json
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+- `generate` は保存済みJSONから `README.md`、`audit.json`、必要な `badges/*.svg` を出力します。入力の事実IDと出典IDを再計算します。通常は終了コード0、未解決診断があれば1、入力や出力の異常は2です。
+- `evaluate-generation` は `--dataset`（既定は `fixtures`）の解析用一覧を使います。
+  `--samples-dir` を指定するとケースIDを論理名として生成物と `evidence.json` を保存します。
+  `--samples-dir` と `--dataset` が同一の場合や、一方が他方を含む場合は、
+  ケース別の保存先が入力と重なるのを防ぐため、生成前に終了コード2で停止します。
+  `--from-dir` は同じ配置の既存出力を評価します。
+  単独生成で保存した場合も、解析時の論理名と各ディレクトリ名をケースIDに揃えておけば評価できます。両方を省くとメモリ上だけで生成します。
+  レポートの出力先はケース群の外です。`--output` を省くと標準出力になります。
+- 全件採点できれば0、未解決や評価不能があればレポートを残して1、一覧の入力異常・レポート出力失敗は2です。誤記や欠落の有無はpytestで検査します。
+  期待値は5件採点、誤記0/29、追跡29/29、抽出済み機能の掲載9/9、全体の網羅9/10です。
+  Mixedの `export` だけが `missing_analysis` に残り、`missing_generation` は全件空です。
+  根拠のある25欄はすべて掲載し、10欄は未確認です。
+- ケースを追加するときは解析用の正解を先に作り、生成器を動かす前に `fixtures/generation/manifest.json` の掲載可能な事実と版、[手計算の期待値](tests/test_generation.py)を更新します。規則や表示を変更したら対応する版を見直し、[見本](docs/examples/reactor/README.md)の差を出典に照らして確認します。見本を採点の正解には使いません。
+
+### Markdownと図の検査
+
+Pythonの生成・採点には不要です。構文検査にはNode.jsとインストール済みのChromeを使います。初回のみ次のコマンドで検査ツールを導入します。
+
+```sh
+npm install --prefix reports/tools --ignore-scripts --no-audit --no-fund \
+  --no-save markdownlint-cli2@0.18.1 @mermaid-js/mermaid-cli@11.12.0
+```
+
+導入後はローカルのCLIだけを使います。次はmacOSのChromeの例です。ほかの環境では実行ファイルの場所を合わせてください。
+合成5件で図を持つのはMixedとReactorです。Mermaid CLIが確認用に書き出すSVGはREADMEの生成物と分けます。
+
+```sh
+reports/tools/node_modules/.bin/markdownlint-cli2 'reports/generated/*/README.md'
+chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+export PUPPETEER_EXECUTABLE_PATH="$chrome"
+reports/tools/node_modules/.bin/mmdc -i reports/generated/mixed/README.md -o reports/mixed.svg
+reports/tools/node_modules/.bin/mmdc -i reports/generated/reactor/README.md -o reports/reactor.svg
+```
 
 ## 変更を評価する方法
 
@@ -117,15 +203,19 @@ Phase 1から固定例とプロパティを使い、Phase 6で実際の抽出・
 - **ライブラリ**では配布対象の公開型と内部用の型を区別します。
 - **ビルドとテスト**では同一コミットの環境、作業場所、引数、成果物、新しいレポートを確認します。成功表示だけで全モジュールを実行済みと扱いません。
 
-Javaの構文解析にTree-sitter、CLIにargparseを採用しました。描画にはJinja2を候補とします。Markdownと図は共通設定のmarkdownlint-cli2、Mermaid CLIで検査し、掲載した内容と根拠も別途照合します。
+Javaの構文解析にTree-sitter、CLIにargparseを採用しました。描画にはPythonの定型文とローカルSVGを使います。
+Markdownと図は共通設定のmarkdownlint-cli2、Mermaid CLIで検査し、掲載した内容と根拠も別途照合します。
 
 ## モデルの比較と失敗時の処理
 
-- Phase 3の固定ルールを基準に、同じ候補と採点条件でモデルを比較します。入力には正解を含めません。候補が多い場合はモジュール単位で絞り、元の根拠IDを保持したまま集約します。
+- Phase 3の固定ルールを基準に、主要機能の選定と概要を別々に評価します。
+  入力には正解を含めません。将来モジュール単位で候補を絞るときは全方式に共通の処理として元の根拠IDを保持し、基準も再測定します。
 - AIには構造化した候補の選択、順序、根拠に沿った概要案を任せます。検証できない言い換えは定型文に戻します。図の辺、技術名、パス、コマンドは根拠データから描画します。
 - Codex、Claude Code、Copilot CLI、利用できるGLM・DeepSeek、必要に応じてOllamaを比較します。Promptfooを使う場合も採点規則は共通です。別モデルの評価は欠落や読みやすさの調査に使い、公開可否の決定はプログラムで行います。
 - 候補外の選択や形式違反は理由を返して最大2回まで再試行します。それでも通らないときは固定ルールに戻します。抽出漏れは再解析し、省略した版にも同じ検査を行います。
-- Phase 5で [公開判定の12件](fixtures/publication-cases.json)、全17,496通りの有効入力、異常入力を検査します。評価用の正解がない実リポジトリでは、出典との照合や安全検査の結果から [公開判定](docs/publication-policy.md) を行います。
+- Phase 5で [公開判定の12件](fixtures/publication-cases.json)、全17,496通りの有効入力、
+  異常入力を検査します。
+  評価用の正解がない実リポジトリでは、出典との照合や安全検査の結果から [公開判定](docs/publication-policy.md) を行います。
 
 ## 一括実行と差分更新
 

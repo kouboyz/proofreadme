@@ -5,7 +5,17 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .report import InputError, evaluate
+from .report import InputError, evaluate, load
+
+
+def overlaps(output: Path, protected: Path) -> bool:
+    """Check path components as well as aliases on case-insensitive filesystems."""
+    root = protected.resolve()
+    if output.resolve().is_relative_to(root):
+        return True
+    return root.exists() and any(
+        p.exists() and p.samefile(root) for p in (output, *output.absolute().parents)
+    )
 
 
 def write_report(output: Path | None, result: dict, protected: Path | None) -> None:
@@ -15,15 +25,9 @@ def write_report(output: Path | None, result: dict, protected: Path | None) -> N
     if output is None:
         sys.stdout.buffer.write(content)
         return
-    if protected is not None:
-        root = protected.resolve(strict=True)
-        if output.is_symlink() or output.resolve().is_relative_to(root):
-            raise ValueError("unsafe output")
-        # Also catch case-insensitive aliases. Replace the entry, never truncate
-        # a hard link to an input file.
-        for parent in output.absolute().parents:
-            if parent.exists() and parent.samefile(root):
-                raise ValueError("unsafe output")
+    if protected is not None and (output.is_symlink() or overlaps(output, protected)):
+        raise ValueError("unsafe output")
+    # Replace the entry, never truncate a hard link to an input file.
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as fp:
         tmp = Path(fp.name)
@@ -58,8 +62,25 @@ def main() -> int:
     )
     score_parser.add_argument("--dataset", type=Path, default=Path("fixtures"))
     score_parser.add_argument("--output", **output)
+    generate_parser = commands.add_parser(
+        "generate", help="根拠からREADMEと掲載記録を生成"
+    )
+    generate_parser.add_argument("--evidence", type=Path, required=True)
+    generate_parser.add_argument(
+        "--output-dir", type=Path, required=True, help="生成物専用のディレクトリ"
+    )
+    generation_parser = commands.add_parser(
+        "evaluate-generation", help="合成ケースのREADMEと掲載記録を評価"
+    )
+    generation_parser.add_argument("--dataset", type=Path, default=Path("fixtures"))
+    generation_parser.add_argument("--output", **output)
+    group = generation_parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--samples-dir", type=Path, help="ケース別の生成物と根拠の保存先"
+    )
+    group.add_argument("--from-dir", type=Path, help="保存済みの生成物を再評価")
     args = parser.parse_args()
-    protected = None
+    protected = bundle = None
     try:
         if args.action == "analyze":
             from .analysis import analyze
@@ -68,6 +89,42 @@ def main() -> int:
             store = analyze(args.repo, args.repository)
             result = store.model_dump()
             partial = bool(store.unresolved)
+        elif args.action == "generate":
+            from .analysis.evidence import EvidenceStore
+            from .generation import generate, save
+
+            store = load(args.evidence, EvidenceStore)
+            audit, files = generate(store)
+            try:
+                save(args.output_dir, audit, files)
+            except (OSError, ValueError):
+                parser.error(
+                    "生成物を保存できません。空の専用ディレクトリを指定してください"
+                )
+            return int(bool(store.unresolved))
+        elif args.action == "evaluate-generation":
+            from .generation_report import evaluate_generation
+
+            protected = args.dataset
+            if args.samples_dir and (
+                overlaps(args.samples_dir, protected)
+                or overlaps(protected, args.samples_dir)
+            ):
+                parser.error(
+                    "評価データと生成物には互いを含まないディレクトリを指定してください"
+                )
+            bundle = args.samples_dir or args.from_dir
+            if args.output and (
+                args.output.suffix != ".json"
+                or (bundle and overlaps(args.output, bundle))
+            ):
+                parser.error("生成物の外に評価用JSONの保存先を指定してください")
+            result = evaluate_generation(
+                args.dataset, samples_dir=args.samples_dir, from_dir=args.from_dir
+            )
+            partial = bool(
+                result["overall"]["unscored"] or result["overall"]["unresolved"]
+            )
         elif args.action == "evaluate-analysis":
             from .analysis_report import evaluate_analysis
 
@@ -80,10 +137,12 @@ def main() -> int:
             result = evaluate(args.dataset)
             partial = bool(result["overall"]["unscored"])
     except InputError as exc:
-        parser.error(f"評価対象の一覧を読み込めません（{exc}）")
+        parser.error(f"入力データを読み込めません（{exc}）")
     except (OSError, ValueError):
         parser.error("入力を解析できません")
     try:
+        if bundle and args.output and overlaps(args.output, bundle):
+            parser.error("生成物の外に評価用JSONの保存先を指定してください")
         write_report(args.output, result, protected)
     except (OSError, ValueError):
         parser.error("JSONを書き込めません。解析対象外の保存先を指定してください")

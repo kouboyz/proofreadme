@@ -4,11 +4,17 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
-**Phase 2の静的解析とEvidence Storeを実装しました。** Java／Mavenの合成プロジェクトから、モジュール、用途、依存宣言、静的参照、公開型、HTTPマッピング、Job・Step、CI記録を出典付きで保存できます。Phase 1の固定候補の評価も利用できます。実リポジトリでの精度、README生成、モデル連携、公開判定、GitHubへの反映は今後の検証・開発範囲です。
+**Phase 3でAIを使わないREADME生成と評価を実装しました。**
+Java／Mavenの静的解析結果から7項目のREADME、ローカルSVGバッジ、掲載と除外の記録を作成します。
+合成5件で、掲載事実の誤記、出典追跡、必須機能の欠落を測定します。
+[生成されたREADMEの見本](docs/examples/reactor/README.md) と [掲載規則](docs/generation.md)
+を確認できます。実リポジトリでの精度、モデル連携、公開判定、GitHubへの反映は今後の検証・開発範囲です。
 
-[開発ガイド](development.md) · [アーキテクチャ](docs/architecture.md) · [Evidence Store](docs/evidence-store.md) · [評価仕様](docs/evaluation.md) · [目指す品質](vision.md)
+[開発ガイド](development.md) · [アーキテクチャ](docs/architecture.md) ·
+[Evidence Store](docs/evidence-store.md) · [評価仕様](docs/evaluation.md) ·
+[目指す品質](vision.md)
 
-## 静的解析を試す
+## 静的解析からREADMEを作る
 
 Python 3.13とuvを用意して、リポジトリのルートで実行します。依存関係の導入後はオフラインで動作します。JDK、Maven、モデル、APIキーは不要です。
 
@@ -17,10 +23,26 @@ uv sync --locked
 uv run --offline python -m proofreadme analyze \
   --repo fixtures/analysis/reactor/source --repository ledger \
   --output reports/evidence.json
+uv run --offline python -m proofreadme generate \
+  --evidence reports/evidence.json --output-dir reports/ledger
 uv run --offline python -m proofreadme evaluate-analysis --output reports/analysis.json
+uv run --offline python -m proofreadme evaluate-generation \
+  --samples-dir reports/generated --output reports/generation.json
 ```
 
-`analyze` には解析対象のディレクトリだけを渡し、JSONはその外に保存します。`reports/evidence.json` の `facts` から `evidence_id` を引くと、宣言の場所と抽出器をたどれます。たとえば `api` と `batch` はどちらも `common` を参照し、Kafkaはテスト専用です。対象コードやビルドは実行しません。
+`analyze` には解析対象のディレクトリだけを渡し、JSONはその外に保存します。
+`reports/evidence.json` の `facts` から `evidence_id` を引くと、宣言の場所と抽出器をたどれます。
+たとえば `api` と `batch` はどちらも `common` を参照し、Kafkaはテスト専用です。対象コードやビルドは実行しません。
+
+`generate` は `reports/ledger/README.md` と `badges/`、`audit.json` を作ります。保存先には新しい専用ディレクトリを指定します。内容が異なるファイルを上書きしません。未確認の項目も見出しを残します。
+`--samples-dir` で生成例を保存する場合は、評価データの `--dataset` と互いを含まないディレクトリを選んでください。
+
+## 合成5件の評価結果
+
+`evaluate-generation` は5件のREADMEと根拠を `reports/generated/<ケースID>/` に、
+評価を `reports/generation.json` に保存します。
+掲載事実の誤記は **0/29件**、出典追跡は **29/29件**、抽出済み必須機能の掲載は **9/9件** です。
+全必須機能での網羅率は **9/10件** です。[採点契約](docs/evaluation.md#phase-3の採点契約) に測定範囲をまとめています。
 
 `evaluate-analysis` は合成5件の正解50事実と比較します。49件が一致し、誤検出0件、見逃し1件です。既存の複合ケースにあるCSV出力は静的な宣言から確定できず、必須機能の網羅率は9/10です。この数値は合成データ上の結果です。
 
@@ -30,7 +52,9 @@ uv run --offline python -m proofreadme evaluate-analysis --output reports/analys
 uv run --offline python -m proofreadme --output reports/evaluation.json
 ```
 
-`reports/evaluation.json` の `cases` に候補ごとの誤記理由と欠落した機能、`by_kind` に種別ごとの集計、`overall` に全体の集計が入ります。固定11候補には意図的な誤例を含みます。評価器が期待どおりに検出したかは `uv run --offline pytest` で確認できます。
+`reports/evaluation.json` の `cases` に候補ごとの誤記理由と欠落した機能、`by_kind` に種別ごとの集計、
+`overall` に全体の集計が入ります。固定11候補には意図的な誤例を含みます。
+評価器が期待どおりに検出したかは `uv run --offline pytest` で確認できます。
 
 ## どうやって品質を測るか
 
@@ -42,18 +66,19 @@ uv run --offline python -m proofreadme --output reports/evaluation.json
 | ジョブが毎晩PostgreSQLに書き込むと説明した | 実行時刻と書き込み先の根拠がない |
 | 誤りを避けるためAPIだけを紹介した | 誤記は0件でも主要機能の網羅率は50% |
 
-現在は[合成ケース](fixtures/evaluation)と手計算の期待結果で評価器をテストしています。後続フェーズでは固定ルールで生成したREADMEを比較基準にし、AIによる選定や要約を加えた際も、同じ入力で誤記と網羅率を別々に測ります。
+[固定候補](fixtures/evaluation) と生成結果をそれぞれの手書き正解と照合します。
+AIによる選定や要約を試すときも、同じ入力、同じ候補、同じ掲載件数の上限で誤記と網羅率を測ります。
 
 ## 生成するREADMEの7項目
 
 | 項目 | 掲載の基準 |
 | --- | --- |
-| 主要技術 | 本番・ビルド用途から選び、Shields形式のバッジで表示。外部通信を避ける場合は事前生成したSVGを使用 |
+| 主要技術 | 本番・ビルド用途から選び、Shields形式のローカルSVGバッジで表示 |
 | 概要 | 確認できた対象と提供機能を1〜2文で説明 |
 | 主要機能 | API操作、Job、公開型などから代表的なものを最大5件選定。少数なら全件掲載 |
-| ディレクトリ | Git管理下の主要パスを上位1〜2階層に絞って表示 |
+| ディレクトリ | 出典から主要パスを上位1〜2階層に絞って表示。Gitの追跡状態は未確認 |
 | アーキテクチャ | 根拠のある関係だけを作図。依存方向と関係の種類を短い文章でも説明 |
-| ビルド | 確認済みの作業場所、実行環境、コマンドを記載 |
+| ビルド | CI記録の作業場所、コマンド、成果物を記載。実行環境は未確認 |
 | テスト | 実行を確認した手順を記載。成功扱いでも実行0件なら未確認 |
 
 ## 生成から反映までの設計

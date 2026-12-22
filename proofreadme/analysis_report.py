@@ -132,14 +132,16 @@ def locations(file: str, content: str) -> set[tuple[int | None, str]]:
     return set()
 
 
-def score_analysis(gold: Gold, store: EvidenceStore, snapshot: Snapshot) -> dict:
+def match_facts(
+    gold: Gold, store: EvidenceStore, snapshot: Snapshot
+) -> tuple[dict[str, Expected], set[str]]:
+    """Return the independently matched facts and the physically traced IDs."""
     expected = {key(f, f.file, f.symbol): f for f in gold.facts}
     evidence = {e.id: e for e in store.evidence}
     positions = {}
     matched = set()
-    covered = set()
-    extras = []
-    traced = 0
+    answers = {}
+    traced = set()
     for fact in sorted(store.facts, key=lambda f: f.id):
         ref = evidence.get(fact.evidence_id)
         if (
@@ -147,25 +149,29 @@ def score_analysis(gold: Gold, store: EvidenceStore, snapshot: Snapshot) -> dict
             or store.snapshot != snapshot.id
             or ref.file not in snapshot.contents
         ):
-            extras.append(fact.id)
             continue
         if ref.file not in positions:
             positions[ref.file] = locations(ref.file, snapshot.contents[ref.file])
         if (ref.line, ref.symbol) not in positions[ref.file]:
-            extras.append(fact.id)
             continue
-        traced += 1
+        traced.add(fact.id)
         answer = expected.get(key(fact, ref.file, ref.symbol))
         if (
             answer is None
             or answer.id in matched
             or answer.technology != ref.technology
         ):
-            extras.append(fact.id)
             continue
         matched.add(answer.id)
-        if answer.feature in gold.required_features:
-            covered.add(answer.feature)
+        answers[fact.id] = answer
+    return answers, traced
+
+
+def score_analysis(gold: Gold, store: EvidenceStore, snapshot: Snapshot) -> dict:
+    answers, traced = match_facts(gold, store, snapshot)
+    matched = {a.id for a in answers.values()}
+    covered = {a.feature for a in answers.values()} & set(gold.required_features)
+    extras = sorted(f.id for f in store.facts if f.id not in answers)
     missing = sorted(f.id for f in gold.facts if f.id not in matched)
     return {
         **measures(
@@ -173,7 +179,7 @@ def score_analysis(gold: Gold, store: EvidenceStore, snapshot: Snapshot) -> dict
             len(extras),
             len(missing),
             len(store.unresolved),
-            traced,
+            len(traced),
             len(covered),
             len(gold.required_features),
         ),

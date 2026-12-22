@@ -1,0 +1,190 @@
+"""Japanese template. Resolve the ordered citations without choosing new facts."""
+
+from collections import defaultdict
+from pathlib import PurePosixPath
+
+from ..analysis.evidence import Evidence, EvidenceStore, Execution, Fact
+from .contract import FEATURES, Audit, in_scope, tree_path
+from .validation import validate_selection
+
+HEADINGS = {
+    "badges": "主要技術",
+    "overview": "概要",
+    "features": "主要機能",
+    "tree": "ディレクトリ",
+    "architecture": "アーキテクチャ",
+    "build": "ビルド",
+    "test": "テスト",
+}
+UNKNOWN = {
+    "badges": "主要技術は未確認です。",
+    "overview": "提供機能は未確認です。",
+    "features": "掲載できる機能の宣言は未確認です。",
+    "tree": "主要なパスは未確認です。",
+    "architecture": "モジュール間の依存・参照は未確認です。",
+    "build": "成果物を伴うビルド手順は未確認です。",
+    "test": "テストの実行実績は未確認です。",
+}
+LABELS = {
+    "declares": "HTTP マッピング",
+    "defines_job": "Job",
+    "defines_step": "Step",
+    "has_step": "Step",
+    "declares_class": "公開クラス",
+    "declares_record": "公開レコード",
+    "declares_interface": "公開インターフェース",
+}
+
+
+def badge(tech: str) -> str:
+    width = len(tech) * 8 + 16
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width + 40}" height="20" role="img" aria-label="{tech}">
+  <rect width="{width + 40}" height="20" rx="3" fill="#116457"/>
+  <path fill="#394452" d="M3 0h37v20H3q-3 0-3-3V3q0-3 3-3"/>
+  <g fill="white" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
+    <text x="20" y="14">tech</text>
+    <text x="{40 + width // 2}" y="14">{tech}</text>
+  </g>
+</svg>
+'''
+
+
+def description(f: Fact) -> str:
+    return f"{LABELS[f.relation]} `{f.object}`"
+
+
+def module_prefix(f: Fact, particle: str) -> str:
+    space = "" if f.fact_type == "java_type" else " "
+    return f"`{f.module}` {particle}{space}"
+
+
+def overview(facts: list[Fact], store: EvidenceStore) -> str:
+    first = facts[0]
+    if len(facts) == 2 and first.module != facts[1].module:
+        return (
+            "、".join(module_prefix(f, "に") + description(f) for f in facts)
+            + " があります。"
+        )
+
+    # A single-module selection may still have a namesake outside the overview.
+    labels = [description(f) for f in facts]
+    ambiguous = any(
+        f.module != first.module
+        and f.fact_type in FEATURES
+        and in_scope(f)
+        and description(f) in labels
+        for f in store.facts
+    )
+    prefix = module_prefix(first, "で") if ambiguous else ""
+    if len(facts) == 2 and first.fact_type == facts[1].fact_type == "endpoint":
+        return (
+            prefix
+            + f"`{first.object}` と `{facts[1].object}` の HTTP マッピングを宣言しています。"
+        )
+    return prefix + " と ".join(labels) + " を定義しています。"
+
+
+def wrap_overview(text: str) -> str:
+    """Replace spaces between words with soft breaks, keeping code spans intact."""
+    if len(text) <= 80:
+        return text
+    spaces = [
+        i for i, char in enumerate(text) if char == " " and text[:i].count("`") % 2 == 0
+    ]
+    if not spaces:
+        return text
+    cut = min(spaces, key=lambda i: abs(i - len(text) // 2))
+    return wrap_overview(text[:cut]) + "\n" + wrap_overview(text[cut + 1 :])
+
+
+def feature(f: Fact) -> str:
+    module = "" if f.module == "." else module_prefix(f, "の")
+    if f.relation == "has_step":
+        return f"{module}Job `{f.subject}` に Step `{f.object}` を定義"
+    return f"{module}{description(f)}"
+
+
+def path_label(ref: Evidence) -> str:
+    path = tree_path(ref)
+    if path.endswith("/"):
+        return f"`{path}` 配下の `{PurePosixPath(ref.file).name}`"
+    return f"`{path}`"
+
+
+def architecture(facts: list[Fact]) -> str:
+    pairs = defaultdict(list)
+    for f in facts:
+        label = (
+            f"Maven 依存 ({f.scope})" if f.relation == "depends_on" else "Java import"
+        )
+        pairs[f.subject, f.object].append(label)
+    modules = sorted({m for pair in pairs for m in pair})
+    nodes = {name: f'm{i}["{name}"]' for i, name in enumerate(modules)}
+    graph, lines = ["```mermaid", "flowchart LR"], []
+    for (src, dst), labels in sorted(pairs.items()):
+        relation = " / ".join(labels)
+        graph.append(f'    {nodes[src]} -->|"{relation}"| {nodes[dst]}')
+        lines.append(f"- `{src}` から `{dst}` への {'、'.join(labels)}")
+    return "\n".join(
+        [
+            *graph,
+            "```",
+            "",
+            "矢印は宣言元から参照先に向きます。実行時の呼び出しは未確認です。",
+            "",
+            *lines,
+        ]
+    )
+
+
+def command(f: Fact, *, tests: bool) -> str:
+    run = f.command
+    if not isinstance(run, Execution):
+        raise TypeError("missing CI execution")
+    detail = (
+        f"テスト実行数は{run.tests_run}件" if tests else f"成果物は `{run.artifact}` "
+    )
+    return (
+        f"CI は `{run.cwd}` で `{' '.join(run.argv)}` を実行しました（終了コード{run.exit_code}）。\n"
+        f"{detail}です。実行環境は未確認です。"
+    )
+
+
+def render(store: EvidenceStore, audit: Audit) -> dict[str, str]:
+    facts = validate_selection(store, audit)
+    refs = {e.id: e for e in store.evidence}
+    files = {}
+    blocks = [f"# `{store.repository}`"]
+    for section, citations in audit.sections:
+        selected = [facts[item.fact_id] for item in citations]
+        if not selected:
+            body = UNKNOWN[section]
+        elif section == "badges":
+            images = []
+            for fact in selected:
+                tech = refs[fact.evidence_id].technology
+                path = f"badges/{tech.lower().replace(' ', '-')}.svg"
+                files[path] = badge(tech)
+                images.append(f"![{tech}]({path})")
+            body = "\n".join(images)
+        elif section == "overview":
+            body = wrap_overview(overview(selected, store))
+        elif section == "features":
+            body = "\n".join(f"- {feature(f)}" for f in selected)
+        elif section == "tree":
+            body = "\n".join(f"- {path_label(refs[f.evidence_id])}" for f in selected)
+        elif section == "architecture":
+            body = architecture(selected)
+        elif section == "test":
+            built = {c.fact_id for c in audit.sections.build}
+            body = "\n\n".join(
+                f"上記のビルドで `{f.module}` のテストを{f.command.tests_run}件実行しました。"
+                if f.id in built
+                else command(f, tests=True)
+                for f in selected
+            )
+        else:
+            body = "\n\n".join(command(f, tests=False) for f in selected)
+        blocks.extend([f"## {HEADINGS[section]}", body])
+    files["README.md"] = "\n\n".join(blocks) + "\n"
+    return files
