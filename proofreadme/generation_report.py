@@ -1,6 +1,7 @@
 """Evaluate generated selections against independent fact and section expectations."""
 
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -31,6 +32,7 @@ class GenerationManifest(Record):
 
 
 METRICS = ("errors", "traceability", "inclusion", "coverage", "sections")
+Generator = Callable[[EvidenceStore], tuple[Audit, dict[str, str]]]
 
 
 def score_generation(
@@ -220,10 +222,12 @@ def evaluate_sample(
     name: str,
     samples_dir: Path | None,
     from_dir: Path | None,
+    *,
+    producer: Generator | None = None,
 ) -> tuple[dict, VerifiedSample | None]:
     store = extract(snapshot, name)
     if from_dir is None:
-        audit, files = generate(store)
+        audit, files = (producer or generate)(store)
     else:
         audit = read_audit(from_dir / name, store)
     result, overview_groups = score_sections(gold, allowed, snapshot, store, audit)

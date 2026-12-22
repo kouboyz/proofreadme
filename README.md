@@ -4,11 +4,11 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
-**Phase 3.5で固定ルールの比較対象を合成10件に広げました。**
+**Phase 4でAI選定を比較し、通常のREADME生成には固定ルールを維持しました。**
 Java／Mavenの静的解析結果から7項目のREADME、ローカルSVGバッジ、掲載と除外の記録を作成します。
-主要機能と概要に、優先すべき機能がどれだけ載るかを別々に測れます。
+合成10件でAI選定を試すと最重要機能の掲載は増えましたが、予約取消などの欠落と試行間の変動がありました。
 [生成されたREADMEの見本](docs/examples/reactor/README.md) と [掲載規則](docs/generation.md)
-を確認できます。実リポジトリでの精度、モデル連携、公開判定、GitHubへの反映は今後の検証・開発範囲です。
+を確認できます。実リポジトリでの精度、公開判定、GitHubへの自動反映は今後の検証・開発範囲です。
 
 [開発ガイド](development.md) · [アーキテクチャ](docs/architecture.md) ·
 [Evidence Store](docs/evidence-store.md) · [評価仕様](docs/evaluation.md) ·
@@ -38,6 +38,28 @@ cmp fixtures/benchmark/baseline.json reports/benchmark.json
 
 `generate` は `reports/ledger/README.md` と `badges/`、`audit.json` を作ります。保存先には新しい専用ディレクトリを指定します。内容が異なるファイルを上書きしません。未確認の項目も見出しを残します。
 `--samples-dir` で生成例を保存する場合は、評価データの `--dataset` と互いを含まないディレクトリを選んでください。
+
+## AIを使うと何が変わったか
+
+ローカルのQwenに上限適用前の候補から掲載するIDを選ばせ、従来のテンプレートで描画しました。
+各方式で同じ10件を3回ずつ評価した結果です。全120件で掲載事実の誤記は0件でした。
+
+| 選定方式 | 必須機能 | 最重要 | 概要優先 | 選択順と概要が3回一致 |
+| --- | ---: | ---: | ---: | ---: |
+| 固定ルール | 18/30 | 11/20 | 8/16 | 10/10 |
+| 主要機能のみAI | 23〜24/30 | 17/20 | 8/16 | 7/10 |
+| 概要のみAI | 18/30 | 11/20 | 11〜12/16 | 8/10 |
+| 両方AI | 23/30 | 17〜18/20 | 8〜9/16 | 7/10 |
+
+モデルなしで[実測時の選択](docs/experiments/phase4.json)を再生できます。新しい保存先を指定してください。
+
+```sh
+uv run --offline python -m proofreadme compare-selection \
+  --recording docs/experiments/phase4.json --output-dir reports/phase4
+```
+
+[READMEの変更例と採用を見送った理由](docs/phase4.md) ·
+[再採点と実モデルでの測定手順](development.md#phase-4の再現手順)
 
 ## 固定ルールの比較
 

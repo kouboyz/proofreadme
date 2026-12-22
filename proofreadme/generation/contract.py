@@ -43,6 +43,7 @@ class Exclusion(Citation):
         "container_type",
         "duplicate",
         "feature_limit",
+        "not_selected",
         "definition_only",
         "failed_run",
         "no_build_artifact",

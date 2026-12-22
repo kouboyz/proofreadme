@@ -9,12 +9,13 @@ from pydantic import Field, RootModel, ValidationError, model_validator
 from .analysis.evidence import EXTRACTOR_VERSIONS, digest
 from .analysis.scanner import scan
 from .analysis_report import AnalysisManifest, Gold
-from .generation.contract import FEATURE_LIMIT, OVERVIEW_LIMIT, in_scope
-from .generation.selection import feature_candidates
+from .generation.contract import FEATURE_LIMIT, OVERVIEW_LIMIT
+from .generation.selection import prepare
 from .generation_report import (
     METRICS,
     Allowed,
     GenerationManifest,
+    Generator,
     VerifiedSample,
     evaluate_sample,
     summarize,
@@ -123,11 +124,7 @@ def benchmark_details(
 ) -> dict:
     store, audit = sample.store, sample.audit
     # Reconstruct the full input to ranking before the five-slot cut, without gold.
-    active = sorted(
-        (f for f in store.facts if f.command is None and in_scope(f)),
-        key=lambda f: (f.module, f.object, f.subject, f.id),
-    )
-    candidates = feature_candidates(active, {e.id: e for e in store.evidence}, [])
+    pool = prepare(store)
     available = "overview" not in row["unavailable_sections"]
     cited = [c.fact_id for c in audit.sections.overview]
     checks = overview_checks(
@@ -140,9 +137,9 @@ def benchmark_details(
         **score_priorities(priority, set(row["covered"]), sample.overview_groups),
         "overview_checks": checks,
         "overview_format": metric(int(available and checks["passes"]), int(available)),
-        "candidate_count": len(candidates),
+        "candidate_count": len(pool.candidates),
         "evidence_digest": digest(store.model_dump()),
-        "candidates_digest": digest([[f.id, f.evidence_id] for f in candidates]),
+        "candidates_digest": pool.candidates_digest,
         "expectation_digest": digest(
             {
                 "gold": gold.model_dump(),
@@ -164,7 +161,11 @@ def summarize_benchmark(rows: list[dict]) -> dict:
 
 
 def evaluate_benchmark(
-    dataset: Path, *, samples_dir: Path | None = None, from_dir: Path | None = None
+    dataset: Path,
+    *,
+    samples_dir: Path | None = None,
+    from_dir: Path | None = None,
+    producer: Generator | None = None,
 ) -> dict:
     extra = dataset / "benchmark"
     priorities = load(extra / "priorities.json", Priorities)
@@ -196,12 +197,24 @@ def evaluate_benchmark(
             priority = priorities.for_case(name, gold)
             snapshot = scan(root / case.dataset / name / "source")
             result, sample = evaluate_sample(
-                gold, allowed, snapshot, name, samples_dir, from_dir
+                gold, allowed, snapshot, name, samples_dir, from_dir, producer=producer
             )
             if sample is not None:
                 result.update(
                     benchmark_details(gold, allowed, priority, result, sample)
                 )
+                if producer is not None:
+                    result["choices"] = {
+                        k: [c.fact_id for c in items]
+                        for k, items in sample.audit.sections
+                        if k in {"features", "overview"}
+                    }
+                    result["overview_text"] = (
+                        sample.files["README.md"]
+                        .split("## 概要\n")[1]
+                        .split("\n## 主要機能\n")[0]
+                        .strip()
+                    )
             row.update(result)
         except InputError as exc:
             row.update(unscored(str(exc)))
