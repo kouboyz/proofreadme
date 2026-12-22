@@ -89,12 +89,17 @@ def coordinate(node: Element, props: dict, parent: Project | None = None) -> str
     return ":".join(values)
 
 
-def dependency(node: Element, project: Project) -> tuple[str, str]:
-    props = project.properties
+def dependency_key(node: Element, project: Project) -> str:
     group, artifact = (
-        resolve(field(node, k), props) for k in ("groupId", "artifactId")
+        resolve(field(node, k), project.properties) for k in ("groupId", "artifactId")
     )
-    ga = f"{group}:{artifact}"
+    if not identifier(group) or not identifier(artifact):
+        raise ValueError("unknown dependency key")
+    return f"{group}:{artifact}"
+
+
+def dependency_values(node: Element, ga: str, project: Project) -> tuple[str, str]:
+    props = project.properties
     managed = project.managed.get(ga, ("", "compile"))
     if managed is None or ("*" in project.managed and node.find("scope") is None):
         raise ValueError("unknown management")
@@ -102,14 +107,14 @@ def dependency(node: Element, project: Project) -> tuple[str, str]:
     version = resolve(field(node, "version", ver), props)
     scope = resolve(field(node, "scope", scope), props)
     if (
-        not all(identifier(s) for s in (group, artifact, version))
+        not identifier(version)
         or version in {"LATEST", "RELEASE"}
         or scope not in {"test", "compile", "runtime", "provided"}
         or field(node, "type", "jar") != "jar"
         or node.find("classifier") is not None
     ):
         raise ValueError("unresolved dependency")
-    return f"{ga}:{version}", scope
+    return version, scope
 
 
 def parse_project(text: str) -> Element:
@@ -133,6 +138,34 @@ def parse_project(text: str) -> Element:
         if len(xml.findall(key)) > 1:
             raise ValueError("duplicate section")
     return xml
+
+
+def resolve_management(project: Project, out: Collector) -> None:
+    # Maven interpolates after inheritance. Replay the original declarations
+    # from the oldest parent so even the management keys use this module's properties.
+    lineage = []
+    current = project
+    while current:
+        lineage.append(current)
+        current = current.parent
+
+    for origin in reversed(lineage):
+        for node in origin.xml.findall("dependencyManagement/dependencies/dependency"):
+            key = "*"
+            try:
+                key = dependency_key(node, project)
+                project.managed[key] = dependency_values(node, key, project)
+            except ValueError:
+                # An unresolved managed scope must never fall back to compile.
+                project.managed[key] = None
+                # Report a newly invalid override at the child without repeating
+                # an unchanged diagnostic for every descendant.
+                parent = project.parent
+                already_invalid = (
+                    parent and key in parent.managed and parent.managed[key] is None
+                )
+                if origin is project or not already_invalid:
+                    out.issue(project.source.file, "unresolved_management")
 
 
 def projects(snapshot: Snapshot, out: Collector) -> dict[str, Project]:
@@ -194,27 +227,8 @@ def projects(snapshot: Snapshot, out: Collector) -> dict[str, Project]:
             ("groupId", "artifactId", "version"), gav.split(":"), strict=True
         ):
             props["project." + name] = (value, source)
-        project = Project(
-            source, xml, gav, props, parent.managed.copy() if parent else {}, parent
-        )
-        for node in xml.findall("dependencyManagement/dependencies/dependency"):
-            try:
-                dep, scope = dependency(node, project)
-                ga, version = dep.rsplit(":", 1)
-                project.managed[ga] = (version, scope)
-            except ValueError:
-                # A missing managed version must not turn a test scope into compile.
-                try:
-                    group, artifact = (
-                        resolve(field(node, k), props)
-                        for k in ("groupId", "artifactId")
-                    )
-                    if not identifier(group) or not identifier(artifact):
-                        raise ValueError("unknown management key")
-                    project.managed[f"{group}:{artifact}"] = None
-                except ValueError:
-                    project.managed["*"] = None
-                out.issue(source.file, "unresolved_management")
+        project = Project(source, xml, gav, props, {}, parent)
+        resolve_management(project, out)
         resolved[module] = project
         return project
 
@@ -319,11 +333,12 @@ def extract_maven(snapshot: Snapshot, out: Collector) -> dict[str, str]:
             out.add(src, "maven", name, "module", module, "aggregates", child)
         for node in project.xml.findall("dependencies/dependency"):
             try:
-                dep, scope = dependency(node, project)
+                ga = dependency_key(node, project)
+                version, scope = dependency_values(node, ga, project)
             except ValueError:
                 out.issue(src.file, "unresolved_dependency")
                 continue
-            ga = dep.rsplit(":", 1)[0]
+            dep = f"{ga}:{version}"
             usage = "test" if scope == "test" else "production"
             if src.usage != "build":
                 usage = src.usage

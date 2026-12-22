@@ -11,7 +11,12 @@ from ..models import Command, Record, Text, require_unique
 
 Usage = Literal["production", "test", "sample", "generated", "build", "unknown"]
 Extractor = Literal["maven", "java", "batch_xml", "ci"]
-VERSION = "1"
+EXTRACTOR_VERSIONS: dict[Extractor, str] = {
+    "maven": "2",
+    "java": "1",
+    "batch_xml": "1",
+    "ci": "1",
+}
 
 # Never serialize unbounded free text, exception details or source excerpts.
 SENSITIVE = re.compile(
@@ -165,6 +170,7 @@ class Collector:
         fact_id = "f_" + digest(key)
         if fact_id in self.facts:
             return
+        version = EXTRACTOR_VERSIONS[extractor]
         eid = "e_" + digest(
             [
                 self.repository,
@@ -173,7 +179,7 @@ class Collector:
                 line,
                 symbol,
                 extractor,
-                VERSION,
+                version,
                 technology,
             ]
         )
@@ -183,7 +189,7 @@ class Collector:
             line=line,
             symbol=symbol,
             extractor=extractor,
-            version=VERSION,
+            version=version,
             technology=technology,
         )
         self.facts[fact_id] = Fact(id=fact_id, evidence_id=eid, **claim.model_dump())

@@ -87,6 +87,8 @@ cmp reports/analysis.json reports/analysis-repeat.json
 - 新しい2コマンドは通常終了で0、未解決診断または評価不能があるときは結果を残して1、入力ルート・一覧が読めない場合や出力エラーは2を返します。FPやFNの有無は評価結果です。pytestが期待値との差を検査します。
 - [新しい複合構成](fixtures/analysis/reactor/source) は単独で32事実、必須機能4件です。既存4ケースを合わせた全体では適合率49/49、再現率49/50、F1は98/99、出典追跡率49/49、主要機能9/10を期待します。未解決0件でも評価対象にあるCSV出力は欠落します。
 
+親POMの依存管理に関する回帰だけを確認するには `uv run pytest tests/test_analysis.py -k 'inherited or invalid_child_property'` を実行します。子が上書きした版とscope、兄弟モジュールの独立性、直接指定の優先、未解決時の保留を検査します。
+
 ### Phase 2の評価を拡張する手順
 
 1. `fixtures/analysis/manifest.json` にケースを追加して版を更新します。新規入力は `fixtures/analysis/<case_id>/source/` に置き、既存のPhase 1データは変更せず参照できます。

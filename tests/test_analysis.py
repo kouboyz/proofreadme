@@ -321,6 +321,105 @@ def test_unknown_managed_test_dependency_cannot_default_to_production(tmp_path):
     )
 
 
+@pytest.fixture
+def managed_parent(tmp_path):
+    write(
+        tmp_path,
+        "pom.xml",
+        """<project><modelVersion>4.0.0</modelVersion>
+        <groupId>demo</groupId><artifactId>parent</artifactId><version>1</version>
+        <packaging>pom</packaging>
+        <properties><dep.version>1</dep.version><dep.scope>compile</dep.scope></properties>
+        <dependencyManagement><dependencies><dependency>
+          <groupId>org.apache.kafka</groupId><artifactId>kafka-clients</artifactId>
+          <version>${dep.version}</version><scope>${dep.scope}</scope>
+        </dependency></dependencies></dependencyManagement>
+        </project>""",
+    )
+
+    def child(name, properties="", overrides=""):
+        write(
+            tmp_path,
+            f"{name}/pom.xml",
+            f"""<project><modelVersion>4.0.0</modelVersion>
+            <parent><groupId>demo</groupId><artifactId>parent</artifactId><version>1</version></parent>
+            <artifactId>{name}</artifactId><properties>{properties}</properties>
+            <dependencies><dependency>
+              <groupId>org.apache.kafka</groupId><artifactId>kafka-clients</artifactId>
+              {overrides}
+            </dependency></dependencies></project>""",
+        )
+
+    return child
+
+
+def test_inherited_management_uses_each_child_properties(tmp_path, managed_parent):
+    overrides = "<dep.version>2</dep.version><dep.scope>test</dep.scope>"
+    managed_parent("api", overrides)
+    managed_parent("batch")
+    managed_parent("explicit", overrides, "<version>3</version><scope>runtime</scope>")
+    store = analyze(tmp_path)
+    assert not store.unresolved
+    assert {e.version for e in store.evidence if e.extractor == "maven"} == {"2"}
+    assert {
+        (f.module, f.object, f.scope, f.usage)
+        for f in store.facts
+        if f.fact_type == "dependency"
+    } == {
+        ("api", "org.apache.kafka:kafka-clients:2", "test", "test"),
+        ("batch", "org.apache.kafka:kafka-clients:1", "compile", "production"),
+        ("explicit", "org.apache.kafka:kafka-clients:3", "runtime", "production"),
+    }
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("dep.version", "${missing.version}"),
+        ("dep.scope", "${env.DEP_SCOPE}"),
+        ("dep.scope", "${dep.scope}"),
+    ],
+)
+def test_invalid_child_property_cannot_restore_parent_defaults(
+    tmp_path, managed_parent, key, value
+):
+    managed_parent("api", f"<{key}>{value}</{key}>")
+    store = analyze(tmp_path)
+    assert not any(f.fact_type == "dependency" for f in store.facts)
+    assert [(d.file, d.reason) for d in store.unresolved] == [
+        ("api/pom.xml", "unresolved_dependency"),
+        ("api/pom.xml", "unresolved_management"),
+    ]
+    assert value not in store.model_dump_json()
+
+
+def test_inherited_scope_is_applied_to_module_edges(tmp_path):
+    root = shutil.copytree(REACTOR, tmp_path / "repo")
+    parent = root / "pom.xml"
+    parent.write_text(
+        parent.read_text()
+        .replace("<properties>", "<properties><dep.scope>compile</dep.scope>")
+        .replace("<dependency>", "<dependency><scope>${dep.scope}</scope>")
+    )
+    api = root / "api/pom.xml"
+    api.write_text(
+        api.read_text().replace(
+            "<dependencies>",
+            "<properties><dep.scope>test</dep.scope></properties><dependencies>",
+        )
+    )
+    store = analyze(root)
+    assert not store.unresolved
+    assert {
+        (f.module, f.object, f.scope, f.usage)
+        for f in store.facts
+        if f.fact_type == "module_dependency"
+    } == {
+        ("api", "common", "test", "test"),
+        ("batch", "common", "compile", "production"),
+    }
+
+
 def test_root_alias_and_ci_goals(tmp_path):
     write(tmp_path, "pom.xml", (API / "pom.xml").read_text())
     record = {

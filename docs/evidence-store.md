@@ -68,7 +68,9 @@ uv run --offline python -m proofreadme analyze \
 
 ## 親POMへのたどり方
 
-`api` の `declares_dependency` で `org.example:ledger-core:1.2.0` を調べる場合、直接の出典は [api/pom.xml](../fixtures/analysis/reactor/source/api/pom.xml) の `ledger-core` です。この宣言には版がありません。`api` の `inherits` で親 `.` を確認し、[親のpom.xml](../fixtures/analysis/reactor/source/pom.xml) の `dependencyManagement` で同じgroupIdとartifactIdを探します。版の指定 `${project.version}` は親の版 `1.2.0` を参照します。
+`api` の `declares_dependency` で `org.example:ledger-core:1.2.0` を調べる場合、直接の出典は [api/pom.xml](../fixtures/analysis/reactor/source/api/pom.xml) の `ledger-core` です。この宣言には版がありません。`api` の `inherits` で親 `.` を確認し、[親のpom.xml](../fixtures/analysis/reactor/source/pom.xml) の `dependencyManagement` で同じgroupIdとartifactIdを探します。`${project.version}` は子のプロジェクトの版を指します。この例では子が親の版 `1.2.0` を継承しています。
+
+Maven抽出器の版 `2` では、[Mavenの継承と変数展開の順序](https://maven.apache.org/guides/introduction/introduction-to-the-pom.html#project-interpolation-and-variables) に合わせ、親の管理宣言にある式を子ごとのプロパティで解決します。親の `${dep.scope}` が `compile` でも、子で `dep.scope` を `test` に変更すれば、その子の依存宣言とモジュール間依存はテスト用途になります。解決できない値は未解決として記録します。
 
 各事実の出典IDは主な宣言を1つ指します。この例のような補完に使った全プロパティと管理定義の個別IDは保存していません。スナップショットを保持して同じ入力で確認してください。
 
