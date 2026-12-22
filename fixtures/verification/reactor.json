@@ -1,0 +1,29 @@
+{
+  "execution": null,
+  "source": {
+    "commit": "0597041d7cce702455ff1d8b2d617dcda2258632",
+    "environment": "synthetic",
+    "modules": [
+      ".",
+      "api",
+      "batch",
+      "common"
+    ],
+    "profile": "default",
+    "repository": "reactor",
+    "snapshot": "b821c19261035e9904f4857f1bccc7849a561ebcb7ab8007dc6a34fb4bd257f7"
+  },
+  "target": {
+    "commit": "0597041d7cce702455ff1d8b2d617dcda2258632",
+    "environment": "synthetic",
+    "modules": [
+      ".",
+      "api",
+      "batch",
+      "common"
+    ],
+    "profile": "default",
+    "repository": "reactor",
+    "snapshot": "b821c19261035e9904f4857f1bccc7849a561ebcb7ab8007dc6a34fb4bd257f7"
+  }
+}

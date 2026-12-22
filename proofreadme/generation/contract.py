@@ -49,6 +49,7 @@ class Exclusion(Citation):
         "no_build_artifact",
         "not_build_run",
         "tests_not_verified",
+        "unverified_run",
     ]
 
 

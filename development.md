@@ -371,3 +371,27 @@ Mac Studioで対象一覧、静的解析、生成、検証、SQLiteによる進�
 キャッシュにはコミット、共通ビルド設定、抽出器・辞書・判定規則・テンプレート・モデル・プロンプトの版を反映します。親設定の変更時は対象モジュールを再計算し、自動生成部分だけの変更による再実行の連鎖を防ぎます。
 
 [READMEに戻る](README.md)
+
+## Phase 5bの自動検証
+
+[検査内容と失敗時の処理](docs/verification.md) を参照してください。
+[Markdownと図の検査](#markdownと図の検査) と同じツールを導入後に実行します。
+macOSの既定位置以外のChromeは `PUPPETEER_EXECUTABLE_PATH` で絶対パスを指定します。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_verification.py tests/test_syntax.py
+uv run python -m proofreadme verify-readme \
+  --repo fixtures/analysis/reactor/source \
+  --context fixtures/verification/reactor.json \
+  --save-dir reports/verified-reactor --output reports/verification.json
+uv run python -m proofreadme verify-readme \
+  --repo fixtures/analysis/reactor/source \
+  --context fixtures/verification/reactor.json \
+  --from-dir reports/verified-reactor --output reports/verification-saved.json
+```
+
+`--save-dir` は新規専用ディレクトリです。`--from-dir` では保存済みのファイルを変更しません。
+上記の例では、実行条件が未確認のビルド・テストを省いて再検査した結果が `incomplete` になります。
+保存済みの検査は1回なので、両者の `sections` と `output_digest` を照合します。
+検査完了は0、停止時は診断を残して1、取得記録や出力先の入力エラーは2です。
