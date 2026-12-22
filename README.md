@@ -4,15 +4,15 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
-**Phase 3でAIを使わないREADME生成と評価を実装しました。**
+**Phase 3.5で固定ルールの比較対象を合成10件に広げました。**
 Java／Mavenの静的解析結果から7項目のREADME、ローカルSVGバッジ、掲載と除外の記録を作成します。
-合成5件で、掲載事実の誤記、出典追跡、必須機能の欠落を測定します。
+主要機能と概要に、優先すべき機能がどれだけ載るかを別々に測れます。
 [生成されたREADMEの見本](docs/examples/reactor/README.md) と [掲載規則](docs/generation.md)
 を確認できます。実リポジトリでの精度、モデル連携、公開判定、GitHubへの反映は今後の検証・開発範囲です。
 
 [開発ガイド](development.md) · [アーキテクチャ](docs/architecture.md) ·
 [Evidence Store](docs/evidence-store.md) · [評価仕様](docs/evaluation.md) ·
-[目指す品質](vision.md)
+[比較仕様と採用条件](docs/benchmark.md) · [目指す品質](vision.md)
 
 ## 静的解析からREADMEを作る
 
@@ -28,6 +28,8 @@ uv run --offline python -m proofreadme generate \
 uv run --offline python -m proofreadme evaluate-analysis --output reports/analysis.json
 uv run --offline python -m proofreadme evaluate-generation \
   --samples-dir reports/generated --output reports/generation.json
+uv run --offline python -m proofreadme evaluate-benchmark --output reports/benchmark.json
+cmp fixtures/benchmark/baseline.json reports/benchmark.json
 ```
 
 `analyze` には解析対象のディレクトリだけを渡し、JSONはその外に保存します。
@@ -37,7 +39,25 @@ uv run --offline python -m proofreadme evaluate-generation \
 `generate` は `reports/ledger/README.md` と `badges/`、`audit.json` を作ります。保存先には新しい専用ディレクトリを指定します。内容が異なるファイルを上書きしません。未確認の項目も見出しを残します。
 `--samples-dir` で生成例を保存する場合は、評価データの `--dataset` と互いを含まないディレクトリを選んでください。
 
-## 合成5件の評価結果
+## 固定ルールの比較
+
+`evaluate-benchmark` では、主要機能は最大5件、概要は最大2件という条件で、手書きの正解と照合します。
+追加した5件のうち4件は候補が12〜30件、残る1件はテスト専用の宣言しかない例です。
+
+| 対象 | 誤記 / 掲載事実 | 必須機能 | うち最重要 | 概要の優先機能 | 概要の形式 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 既存5件 | 0/29 | 9/10 | 7/8 | 7/8 | 5/5 |
+| 追加5件 | 0/25 | 9/20 | 4/12 | 1/8 | 4/4 |
+| 全10件 | 0/54 | 18/30 | 11/20 | 8/16 | 9/9 |
+
+未掲載の必須機能12件のうち、1件は解析で拾えず、11件は抽出後の選定で落ちました。
+追加5件の概要は形式を満たしていても、優先機能は8件中1件しか伝えていません。
+概要の根拠がない1件では未確認の表示を確認し、形式の分母から除きます。自然な読みやすさは未評価です。
+生成した10件は、既定の規則での [Markdown検査](development.md#生成した10件のmarkdown検査) にも合格しました。
+[固定した実測レポート](fixtures/benchmark/baseline.json) と
+[再現手順](development.md#phase-35の再現手順) からケース別の結果を確認できます。
+
+### Phase 2・3の既存5件
 
 `evaluate-generation` は5件のREADMEと根拠を `reports/generated/<ケースID>/` に、
 評価を `reports/generation.json` に保存します。

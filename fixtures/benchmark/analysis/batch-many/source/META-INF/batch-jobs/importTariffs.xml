@@ -1,0 +1,8 @@
+<job xmlns="https://jakarta.ee/xml/ns/jakartaee" id="importTariffs" version="2.0">
+  <step id="readTariffs" next="storeTariffs">
+    <batchlet ref="readTariffsTask"/>
+  </step>
+  <step id="storeTariffs">
+    <batchlet ref="storeTariffsTask"/>
+  </step>
+</job>

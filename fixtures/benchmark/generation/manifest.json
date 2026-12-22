@@ -1,0 +1,68 @@
+{
+  "version": "1",
+  "cases": {
+    "api-many": {
+      "badges": ["reservations", "cancel"],
+      "features": [
+        "new-reservation", "list", "detail", "replace", "reschedule", "confirm", "cancel",
+        "list-guests", "add-guest", "get-guest", "edit-guest", "remove-guest",
+        "list-notes", "add-note", "get-note", "edit-note", "remove-note",
+        "history", "receipt", "status"
+      ],
+      "tree": ["reservations"],
+      "architecture": [],
+      "build": [],
+      "test": []
+    },
+    "batch-many": {
+      "badges": ["archive"],
+      "features": [
+        "archive", "read-receipts", "save-archive",
+        "collect", "read-meters", "store-readings",
+        "export", "read-for-export", "write-invoices",
+        "import", "read-tariffs", "store-tariffs",
+        "purge", "find-expired", "remove-drafts",
+        "rate", "read-usage", "calculate-charges",
+        "validate", "read-for-check", "check-totals"
+      ],
+      "tree": ["archive"],
+      "architecture": [],
+      "build": [],
+      "test": []
+    },
+    "library-many": {
+      "badges": ["address"],
+      "features": [
+        "address", "formatter", "parser", "bounds", "coordinate",
+        "distance", "calculator", "elevation", "elevation-provider", "geocoder",
+        "heading", "matcher", "tile", "tile-provider", "maneuver",
+        "place", "place-search", "polyline", "codec", "reverse",
+        "segment", "route", "leg", "planner", "request",
+        "speed", "stop", "mode", "time", "waypoint"
+      ],
+      "tree": ["address"],
+      "architecture": [],
+      "build": [],
+      "test": []
+    },
+    "mixed-skew": {
+      "badges": ["parcels", "list", "dispatch-job"],
+      "features": [
+        "list", "detail", "register", "events", "label", "receipt", "weight",
+        "print-label", "set-weight", "dispatch-job", "prepare-step", "parcel"
+      ],
+      "tree": ["parcels", "dispatch-job", "parcel"],
+      "architecture": ["api-common"],
+      "build": [],
+      "test": []
+    },
+    "sparse": {
+      "badges": [],
+      "features": [],
+      "tree": [],
+      "architecture": [],
+      "build": [],
+      "test": []
+    }
+  }
+}

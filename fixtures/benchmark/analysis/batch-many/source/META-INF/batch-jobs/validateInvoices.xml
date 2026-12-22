@@ -1,0 +1,8 @@
+<job xmlns="https://jakarta.ee/xml/ns/jakartaee" id="validateInvoices" version="2.0">
+  <step id="readInvoices" next="checkTotals">
+    <batchlet ref="readInvoicesTask"/>
+  </step>
+  <step id="checkTotals">
+    <batchlet ref="checkTotalsTask"/>
+  </step>
+</job>

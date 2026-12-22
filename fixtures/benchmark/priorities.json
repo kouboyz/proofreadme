@@ -1,0 +1,52 @@
+{
+  "api": {
+    "primary": ["list", "detail"],
+    "overview": ["list", "detail"],
+    "rationale": "明細一覧とID指定の個別取得は、利用者が使い分ける二つの照会方法なので両方を紹介する。"
+  },
+  "batch": {
+    "primary": ["export"],
+    "overview": ["export"],
+    "rationale": "exportEntries とその配下の writeCsv は一つの出力機能を表す。概要でもこの機能を一度取り上げれば足りる。"
+  },
+  "library": {
+    "primary": ["money"],
+    "overview": ["money"],
+    "rationale": "公開された金額型 Money が利用者の入口になる。パッケージ内限定の補助型は対象外とする。"
+  },
+  "mixed": {
+    "primary": ["lookup", "export"],
+    "overview": ["lookup", "export"],
+    "rationale": "明細の個別照会とCSV出力が各モジュールの役割を示す。出力形式の根拠は EntryWriter.export の本体にある。"
+  },
+  "reactor": {
+    "primary": ["lookup", "reconcile"],
+    "overview": ["lookup", "reconcile"],
+    "rationale": "口座の取得操作と照合Jobを挙げると、APIとバッチの両方の入口が分かる。共通型と検査Stepは主要機能欄で補う。"
+  },
+  "api-many": {
+    "primary": ["create", "lookup", "confirm"],
+    "overview": ["create", "lookup"],
+    "rationale": "予約の作成から確定までを知りたい読者には、一覧と個別取得はどちらも予約を照会する入口になる。概要では作成と照会を、主要機能では確定も優先する。予約全体の更新と日程変更は一つの変更機能にまとめ、取消は別に扱う。"
+  },
+  "batch-many": {
+    "primary": ["collect", "rate", "export"],
+    "overview": ["rate", "export"],
+    "rationale": "料金計算と請求書出力が成果を端的に示し、検針値収集が入力側の役割を補う。料金表取込と請求書検査も紹介する。Job名から実行順や接続は仮定しない。"
+  },
+  "library-many": {
+    "primary": ["geocode", "plan", "match"],
+    "overview": ["geocode", "plan"],
+    "rationale": "経路を調べる読者に向け、住所と座標の相互変換と経路計画を概要に載せ、地図照合も優先する。変換の向きが異なる二つの型は同じ目的に使う。住所型とその書式化・解析は住所表現の一群にまとめ、位置を表す座標型と区別する。"
+  },
+  "mixed-skew": {
+    "primary": ["lookup", "register", "dispatch"],
+    "overview": ["lookup", "dispatch"],
+    "rationale": "荷物の登録から発送までを知りたい読者には、一覧と個別取得は同じ荷物照会の入口になる。照会と発送Jobを併記してAPIとバッチの両方を紹介し、登録も優先する。イベント照会と共通の荷物型で補う。"
+  },
+  "sparse": {
+    "primary": [],
+    "overview": [],
+    "rationale": "公開型とHTTP宣言はテスト用ソースにしかなく、本番の提供機能を裏付ける根拠がない。"
+  }
+}
