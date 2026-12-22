@@ -86,10 +86,14 @@ def main() -> int:
     artifacts.add_argument("--from-dir", type=Path, help="既存の生成物を検査")
     artifacts.add_argument("--save-dir", type=Path, help="検査済みの生成物を新規保存")
     experiment = commands.add_parser(
-        "compare-selection", help="合成10件で4方式を3回比較"
+        "compare-selection", help="合成10件で4方式または7方式を3回比較"
     )
+    experiment.add_argument(
+        "--extended", action="store_true", help="候補数別・掲載順固定を含む7方式を実測"
+    )
+    experiment.add_argument("--provider", help="実測に使う接続先（既定はollama）")
     source = experiment.add_mutually_exclusive_group(required=True)
-    source.add_argument("--model", help="ローカルOllamaのモデル名とタグ")
+    source.add_argument("--model", help="導入済みのモデル名とタグ")
     source.add_argument("--recording", type=Path, help="モデルなしで再生する実測記録")
     experiment.add_argument(
         "--output-dir", type=Path, required=True, help="新規の保存先"
@@ -121,16 +125,26 @@ def main() -> int:
 
             protected = Path("fixtures")
             if args.action == "compare-selection":
-                from .ollama import Ollama
+                from .providers import create_model
+
+                if args.recording and (args.extended or args.provider is not None):
+                    parser.error("再生時の方式と接続先は記録から読み取ります")
+                if args.provider not in (None, "ollama") and not args.extended:
+                    parser.error("追加モデルには --extended を指定してください")
 
                 if overlaps(args.output_dir, protected) or overlaps(
                     protected, args.output_dir
                 ):
                     parser.error("評価データと保存先を分けてください")
+                model = None
+                if args.model is not None:
+                    provider = "ollama" if args.provider is None else args.provider
+                    model = create_model(provider, args.model)
                 result = run_experiment(
                     protected,
                     args.output_dir,
-                    model=Ollama(args.model) if args.model else None,
+                    model=model,
+                    extended=args.extended,
                     recording=args.recording,
                     yen_per_hour=args.yen_per_hour,
                 )

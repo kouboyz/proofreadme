@@ -1,0 +1,3293 @@
+{
+  "environment": {
+    "machine": "arm64",
+    "python": "3.13.16",
+    "release": "27.0.0",
+    "system": "Darwin"
+  },
+  "integrity": "5e02d312a394a93273d52deb22ee70c2492305ed5be9b62631f4de5a73cf93b1",
+  "prompt_digest": "bcdb80d7b0f605ca10e393d9451167a7d08d66dafb63d85194c920cf82983ca0",
+  "provider": {
+    "adapter": "ollama",
+    "digest": "3586b16b4539c00b95fe3314a68008c45077540e0b490edea14495a1c22dcfb0",
+    "model": "qwen4:35b-a3b-nvfp4",
+    "options": {
+      "num_ctx": 4096,
+      "num_predict": 128,
+      "temperature": 0
+    },
+    "stream": false,
+    "think": false,
+    "version": "0.40.22"
+  },
+  "provider_check": "ok",
+  "seeds": [
+    11,
+    23,
+    47
+  ],
+  "trials": {
+    "adaptive": [
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 375083,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:26.967981+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 453489750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                14,
+                4,
+                18,
+                16,
+                15
+              ],
+              "overview": [
+                14,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:26.974032+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 349125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:27.434320+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 403469166,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                6,
+                7,
+                3,
+                4
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:27.438948+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 155959,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:27.847712+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 423877125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                24,
+                10,
+                13,
+                17,
+                9
+              ],
+              "overview": [
+                24,
+                22
+              ]
+            },
+            "started_at": "2026-12-22T22:40:27.854725+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 189823583,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                3,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:28.286471+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 448289542,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                7,
+                1,
+                2,
+                12
+              ],
+              "overview": [
+                12,
+                10
+              ]
+            },
+            "started_at": "2026-12-22T22:40:28.483297+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 191963084,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:28.942344+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 85167,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:29.141808+00:00"
+          }
+        },
+        "score_sha256": "594d2aeec6425c34633fbb994ae0ec49b339863fa2f4d381799b8d663eb60749"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 370792,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:42.509886+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 456304792,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                14,
+                4,
+                18,
+                16,
+                15
+              ],
+              "overview": [
+                14,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:42.515836+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 151458,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:42.978517+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 410737792,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                6,
+                7,
+                3,
+                4
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:42.981089+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 181458,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:43.396986+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 371543834,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                24,
+                10,
+                13,
+                17,
+                20
+              ],
+              "overview": [
+                24,
+                22
+              ]
+            },
+            "started_at": "2026-12-22T22:40:43.401581+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 190254334,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                3,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:43.780336+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 452510459,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                7,
+                1,
+                2,
+                12
+              ],
+              "overview": [
+                12,
+                10
+              ]
+            },
+            "started_at": "2026-12-22T22:40:43.978530+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 193292875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:44.439283+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 47291,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:44.639595+00:00"
+          }
+        },
+        "score_sha256": "aa2695e35cb92c00b56f464a4fc0d857ac65ad8e4afebd3f38ca0ad8f8433458"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 518875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:58.172311+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 469603125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                14,
+                4,
+                18,
+                16,
+                15
+              ],
+              "overview": [
+                14,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:58.176911+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 170667,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:58.652743+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 412138958,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                6,
+                7,
+                3,
+                4
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:58.655698+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 95000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:59.072993+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 369815125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                24,
+                10,
+                13,
+                17,
+                20
+              ],
+              "overview": [
+                24,
+                22
+              ]
+            },
+            "started_at": "2026-12-22T22:40:59.077345+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 191888500,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                3,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:59.454388+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 457298750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                7,
+                1,
+                2,
+                12
+              ],
+              "overview": [
+                12,
+                10
+              ]
+            },
+            "started_at": "2026-12-22T22:40:59.652527+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 191557625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:41:00.118927+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 50167,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:41:00.317040+00:00"
+          }
+        },
+        "score_sha256": "aa2695e35cb92c00b56f464a4fc0d857ac65ad8e4afebd3f38ca0ad8f8433458"
+      }
+    ],
+    "adaptive_fixed_order": [
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 392584,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:32.519331+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 451625750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                4,
+                14,
+                15,
+                16,
+                18
+              ],
+              "overview": [
+                4,
+                14
+              ]
+            },
+            "started_at": "2026-12-22T22:40:32.525935+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 244125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:32.984388+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 406249583,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                3,
+                4,
+                6,
+                7
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:32.988544+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 157125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:33.400108+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 368245166,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                13,
+                17,
+                20,
+                24
+              ],
+              "overview": [
+                22,
+                24
+              ]
+            },
+            "started_at": "2026-12-22T22:40:33.406861+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 188980500,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                3
+              ]
+            },
+            "started_at": "2026-12-22T22:40:33.783344+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 432180625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                7,
+                10,
+                12
+              ],
+              "overview": [
+                10,
+                12
+              ]
+            },
+            "started_at": "2026-12-22T22:40:33.979094+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 191687083,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:34.421377+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 83167,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.620802+00:00"
+          }
+        },
+        "score_sha256": "5a8d72f069abfa7b4b5535c0d3e0c454a3654bf92b8062ac2c594cefa8bd2236"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 372959,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:48.065580+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 456130125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                4,
+                14,
+                15,
+                16,
+                18
+              ],
+              "overview": [
+                4,
+                14
+              ]
+            },
+            "started_at": "2026-12-22T22:40:48.071347+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 150666,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:48.533452+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 410733458,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                3,
+                4,
+                6,
+                7
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:48.536631+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 113000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:48.952481+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 377813167,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                13,
+                17,
+                20,
+                24
+              ],
+              "overview": [
+                22,
+                24
+              ]
+            },
+            "started_at": "2026-12-22T22:40:48.956845+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 191224292,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                3
+              ]
+            },
+            "started_at": "2026-12-22T22:40:49.341150+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 453386000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                7,
+                10,
+                12
+              ],
+              "overview": [
+                10,
+                12
+              ]
+            },
+            "started_at": "2026-12-22T22:40:49.539535+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 194745250,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:50.002580+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 44292,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.203196+00:00"
+          }
+        },
+        "score_sha256": "5a8d72f069abfa7b4b5535c0d3e0c454a3654bf92b8062ac2c594cefa8bd2236"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 163750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:41:03.750534+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 463972000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                4,
+                14,
+                15,
+                16,
+                18
+              ],
+              "overview": [
+                4,
+                14
+              ]
+            },
+            "started_at": "2026-12-22T22:41:03.753287+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 112334,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:41:04.220146+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 447361042,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                3,
+                4,
+                6,
+                7
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:41:04.222142+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 75333,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:41:04.671768+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 399196458,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                13,
+                17,
+                20,
+                24
+              ],
+              "overview": [
+                22,
+                24
+              ]
+            },
+            "started_at": "2026-12-22T22:41:04.675253+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 193519833,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                3
+              ]
+            },
+            "started_at": "2026-12-22T22:41:05.078211+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 468395417,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                7,
+                10,
+                12
+              ],
+              "overview": [
+                10,
+                12
+              ]
+            },
+            "started_at": "2026-12-22T22:41:05.274698+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 216323666,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:41:05.747846+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 41208,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:41:05.967269+00:00"
+          }
+        },
+        "score_sha256": "5a8d72f069abfa7b4b5535c0d3e0c454a3654bf92b8062ac2c594cefa8bd2236"
+      }
+    ],
+    "both": [
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 337559083,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:23.046550+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 502190667,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                14,
+                4,
+                18,
+                16,
+                15
+              ],
+              "overview": [
+                14,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:23.392885+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 322084375,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:23.901528+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 458151417,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                6,
+                7,
+                3,
+                4
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:24.229460+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 259477375,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1
+              ],
+              "overview": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:24.693376+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 460150416,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                24,
+                10,
+                13,
+                17,
+                20
+              ],
+              "overview": [
+                22,
+                24
+              ]
+            },
+            "started_at": "2026-12-22T22:40:24.962223+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 371716667,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                3,
+                2,
+                1
+              ],
+              "overview": [
+                3,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:25.431314+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 494219875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                7,
+                1,
+                2,
+                12
+              ],
+              "overview": [
+                12,
+                10
+              ]
+            },
+            "started_at": "2026-12-22T22:40:25.811388+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 418139542,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                1,
+                3,
+                4
+              ],
+              "overview": [
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:26.317126+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 219748250,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [],
+              "overview": []
+            },
+            "started_at": "2026-12-22T22:40:26.743245+00:00"
+          }
+        },
+        "score_sha256": "46a5bf0a5336e49f0f7b9b44e03d6653f9220f3b53f9fadc90112574466eca06"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 279587166,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:39.106201+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 451804708,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                14,
+                4,
+                18,
+                16,
+                15
+              ],
+              "overview": [
+                14,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:39.395095+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 280079458,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:39.853792+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 404155000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                6,
+                7,
+                3,
+                4
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:40.139238+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 210414833,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1
+              ],
+              "overview": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:40.549227+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 367162458,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                24,
+                10,
+                13,
+                17,
+                20
+              ],
+              "overview": [
+                24,
+                22
+              ]
+            },
+            "started_at": "2026-12-22T22:40:40.767126+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 332529500,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                3,
+                2,
+                1
+              ],
+              "overview": [
+                3,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:41.141735+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 455790125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                7,
+                1,
+                2,
+                12
+              ],
+              "overview": [
+                12,
+                10
+              ]
+            },
+            "started_at": "2026-12-22T22:40:41.481135+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 363152625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                1,
+                3,
+                4
+              ],
+              "overview": [
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:41.945379+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 190285042,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [],
+              "overview": []
+            },
+            "started_at": "2026-12-22T22:40:42.315188+00:00"
+          }
+        },
+        "score_sha256": "9f15e4001756aa3f0b1719f6ada707ba1d6d4396fd55dc4381b4f3c6b3d0922c"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 283225083,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:54.696812+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 457408417,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                14,
+                4,
+                18,
+                16,
+                15
+              ],
+              "overview": [
+                14,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:54.986861+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 287220208,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:55.449611+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 417632000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                6,
+                7,
+                3,
+                4
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:55.742479+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 237475750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1
+              ],
+              "overview": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:56.165166+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 369116833,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                24,
+                10,
+                13,
+                17,
+                20
+              ],
+              "overview": [
+                24,
+                22
+              ]
+            },
+            "started_at": "2026-12-22T22:40:56.410307+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 339849542,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                3,
+                2,
+                1
+              ],
+              "overview": [
+                3,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:56.785877+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 461930333,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                7,
+                1,
+                2,
+                12
+              ],
+              "overview": [
+                12,
+                10
+              ]
+            },
+            "started_at": "2026-12-22T22:40:57.131350+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 363245916,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                1,
+                3,
+                4
+              ],
+              "overview": [
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:57.601497+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 194944375,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [],
+              "overview": []
+            },
+            "started_at": "2026-12-22T22:40:57.972392+00:00"
+          }
+        },
+        "score_sha256": "9f15e4001756aa3f0b1719f6ada707ba1d6d4396fd55dc4381b4f3c6b3d0922c"
+      }
+    ],
+    "features": [
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 920904542,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:11.190771+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 1947856500,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                14,
+                4,
+                18,
+                16,
+                15
+              ]
+            },
+            "started_at": "2026-12-22T22:40:12.117745+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 418131125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:14.072220+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 984322625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                6,
+                7,
+                3,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:14.496647+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 249952291,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:15.486113+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 1153453459,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                24,
+                10,
+                13,
+                17,
+                20
+              ]
+            },
+            "started_at": "2026-12-22T22:40:15.739464+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 465433708,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                3,
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:16.901805+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 664989500,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                7,
+                1,
+                2,
+                12
+              ]
+            },
+            "started_at": "2026-12-22T22:40:17.375443+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 523692917,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                1,
+                3,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:18.050925+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 310344667,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": []
+            },
+            "started_at": "2026-12-22T22:40:18.581829+00:00"
+          }
+        },
+        "score_sha256": "0da0e670082e895b0cd7fd198540f1344d44d06fda15eb562c9af79c81c5e738"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 189167875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:34.666760+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 402779792,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                14,
+                4,
+                18,
+                16,
+                15
+              ]
+            },
+            "started_at": "2026-12-22T22:40:34.863292+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 186171000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:35.272831+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 283838958,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                6,
+                7,
+                3,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:35.463555+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 139743625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:35.753667+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 355849542,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                24,
+                10,
+                13,
+                17,
+                20
+              ]
+            },
+            "started_at": "2026-12-22T22:40:35.901847+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 210409916,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                3,
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:36.266290+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 306321125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                7,
+                1,
+                2,
+                12
+              ]
+            },
+            "started_at": "2026-12-22T22:40:36.484635+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 259360209,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                1,
+                3,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:36.801341+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 139401916,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": []
+            },
+            "started_at": "2026-12-22T22:40:37.067945+00:00"
+          }
+        },
+        "score_sha256": "0da0e670082e895b0cd7fd198540f1344d44d06fda15eb562c9af79c81c5e738"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 191536750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:50.236080+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 407422875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                14,
+                4,
+                18,
+                16,
+                15
+              ]
+            },
+            "started_at": "2026-12-22T22:40:50.434369+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 194319667,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:50.847734+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 288279458,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                6,
+                7,
+                3,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:51.046943+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 141621792,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:51.340537+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 365992042,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                24,
+                10,
+                13,
+                17,
+                20
+              ]
+            },
+            "started_at": "2026-12-22T22:40:51.489520+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 214840375,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                3,
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:51.861751+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 310509209,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                7,
+                1,
+                2,
+                12
+              ]
+            },
+            "started_at": "2026-12-22T22:40:52.083211+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 261001625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                1,
+                3,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:52.400426+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 141669500,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": []
+            },
+            "started_at": "2026-12-22T22:40:52.668488+00:00"
+          }
+        },
+        "score_sha256": "0da0e670082e895b0cd7fd198540f1344d44d06fda15eb562c9af79c81c5e738"
+      }
+    ],
+    "fixed_order": [
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 280222375,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:29.145375+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 447629334,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                4,
+                14,
+                15,
+                16,
+                18
+              ],
+              "overview": [
+                4,
+                14
+              ]
+            },
+            "started_at": "2026-12-22T22:40:29.432401+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 280103583,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:29.886411+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 405421875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                3,
+                4,
+                6,
+                7
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:30.171838+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 210797791,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1
+              ],
+              "overview": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:30.582897+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 362237458,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                13,
+                17,
+                20,
+                24
+              ],
+              "overview": [
+                22,
+                24
+              ]
+            },
+            "started_at": "2026-12-22T22:40:30.802383+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 329078750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                3
+              ],
+              "overview": [
+                2,
+                3
+              ]
+            },
+            "started_at": "2026-12-22T22:40:31.172061+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 448290292,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                7,
+                10,
+                12
+              ],
+              "overview": [
+                10,
+                12
+              ]
+            },
+            "started_at": "2026-12-22T22:40:31.508357+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 354131125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:31.967279+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 184910333,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [],
+              "overview": []
+            },
+            "started_at": "2026-12-22T22:40:32.329338+00:00"
+          }
+        },
+        "score_sha256": "f1d421dfcec24f73347bf7c352093a9d50a908dc05e75d4f8444b1e2eb07e300"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 284575541,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:44.641720+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 457589334,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                4,
+                14,
+                15,
+                16,
+                18
+              ],
+              "overview": [
+                4,
+                14
+              ]
+            },
+            "started_at": "2026-12-22T22:40:44.933272+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 286402291,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:45.396393+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 409734000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                3,
+                4,
+                6,
+                7
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:45.688311+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 213717958,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1
+              ],
+              "overview": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:46.101937+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 369752875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                13,
+                17,
+                20,
+                24
+              ],
+              "overview": [
+                22,
+                24
+              ]
+            },
+            "started_at": "2026-12-22T22:40:46.319027+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 337154875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                3
+              ],
+              "overview": [
+                2,
+                3
+              ]
+            },
+            "started_at": "2026-12-22T22:40:46.695223+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 455358250,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                7,
+                10,
+                12
+              ],
+              "overview": [
+                10,
+                12
+              ]
+            },
+            "started_at": "2026-12-22T22:40:47.038912+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 359237167,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:47.503637+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 190217625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [],
+              "overview": []
+            },
+            "started_at": "2026-12-22T22:40:47.871144+00:00"
+          }
+        },
+        "score_sha256": "f1d421dfcec24f73347bf7c352093a9d50a908dc05e75d4f8444b1e2eb07e300"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 284659542,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:41:00.318976+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 459869333,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                4,
+                14,
+                15,
+                16,
+                18
+              ],
+              "overview": [
+                4,
+                14
+              ]
+            },
+            "started_at": "2026-12-22T22:41:00.610176+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 288164709,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:41:01.076594+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 412850208,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                2,
+                3,
+                4,
+                6,
+                7
+              ],
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:41:01.370059+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 213346125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1
+              ],
+              "overview": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:41:01.788540+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 368759416,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                10,
+                13,
+                17,
+                20,
+                24
+              ],
+              "overview": [
+                22,
+                24
+              ]
+            },
+            "started_at": "2026-12-22T22:41:02.009551+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 336263000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                3
+              ],
+              "overview": [
+                2,
+                3
+              ]
+            },
+            "started_at": "2026-12-22T22:41:02.384802+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 458347000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                7,
+                10,
+                12
+              ],
+              "overview": [
+                10,
+                12
+              ]
+            },
+            "started_at": "2026-12-22T22:41:02.727738+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 362315500,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:41:03.190653+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 192052000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "features": [],
+              "overview": []
+            },
+            "started_at": "2026-12-22T22:41:03.556310+00:00"
+          }
+        },
+        "score_sha256": "f1d421dfcec24f73347bf7c352093a9d50a908dc05e75d4f8444b1e2eb07e300"
+      }
+    ],
+    "overview": [
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 321462542,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:18.897858+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 550725958,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                14,
+                4
+              ]
+            },
+            "started_at": "2026-12-22T22:40:19.227178+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 320249750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:19.784727+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 576919625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:20.110709+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 204699167,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:20.692671+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 659087750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                24,
+                22
+              ]
+            },
+            "started_at": "2026-12-22T22:40:20.906562+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 366279458,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                3,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:21.573681+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 483858834,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                12,
+                10
+              ]
+            },
+            "started_at": "2026-12-22T22:40:21.949137+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 404678959,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:22.443559+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 187162875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": []
+            },
+            "started_at": "2026-12-22T22:40:22.855418+00:00"
+          }
+        },
+        "score_sha256": "a1defb30758026cb1f884378ed9f8e029010f52b50512246e0d1e3a7c830a362"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 185617583,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:37.211667+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 201591750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                4,
+                14
+              ]
+            },
+            "started_at": "2026-12-22T22:40:37.403744+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 186200792,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:37.612666+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 190812333,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:37.804962+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 139052916,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:38.001898+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 191974625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                24,
+                22
+              ]
+            },
+            "started_at": "2026-12-22T22:40:38.148502+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 186903167,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                3,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:38.348593+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 212410917,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                12,
+                10
+              ]
+            },
+            "started_at": "2026-12-22T22:40:38.542999+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 188372917,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:38.767145+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 138851042,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": []
+            },
+            "started_at": "2026-12-22T22:40:38.962892+00:00"
+          }
+        },
+        "score_sha256": "6af4d8bf4f021b9f2ae4c3747033b6353906c2903e56b6ace7d0e75153b4e733"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 189478750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:52.814449+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 176023459,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                4,
+                14
+              ]
+            },
+            "started_at": "2026-12-22T22:40:53.010876+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 189245667,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1,
+                2
+              ]
+            },
+            "started_at": "2026-12-22T22:40:53.193832+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 192084459,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                2,
+                6
+              ]
+            },
+            "started_at": "2026-12-22T22:40:53.388280+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 142666625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:53.585887+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 194222416,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                24,
+                22
+              ]
+            },
+            "started_at": "2026-12-22T22:40:53.736644+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 189284875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                3,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:53.937335+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 215648708,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                12,
+                10
+              ]
+            },
+            "started_at": "2026-12-22T22:40:54.132661+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 190407167,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": [
+                2,
+                1
+              ]
+            },
+            "started_at": "2026-12-22T22:40:54.355774+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 140289583,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": {
+              "overview": []
+            },
+            "started_at": "2026-12-22T22:40:54.552057+00:00"
+          }
+        },
+        "score_sha256": "6af4d8bf4f021b9f2ae4c3747033b6353906c2903e56b6ace7d0e75153b4e733"
+      }
+    ],
+    "rules": [
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 274000,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:11.153645+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 644500,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:11.157360+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 113125,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:11.160848+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 555709,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:11.163645+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 63250,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:11.166345+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 807041,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:11.172401+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 245750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:11.176827+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 450209,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:11.180009+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 591666,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:11.185533+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 36584,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:11.188953+00:00"
+          }
+        },
+        "score_sha256": "e5d735113077a5b689cf7b29d6d1981fa95cbda040f7d9e8fae909f2ad857303"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 319542,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.624419+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 1285083,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.629191+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 175209,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.634684+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 910458,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.637747+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 100375,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.641541+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 1188542,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.646092+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 343875,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.651754+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 617166,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.655319+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 715500,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.661088+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 42209,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:34.664813+00:00"
+          }
+        },
+        "score_sha256": "e5d735113077a5b689cf7b29d6d1981fa95cbda040f7d9e8fae909f2ad857303"
+      },
+      {
+        "cases": {
+          "api": {
+            "candidates_digest": "c2a854522a2a971c88f5716c66bc5c8454836b78b41f3a7273644531d2a5d18b",
+            "elapsed_ns": 163375,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.205064+00:00"
+          },
+          "api-many": {
+            "candidates_digest": "2bb4f302b4f85fec3bae90668771cde8fc06faa461ceab836d574d19b3824e49",
+            "elapsed_ns": 643792,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.207772+00:00"
+          },
+          "batch": {
+            "candidates_digest": "7694f742bfd567e82dee81d0c0293a205dafad11b05f0e73f8a2366d08065ece",
+            "elapsed_ns": 104375,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.210924+00:00"
+          },
+          "batch-many": {
+            "candidates_digest": "458053544f3eea65a33cda120ab2aa67130999641a0e1f1c82fcbd79f756da61",
+            "elapsed_ns": 547250,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.212921+00:00"
+          },
+          "library": {
+            "candidates_digest": "db2a9dc4e650fa698b409451a7b082c0665e2aa4d53d8f7296d213f57f7dbd02",
+            "elapsed_ns": 73750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.215498+00:00"
+          },
+          "library-many": {
+            "candidates_digest": "32464c8a170536e1227e6d9dd90b4d1e5cdca2522119b19bd34c6c2c653a0698",
+            "elapsed_ns": 827500,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.219022+00:00"
+          },
+          "mixed": {
+            "candidates_digest": "f025996da584687dc0e22ba17668f66452a9fd578064aa0fffd040ebe656b27d",
+            "elapsed_ns": 254625,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.223317+00:00"
+          },
+          "mixed-skew": {
+            "candidates_digest": "f4311b22ca546be0b60eb360cb088293489b5812b5d476ef4b089634728a07f4",
+            "elapsed_ns": 468250,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.226024+00:00"
+          },
+          "reactor": {
+            "candidates_digest": "7d7c36767f1ffcd4396e9dc92ce85026a978fdab7f3ab9919f26f9da23194344",
+            "elapsed_ns": 585750,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.230823+00:00"
+          },
+          "sparse": {
+            "candidates_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "elapsed_ns": 35791,
+            "failures": [],
+            "fallback": false,
+            "generation_failed": false,
+            "selected": null,
+            "started_at": "2026-12-22T22:40:50.234161+00:00"
+          }
+        },
+        "score_sha256": "e5d735113077a5b689cf7b29d6d1981fa95cbda040f7d9e8fae909f2ad857303"
+      }
+    ]
+  },
+  "version": "2",
+  "yen_per_hour": null
+}

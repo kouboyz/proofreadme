@@ -43,6 +43,8 @@ def _request(path: str, payload: dict | None = None) -> dict:
 
 
 class Ollama:
+    adapter = "ollama"
+
     def __init__(self, model: str):
         if not (
             safe(model)

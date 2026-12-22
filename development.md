@@ -395,3 +395,22 @@ uv run python -m proofreadme verify-readme \
 上記の例では、実行条件が未確認のビルド・テストを省いて再検査した結果が `incomplete` になります。
 保存済みの検査は1回なので、両者の `sections` と `output_digest` を照合します。
 検査完了は0、停止時は診断を残して1、取得記録や出力先の入力エラーは2です。
+
+## Phase 5cの再現手順
+
+[7方式の条件、モデルの追加方法と実測](docs/phase5c.md) を参照してください。
+次のコマンドはモデルに接続せず、3モデルの全選択を再生し、保存済みの出力と採点を照合します。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_extended_selection.py
+for model in qwen3.6 qwen3.8 qwen4
+do
+  out="reports/phase5c-$model"
+  uv run python -m proofreadme compare-selection \
+    --recording "docs/experiments/phase5c-$model.json" --output-dir "$out"
+  uv run python -m proofreadme verify-selection \
+    --from-dir "$out" --output "$out.json"
+  cmp "$out/comparison.json" "$out.json"
+done
+```

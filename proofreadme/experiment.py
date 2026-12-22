@@ -1,4 +1,4 @@
-"""Sequential Phase 4 trials, portable selection records and model-free replay."""
+"""Sequential trials, portable selection records and model-free replay."""
 
 import hashlib
 import math
@@ -8,17 +8,18 @@ from pathlib import Path
 from time import perf_counter_ns
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, FiniteFloat, model_validator
 
 from .analysis.evidence import EvidenceStore, digest, safe
 from .benchmark import evaluate_benchmark
-from .comparison import MODES, TRIALS, compare
+from .comparison import TRIALS, compare
 from .generation import json_text, render
-from .generation.ai import SYSTEM, Model, SelectionAudit, choose, reconstruct
+from .generation.ai import SYSTEM, Model, choose, reconstruct
 from .generation.selection import fixed, prepare
 from .generation_report import check_accounting, check_files
 from .models import Identifier, Record
 from .report import InputError, load
+from .selection_design import ADAPTIVE, FIXED_ORDER, methods, selection_mode
 
 SEEDS = [11, 23, 47]
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -33,7 +34,7 @@ class Provider(Record):
     model: str = Field(pattern=r"^[a-zA-Z0-9_.:-]+$")
     digest: Hash | None = None
     version: str | None = Field(default=None, pattern=r"^[0-9.]{1,32}$")
-    options: dict[Identifier, int | float] = Field(default_factory=dict)
+    options: dict[Identifier, int | FiniteFloat] = Field(default_factory=dict)
     think: bool | None = None
     stream: bool | None = None
 
@@ -44,6 +45,25 @@ class Provider(Record):
         return self
 
 
+class ExtendedProvider(Provider):
+    adapter: Identifier
+
+    @model_validator(mode="after")
+    def check_adapter(self) -> Self:
+        if not safe(self.adapter):
+            raise ValueError("unsafe adapter information")
+        return self
+
+
+def describe(model: Model, extended: bool) -> Provider:
+    details = Provider.model_validate(model.describe())
+    if not extended:
+        return details
+    return ExtendedProvider(
+        adapter=getattr(model, "adapter", None), **details.model_dump()
+    )
+
+
 PlatformValue = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_.+-]{1,64}$")]
 
 
@@ -52,6 +72,12 @@ class Environment(Record):
     release: PlatformValue
     machine: PlatformValue
     python: PlatformValue
+
+    @model_validator(mode="after")
+    def safe_metadata(self) -> Self:
+        if not all(safe(value) for value in self.model_dump().values()):
+            raise ValueError("unsafe platform information")
+        return self
 
 
 class Observation(Record):
@@ -66,12 +92,14 @@ class Observation(Record):
     generation_failed: bool = False
 
     def measurement(self, name, price):
+        calls = len(self.failures) + int(self.selected is not None)
         return {
             "case_id": name,
             "elapsed_ns": self.elapsed_ns,
             "cost_yen": None if price is None else self.elapsed_ns / 3.6e12 * price,
             "failures": self.failures,
-            "retries": len(self.failures) - int(self.fallback),
+            "model_calls": calls,
+            "retries": max(0, calls - 1),
             "fallback": self.fallback,
             "final_failure": self.fallback or self.generation_failed,
         }
@@ -83,9 +111,9 @@ class Trial(Record):
 
 
 class Recording(Record):
-    version: Literal["1"] = "1"
+    version: Literal["1", "2"] = "1"
     seeds: list[int]
-    provider: Provider
+    provider: ExtendedProvider | Provider
     provider_check: Literal["ok", "changed", "unavailable"]
     environment: Environment
     prompt_digest: Hash
@@ -97,7 +125,12 @@ class Recording(Record):
     def validate_trials(self) -> Self:
         if self.integrity != digest(self.model_dump(exclude={"integrity"})):
             raise ValueError("recording changed")
-        if self.seeds != SEEDS or set(self.trials) != set(MODES):
+        extended = self.version == "2"
+        if extended != isinstance(self.provider, ExtendedProvider):
+            raise ValueError("wrong provider metadata")
+        if extended and self.prompt_digest != digest(SYSTEM):
+            raise ValueError("wrong prompt")
+        if self.seeds != SEEDS or set(self.trials) != set(methods(extended)):
             raise ValueError("wrong design")
         for mode, trials in self.trials.items():
             if len(trials) != TRIALS:
@@ -115,6 +148,9 @@ class Recording(Record):
                         or (
                             item.selected is None
                             and mode != "rules"
+                            # For adaptive methods, replay verifies the skip
+                            # against the independently reconstructed pool.
+                            and not (mode in ADAPTIVE and not errors)
                             and not (failed or item.generation_failed)
                         )
                     ):
@@ -130,15 +166,26 @@ def measure(mode, seed, model, observations):
     def produce(store: EvidenceStore):
         pool = prepare(store)
         failures = []
+        selected = {}
         started = datetime.now(UTC).isoformat()
         start = perf_counter_ns()
+        target = selection_mode(mode, len(pool.candidates))
         audit = None
         completed = False
         try:
             audit = (
                 fixed(store, pool)
-                if mode == "rules"
-                else choose(store, pool, mode, model, seed, failures)
+                if target == "rules"
+                else choose(
+                    store,
+                    pool,
+                    target,
+                    model,
+                    seed,
+                    failures,
+                    fixed_order=mode in FIXED_ORDER,
+                    on_validated=selected.update,
+                )
             )
             check_accounting(store, audit)
             files = render(store, audit)
@@ -150,12 +197,12 @@ def measure(mode, seed, model, observations):
                 started_at=started,
                 elapsed_ns=elapsed,
                 failures=failures,
-                fallback=mode != "rules"
+                fallback=target != "rules"
                 and audit is not None
                 and audit.policy_version == "rules-1",
                 generation_failed=not completed,
                 candidates_digest=pool.candidates_digest,
-                selected=audit.selected if isinstance(audit, SelectionAudit) else None,
+                selected=selected or None,
             )
 
     return produce
@@ -171,11 +218,20 @@ def replay(mode: str, trial: Trial, verify: Path | None = None):
             raise InputError("processing_error")
         if item.candidates_digest != pool.candidates_digest:
             raise InputError("candidates_mismatch")
+        target = selection_mode(mode, len(pool.candidates))
+        if target == "rules" and (item.selected is not None or item.failures):
+            raise InputError("invalid_selection")
+        if (
+            mode in FIXED_ORDER
+            and item.selected is not None
+            and any(ids != sorted(ids) for ids in item.selected.values())
+        ):
+            raise InputError("invalid_selection")
         try:
             audit = (
                 fixed(store, pool)
-                if mode == "rules" or item.fallback
-                else reconstruct(store, pool, mode, item.selected)
+                if target == "rules" or item.fallback
+                else reconstruct(store, pool, target, item.selected)
             )
             files = render(store, audit)
         except ValueError as exc:
@@ -206,7 +262,8 @@ def _recompute(dataset: Path, root: Path) -> dict:
         raise InputError("unsafe_output")
     recording = load(root / "recording.json", Recording)
     runs, logs, checks = {}, {}, {}
-    for mode in MODES:
+    extended = recording.version == "2"
+    for mode in methods(extended):
         runs[mode], logs[mode], checks[mode] = [], [], []
         for i, trial in enumerate(recording.trials[mode], 1):
             folder = root / mode / str(i)
@@ -230,7 +287,7 @@ def _recompute(dataset: Path, root: Path) -> dict:
             except (OSError, InputError):
                 passed = False
             checks[mode].append(passed)
-    results = compare(runs, logs, checks)
+    results = compare(runs, logs, checks, extended=extended)
     for mode, row in results.items():
         if mode != "rules":
             row["provider_check"] = recording.provider_check
@@ -260,9 +317,10 @@ def experiment(
     model: Model | None = None,
     recording: Path | None = None,
     yen_per_hour: float | None = None,
+    extended: bool = False,
 ) -> dict:
     if (recording is None) == (model is None) or (
-        recording and yen_per_hour is not None
+        recording and (yen_per_hour is not None or extended)
     ):
         raise ValueError("choose exactly one source")
     if yen_per_hour is not None and (
@@ -275,18 +333,19 @@ def experiment(
         raise ValueError("unsafe destination")
     if recording is not None:
         record = load(recording, Recording)
+        extended = record.version == "2"
     else:
-        provider = Provider.model_validate(model.describe())
+        provider = describe(model, extended)
         environment = Environment(
             system=platform.system(),
             release=platform.release(),
             machine=platform.machine(),
             python=platform.python_version(),
         )
-        trials = {m: [] for m in MODES}
+        trials = {m: [] for m in methods(extended)}
     output.mkdir(parents=True, exist_ok=False)
     for i, seed in enumerate(SEEDS):
-        for mode in MODES:
+        for mode in methods(extended):
             folder = output / mode / str(i + 1)
             observations = {}
             producer = (
@@ -302,15 +361,11 @@ def experiment(
                 trials[mode].append(Trial(cases=observations, score_sha256=sha(text)))
     if model is not None:
         try:
-            status = (
-                "ok"
-                if Provider.model_validate(model.describe()) == provider
-                else "changed"
-            )
+            status = "ok" if describe(model, extended) == provider else "changed"
         except Exception:  # noqa: BLE001 - preserve trials even on provider disconnect
             status = "unavailable"
         data = {
-            "version": "1",
+            "version": "2" if extended else "1",
             "seeds": SEEDS,
             "provider": provider.model_dump(),
             "provider_check": status,
