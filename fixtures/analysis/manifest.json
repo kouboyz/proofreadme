@@ -1,0 +1,10 @@
+{
+  "version": "1",
+  "cases": [
+    {"case_id":"api","kind":"api","dataset":"evaluation"},
+    {"case_id":"batch","kind":"batch","dataset":"evaluation"},
+    {"case_id":"library","kind":"library","dataset":"evaluation"},
+    {"case_id":"mixed","kind":"mixed","dataset":"evaluation"},
+    {"case_id":"reactor","kind":"mixed","dataset":"analysis"}
+  ]
+}

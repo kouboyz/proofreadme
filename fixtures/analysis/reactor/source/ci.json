@@ -1,0 +1,9 @@
+{
+  "run_id": "web-verify-12",
+  "module": "api",
+  "cwd": "api",
+  "argv": ["mvn", "-B", "verify"],
+  "exit_code": 0,
+  "artifact": "target/ledger-web-1.2.0.jar",
+  "tests_run": 3
+}

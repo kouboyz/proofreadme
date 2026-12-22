@@ -91,3 +91,10 @@ class Reference(Record):
         if set(self.required_features) - {fact.feature for fact in self.facts}:
             raise ValueError("required feature without a supporting fact")
         return self
+
+
+def unique_keys(pairs: list[tuple[str, object]]) -> dict:
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return data
