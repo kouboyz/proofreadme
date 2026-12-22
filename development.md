@@ -293,6 +293,8 @@ reports/tools/node_modules/.bin/markdownlint-cli2 'reports/phase4/*/*/*/README.m
 | `comparison.json` | 方式別の採用条件、集計、変動、各回の差分、ケース別の `lost`・`gained`、評価不能の理由 |
 
 `verify-selection` は記録から再生成・再採点し、結果を標準出力または生成物の外のJSONに出します。
+Phase 5aからは保存済みの `comparison.json` もバイト単位で照合します。
+欠落、リンク、不一致、読み取り失敗なら各方式の `comparison_error` に理由を残し、採用不可、終了コード1とします。
 `replayed` は各回の全件一致、`stable_cases` は独立3回で選択順と概要が一致したケース数です。
 `scores.json` の `not_evaluated` は単一試行の範囲です。費用、時間、変動は `comparison.json` で確認します。
 再生時の経過時間や費用は再計測せず、実験時の記録を引き継ぎます。
