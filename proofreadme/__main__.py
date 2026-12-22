@@ -157,7 +157,15 @@ def main() -> int:
             check_report_path(parser, args.output, bundle)
             if (
                 overlaps(args.context, protected)
-                or (args.output and overlaps(args.output, args.context))
+                or (
+                    args.output
+                    and (
+                        args.output.is_symlink()
+                        or (args.output.exists() and not args.output.is_file())
+                        or overlaps(args.output, protected)
+                        or overlaps(args.output, args.context)
+                    )
+                )
                 or (
                     bundle
                     and (

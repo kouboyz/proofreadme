@@ -91,7 +91,7 @@ def check_bundle(
         if not result.issues:
             result.fail("invalid_document")
         return
-    if not bodies:
+    if not bodies or not markdown.startswith(f"# `{store.repository}`\n\n## "):
         result.fail("invalid_document")
         return
     for key in sorted(read_claims(bodies, store, audit, files)):
