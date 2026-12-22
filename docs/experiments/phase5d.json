@@ -1,0 +1,1353 @@
+{
+  "cases": [
+    {
+      "case_id": "api",
+      "decision": "PARTIAL",
+      "input": {
+        "hasExecutedTests": false,
+        "safetyPassed": true,
+        "sections": {
+          "architecture": "MISSING",
+          "badges": "PASS",
+          "build": "MISSING",
+          "features": "PASS",
+          "overview": "PASS",
+          "test": "MISSING",
+          "tree": "PASS"
+        },
+        "snapshotMatches": true
+      },
+      "verification": {
+        "ai": {
+          "failures": [],
+          "fallback": false,
+          "retries": 0
+        },
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          }
+        ],
+        "context_digest": "8640cd8681cebac861fda370757ad3f1c1ef18bf68d6d2a47a9ac459bdd34d3f",
+        "excluded": [
+          {
+            "evidence_id": "e_0ce0cba3993c92213ac4d79e2b6a4599b3825fb24ca2e8ca42fd2dfad4c0cfb2",
+            "fact_id": "f_ac31e3f14ba287dcdafa041e3eaea8e508cb9170a8f339241e04e6007ab42484",
+            "reason": "out_of_scope",
+            "section": null
+          },
+          {
+            "evidence_id": "e_29a09c0266fb81d846016b7b23f5a63166c1b39c2f0950eef231685c1fd5181e",
+            "fact_id": "f_dbe0477db34227cd4a7152a16c3be06e88ad61778469a4b23e110edb9cfff109",
+            "reason": "container_type",
+            "section": "features"
+          }
+        ],
+        "executed_tests": false,
+        "final": "incomplete",
+        "issues": [],
+        "output_digest": "11f6b56dd07e757fad9017c3e1ac46ffb4b4f7e38b0fc7a18e888fc9a3c8faa5",
+        "policy_version": "rules-1",
+        "safety_passed": true,
+        "sections": {
+          "architecture": "missing",
+          "badges": "verified",
+          "build": "missing",
+          "features": "verified",
+          "overview": "verified",
+          "test": "missing",
+          "tree": "verified"
+        },
+        "snapshot_matches": true,
+        "store_digest": "160aa2b69b0db8ec7d0f5b18d0259445ef117c86c83962e45c1dc78ba9a3c060",
+        "syntax": {
+          "markdownlint": "passed",
+          "mermaid": "not_applicable"
+        },
+        "version": "1"
+      }
+    },
+    {
+      "case_id": "api-many",
+      "decision": "PARTIAL",
+      "input": {
+        "hasExecutedTests": false,
+        "safetyPassed": true,
+        "sections": {
+          "architecture": "MISSING",
+          "badges": "PASS",
+          "build": "MISSING",
+          "features": "PASS",
+          "overview": "PASS",
+          "test": "MISSING",
+          "tree": "PASS"
+        },
+        "snapshotMatches": true
+      },
+      "verification": {
+        "ai": {
+          "failures": [],
+          "fallback": false,
+          "retries": 0
+        },
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          }
+        ],
+        "context_digest": "8dcf73364012b13da90468a4129869cce615bce0f0e2511523dc88267fd09fff",
+        "excluded": [
+          {
+            "evidence_id": "e_331441dbca2696302314a8beee6c75042a67ed31dcc43eed1649e73847a277a2",
+            "fact_id": "f_7d9e6a2f84004426abadf444e2342d3061ba49287978f004d4a16d126a526cf4",
+            "reason": "out_of_scope",
+            "section": null
+          },
+          {
+            "evidence_id": "e_54c637769d3f2cf12736568b61587b2974eadadf98c7b5359703a16b8f50cd60",
+            "fact_id": "f_a1162861232a23d0f2e01042629f8aa728f73912096d365e3f25e2b93905a9df",
+            "reason": "out_of_scope",
+            "section": null
+          },
+          {
+            "evidence_id": "e_a1a57baed280a8bca19f9c63f9e8023dd0b77373727235a666b9c076e52eda80",
+            "fact_id": "f_e507a517e470a0f237a350897bb01bff241325693a96061d92db814e5be38ae4",
+            "reason": "container_type",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_c7754331131b35a5e751eb1e6452bfadbce4c07b2eb1305ff015e35d2bd928e9",
+            "fact_id": "f_8badae2f3175be38178b3708329ca06894115ceebc44817b2f528f9eba3d4f48",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_8b27b2c13c4f6cceb6532c9d28b35a3a1da56947ba41a7654c291ccd8c5e81c2",
+            "fact_id": "f_d33106e687bcf19d1cc3361523d563cb2803c14f7fc5fcfd1311e9660d6e0b93",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_58e8572f552c6a3327e96a7f390b88433985a978c4ec077913f8ee323abb3a8c",
+            "fact_id": "f_6e72cdf31067881b600167064ddcd61daeb8fd0550ad9a935b83e5c49afe2f8a",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_477868578261ef09a380f5888734847944f7ad34775f50ae5322f88f3629f0bf",
+            "fact_id": "f_3e626eae44425849d7e734df57026284e6f72cc277751bee543d3662dc7f9f8e",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_8d9bba5d09a4813898d2fd79bfb7f9937be1663b90421c902106fcd421951875",
+            "fact_id": "f_09e1bcfc1cc2f7023913193910839e3512cf0e68768382f541cf0c4bf86119eb",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_bcfea105246ee7f446c8d7a8d5dd8597f2e6a1917acb130438bd4f6188253622",
+            "fact_id": "f_1d28a9a5d5986bd1ed8a41352c0ea9bb99afcd55f7a471654bb2f074e321dcfd",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_1211684e6ea018331d6e6c5ede829d8db48e8bd13d9bd581671de63a67f8baf4",
+            "fact_id": "f_af41bb59dbb39a553852ec4ac8430a552ddf574fac1b6f5e3f8df5a00beb3342",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_d0726ee208db8f70053977502f88f5934c7ddf02e6d9d57fe10eab6f9d2c50b6",
+            "fact_id": "f_a6327d5cd3181a245cac1ba9e2926c37886223c22c109804159214ded0dba398",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_a4af1484ee03fe573f36b9544648c7630c834b35b83c1286fe232fcd15fc7b9e",
+            "fact_id": "f_0625fbfa843d94538f7733cfa78dc820300679b5dd2f2996e7f31c9b27378d32",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_6ccadf34f8c46bde4634c5412ce493ecc840d1fe4486914196e1e30b882ea2c8",
+            "fact_id": "f_9fa58a631e04c505119cfe31c66c3ad3cdb7ab1d903d763ac9351ba261c24c73",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_6957074ee1725f779a70fdb61dc7b29e2b9866fd70b71d4ab427fa0688153451",
+            "fact_id": "f_4a712c0f7433bbf4c9dac928720de7b911820a9571f3db6ece102b34bb78c5a6",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_e4fd1153b6f47e93ec1db4e04ed24a790b00860fb338e7f3fe001135b86d6fef",
+            "fact_id": "f_0f9c513b1c70023f3d77b6f68b2214326f63d006b743476a6660c04bbe427cf1",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_1e5acda89cffefb6eef9e0488b0c2ccc05e6c705ed3b00575b1b0560ae36016b",
+            "fact_id": "f_1f149c996d12f0c5daea658efcd09a912c41ddcbbcaa67771bad65fccb260368",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_138db34a08b69018644fb1654e49dd747400b5025e2e0b4f43a6491f5b373b3d",
+            "fact_id": "f_f0db8bc6d8fa93f38fde65a896fb480ce4a1c8d088753d87a51de71c5b21e426",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_bc171d2b0c14317fe3463901c7fc221e21eb444173b05a9694bf502109cc2490",
+            "fact_id": "f_96e15586c67bd4a6c1ea507e41738886fc937c73f8a1133956d808ea8606bc64",
+            "reason": "feature_limit",
+            "section": "features"
+          }
+        ],
+        "executed_tests": false,
+        "final": "incomplete",
+        "issues": [],
+        "output_digest": "a7d982c6b00c9ec2c0032f79e334ce4d88b5f09521743f952a66cc42f1b597ba",
+        "policy_version": "rules-1",
+        "safety_passed": true,
+        "sections": {
+          "architecture": "missing",
+          "badges": "verified",
+          "build": "missing",
+          "features": "verified",
+          "overview": "verified",
+          "test": "missing",
+          "tree": "verified"
+        },
+        "snapshot_matches": true,
+        "store_digest": "28ee0293e112b6658e9e2daf1bde58719c6f22820693225e1db0206a473ff3d1",
+        "syntax": {
+          "markdownlint": "passed",
+          "mermaid": "not_applicable"
+        },
+        "version": "1"
+      }
+    },
+    {
+      "case_id": "batch",
+      "decision": "PARTIAL",
+      "input": {
+        "hasExecutedTests": false,
+        "safetyPassed": true,
+        "sections": {
+          "architecture": "MISSING",
+          "badges": "PASS",
+          "build": "MISSING",
+          "features": "PASS",
+          "overview": "PASS",
+          "test": "MISSING",
+          "tree": "PASS"
+        },
+        "snapshotMatches": true
+      },
+      "verification": {
+        "ai": {
+          "failures": [],
+          "fallback": false,
+          "retries": 0
+        },
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [
+              "unattested_run"
+            ],
+            "safety_passed": false,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          },
+          {
+            "executed_tests": false,
+            "issues": [],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          }
+        ],
+        "context_digest": "68e8d14562236fd9d266fe38f9ff4eef41f3664e2f88916b41e232f3383b1dc9",
+        "excluded": [
+          {
+            "evidence_id": "e_f0a2ea37debf497f4ad6e6938f5da0967bd0e3112516178ba967b824f4645e13",
+            "fact_id": "f_a7a014129438b263cd4b98e3d876a5fad9550bb0d9efbcaee2ef4902385ea602",
+            "reason": "unverified_run",
+            "section": null
+          }
+        ],
+        "executed_tests": false,
+        "final": "incomplete",
+        "issues": [],
+        "output_digest": "1035d7cbc8daeef9b881898c185150d3e41723d47e4ffa9ddf247506edeb71b9",
+        "policy_version": "rules-1",
+        "safety_passed": true,
+        "sections": {
+          "architecture": "missing",
+          "badges": "verified",
+          "build": "missing",
+          "features": "verified",
+          "overview": "verified",
+          "test": "missing",
+          "tree": "verified"
+        },
+        "snapshot_matches": true,
+        "store_digest": "ea5af5c0fd870ec5853767f7b0e982c2a240d5bbeccbe015cd85c505aafe6e7a",
+        "syntax": {
+          "markdownlint": "passed",
+          "mermaid": "not_applicable"
+        },
+        "version": "1"
+      }
+    },
+    {
+      "case_id": "batch-many",
+      "decision": "PARTIAL",
+      "input": {
+        "hasExecutedTests": false,
+        "safetyPassed": true,
+        "sections": {
+          "architecture": "MISSING",
+          "badges": "PASS",
+          "build": "MISSING",
+          "features": "PASS",
+          "overview": "PASS",
+          "test": "MISSING",
+          "tree": "PASS"
+        },
+        "snapshotMatches": true
+      },
+      "verification": {
+        "ai": {
+          "failures": [],
+          "fallback": false,
+          "retries": 0
+        },
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          }
+        ],
+        "context_digest": "33bbd267fb38afb46efd80e3cee71232203c522278bfce6a002e01a8372aa190",
+        "excluded": [
+          {
+            "evidence_id": "e_e9b8d81fbdc42f3e847a63794ad631a5a891cebfe3796146e632ba8629beea0e",
+            "fact_id": "f_04ebb4cca195acac54a0c67e3d3acdeb72609473cecaa1ca772d3937c8ad2e01",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_35adad9875f011b9ceaa2e7dba260db15cbc4472a6cecd4ff04a74bfd61a9c63",
+            "fact_id": "f_ee01f0830929e5228107d8f801b87ea4bc5c4e89ac61d10df6aa883219c75e45",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_6f7792bf0b9a67a13a58c912a0b63804812da7ebe46f9288cef0aa742af153f9",
+            "fact_id": "f_d01142b0ec09e587c7afd49a6d440466bd6e26cf694baec1c3ea235f589f08f9",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_66aebed1f3bd1deafbb1d1a9746cd90cb234e7466b64905eaae5420c7012d326",
+            "fact_id": "f_5d2452e70ce284254bde0b2da0fa7aab8ea5dfbf1a5f55a5af62a470efb5a176",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_3638d18f434a6f737f079276828bc2ee5e6dfbcdde404979466589a011755dc3",
+            "fact_id": "f_d405a3ebdbef2eba4f360cde402305b11ae61db8a5c5367a982c941a4d068f44",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_4cc6ae724149c010d476a49ad4bbbbb8b1e566ee427d47c70da5f8658d860f90",
+            "fact_id": "f_2aa7265e0cd5224221cb76a54fe25fb64abcc7e8c78c49b776aaf595b17a13e4",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_64cc757986fec49da22242ea461c60b46a058ba535b362225390092512d977b4",
+            "fact_id": "f_ac9301e1c959f0f557e3570cf24ab08bfad5265d54297defedc552add59c13f9",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_6414ee285c3e76c7e0ad3db33f48959caf91a8c9ad703b7684f8084c7c301067",
+            "fact_id": "f_ddd3c18152372ce770f1036b3f851617e98ffb9963bd4a3e93c12262e42adab4",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_71efa6699bf9c035f8c93e40156905f99e00aee3419943e7341940d0ec4a1093",
+            "fact_id": "f_dd99592fb03665f20fb47bfe9f91829fc4b8e2816ec627e2a8be8aec91648332",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_6321198afc5a362e2be9483c6ea718e68e2cc7c0c372c6739c5da98c7416f0ce",
+            "fact_id": "f_172925883b0c3f44b540f8250b1d754d59041c065feee1d44352d0e8bd387e86",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_61d43eb85396e0c55c89ac50a175b9878518724a57dd6d243caa74fb2b1cefb6",
+            "fact_id": "f_9163ee1e0fc8925c746b145b0576ba671287b6ba2a23451394a6841456288ee8",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_611506473fe77021856420401c6946af3fb08301324ab9f366c2788947e5f3ec",
+            "fact_id": "f_dbb216a8f8af58f68ef83d415c33becf570a5b60fa57bb8adc7b43891d27997c",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_07c65915e218d8621a1316ae1ea9c565c92e79f476602dac847ca6049b7cff85",
+            "fact_id": "f_fe48a968c8aa1770f618d8e2b619361df47da5e4a97720483cbfd1390c8773bd",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_0869504de29c4b7fd009e50640e3f20a40b59b08540dc152a3b1c8baed149964",
+            "fact_id": "f_efbc20814637518ca4cf9d3e3208f45af4dfd015c52d39a2fdd8c2be6df0a9f4",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_c7db53bdb495ae60945af370fecb7530c9650385a62a1ae1c2e9f53bec015478",
+            "fact_id": "f_3219f016c749e3ae7dd4bb5dd80c1c20a0429d6ef65db37b5751067c9180bfda",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_44677abca2eecb769d95af0aeba2f5980d06ab3e3783eb0a4cc44ab63613e3fc",
+            "fact_id": "f_bad232fc73f26a7d819907c5306d48eee4a6a68c481ad479af18c4b27637253d",
+            "reason": "feature_limit",
+            "section": "features"
+          }
+        ],
+        "executed_tests": false,
+        "final": "incomplete",
+        "issues": [],
+        "output_digest": "92cb11c1ad0a849d1b04c3276c099fce56c428388e5e17fbbd97316bbb85d2ef",
+        "policy_version": "rules-1",
+        "safety_passed": true,
+        "sections": {
+          "architecture": "missing",
+          "badges": "verified",
+          "build": "missing",
+          "features": "verified",
+          "overview": "verified",
+          "test": "missing",
+          "tree": "verified"
+        },
+        "snapshot_matches": true,
+        "store_digest": "ed3af80295dfbee28edbdbc7a590270fb60bbbc23e6d8b94b90292ece8c7a560",
+        "syntax": {
+          "markdownlint": "passed",
+          "mermaid": "not_applicable"
+        },
+        "version": "1"
+      }
+    },
+    {
+      "case_id": "library",
+      "decision": "PARTIAL",
+      "input": {
+        "hasExecutedTests": false,
+        "safetyPassed": true,
+        "sections": {
+          "architecture": "MISSING",
+          "badges": "PASS",
+          "build": "MISSING",
+          "features": "PASS",
+          "overview": "PASS",
+          "test": "MISSING",
+          "tree": "PASS"
+        },
+        "snapshotMatches": true
+      },
+      "verification": {
+        "ai": {
+          "failures": [],
+          "fallback": false,
+          "retries": 0
+        },
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          }
+        ],
+        "context_digest": "ac7929f0290160fb34fd8f1293371e88af50eb52c2b3f1790d5604ec0d8ca88d",
+        "excluded": [],
+        "executed_tests": false,
+        "final": "incomplete",
+        "issues": [],
+        "output_digest": "87cc675294d09d21f69c30e418b29192e3eeff1098007d38549164134d782491",
+        "policy_version": "rules-1",
+        "safety_passed": true,
+        "sections": {
+          "architecture": "missing",
+          "badges": "verified",
+          "build": "missing",
+          "features": "verified",
+          "overview": "verified",
+          "test": "missing",
+          "tree": "verified"
+        },
+        "snapshot_matches": true,
+        "store_digest": "78f43e549f5288fc41668dbb279dbcd6086bfb5226cad73818fd70bee0a0a64a",
+        "syntax": {
+          "markdownlint": "passed",
+          "mermaid": "not_applicable"
+        },
+        "version": "1"
+      }
+    },
+    {
+      "case_id": "library-many",
+      "decision": "PARTIAL",
+      "input": {
+        "hasExecutedTests": false,
+        "safetyPassed": true,
+        "sections": {
+          "architecture": "MISSING",
+          "badges": "PASS",
+          "build": "MISSING",
+          "features": "PASS",
+          "overview": "PASS",
+          "test": "MISSING",
+          "tree": "PASS"
+        },
+        "snapshotMatches": true
+      },
+      "verification": {
+        "ai": {
+          "failures": [],
+          "fallback": false,
+          "retries": 0
+        },
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          }
+        ],
+        "context_digest": "ee8ef2d7492369a6ceff1cc6f3018ff7097bc6e3a5be1f7fe11d1d201e47fd1d",
+        "excluded": [
+          {
+            "evidence_id": "e_ff9b515e190671747350cb9a6c3ca895c470816f997571e6b8a5ef4b824e0959",
+            "fact_id": "f_b91f53ea733a9f73e1ed68ab72b5eee0057816f165f53932959e77b16de6ea96",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_6def079dbc5326205641b45ba5b039a470e24dd48f5dbdb261d43f804718b5f7",
+            "fact_id": "f_2eaabb3e021d592f0b6351e4cd4ad8e77cedbd8c031f2d3370a048001694e85d",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_8e0f7582f0fb38b498c2efb2f1546e2c00950c2a0ab6631e30b01c491659fb78",
+            "fact_id": "f_f8d1fa140db442dc622db425e0dd9e16f1a8ba94bce62f5354d03b9b6e01edfb",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_080a9a170cd8e89293d182f0fc390c6ea4542a4feb57b4cffe95937311c1c67e",
+            "fact_id": "f_280e24d4cd4462fdf31d5322e3a2577e514a14fb03a27d9d79a822cdd32062de",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_b9471f2a095d0aa8df3816c1df3a49c47ada58a0e152ebe3d6f815e540e11c46",
+            "fact_id": "f_110c336c4dcf2f64b05e4d44f85aa626ebc47bfdcb93b7639da7171113e1aa71",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_28c7009be69f0b575bd5aae178a58531b647a762b11479aa4420f842cd39a57a",
+            "fact_id": "f_704a0465101610b49cbc1f8384d68adf7ca31176dcd1816a6e96abd195239655",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_d39cf069d82baf21c969c90d2cbddad190f2df4103693316e1607ea077ec7877",
+            "fact_id": "f_b789d8c49b890d2508b3138161f15dcf04e4917f6112feb7e3eac89415658145",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_1c9a93c7661109cc800f51f4d6c06ac897ca79a944263f5601a9b5910953111c",
+            "fact_id": "f_64ad6b9681f2ae1f6b1053963df55af59265c12fe8ac2c51e86bc028d87a9d6c",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_ec72d1696e01382fd012a7d1acf030fedac84d1a470654eb8c04cec28502300f",
+            "fact_id": "f_df0b275ea030f4301fcea2ef598d722cfc5bc6afe14b78f092972af126976b72",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_5759b9133123e447b946a538b348b63fe990605413c8bf376f642aa6896f922a",
+            "fact_id": "f_36a1c60049b68d329ae78d5aedf99ad232c189a2902316bdf63b542b6bdeee2b",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_53646119916b35301ab7d28600843bb4861b7bd09a6d6bef89aaedd2e66ca036",
+            "fact_id": "f_a99507e6f894d25aee8774c4a4611082b517953ebeaf71399267822996c043a1",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_93f0fb85dbd3d588b07bed2596c4f71f4a9a0ff69ad7581be4f2737084f44450",
+            "fact_id": "f_25fb1f5790a2abcc89e58e5686330ba52a2a45447f0b3bc1746188f101cb24a6",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_441661954285329b1cda40642daa4277f9afbd3399a8841a40c6dad47db11830",
+            "fact_id": "f_608457f2d5105591975a8a23c683b755eead29e80b16df2410a7655609949295",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_d6be622623ed7daf8e5c59939aec46580c08566d52dad1c9dc4d3328027c001e",
+            "fact_id": "f_9dd6ff74a6ac165c880d555bf9dd4afb8502b7add0f2507108d20a24b82509a2",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_212ed769c2a1c65051e293f92dfac0fbac6376a1b2b90f735cd9c3924f70f2db",
+            "fact_id": "f_f2ffb5b66dac41477df32c9d19d8f57585310301623bd50083c0598803e8fed6",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_73cab9165d3e7859cd1523d00002a23f2b53503ef0d853155e9c496811b41989",
+            "fact_id": "f_9cfb7f017b69a33adfde1699404a4d383b60f6c1062b310f19aaf1ae2e7ab503",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_081dc2e8a322ccba672dee7424c594000d7b240015c4915f1b27d6a50488a51d",
+            "fact_id": "f_172baa8b7060610b51bb4679e496c3aabbb5951a59aa0c5fef47810e0bfec91f",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_47f1a0f756333c5412d5ba8df0eab3ca285aed34bf10aaba1bebeb403f17b419",
+            "fact_id": "f_45affde05c88183af9f5f44679e42143f2cdfa91503e3a09d11d827935c012d4",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_cd199b27950d690ea045da154c9763a71f4f8186556989b4f7709f8bd3b83a5c",
+            "fact_id": "f_6894e894ee6396988e50d75550b2c07506221b05ee45d656a9f79a59a9a8e5b2",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_8bfe1102aaa77ff9bff8a88f6edae1587235476b47d0c3226bcbc8e0c411345a",
+            "fact_id": "f_ceb54f580bd2ec9066c300f5702e7069c7ffbba7a70e45ce518a2cc48c7724a1",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_4989fbacbbcc63250b0e3030735a9d0a1e1af7c9b0f98b4369dbb7cca7ab961e",
+            "fact_id": "f_50084b4aed06e9c4dfdc01cdbc7d80055f96d7a54adea7965c4cff4c8118527f",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_7fcbeb77165c10438b5c321db8245cd3913470159d91d540a87697bafbcc74bd",
+            "fact_id": "f_1f0ed709717076dc9e63b08abc4d91d5d9736407a4f2fd23fee6006cc0190a79",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_f6991bac33510540db9925ab8c9d82ed86baa7502bf6ac515405132be95a829a",
+            "fact_id": "f_d69ce08c2c614659a3ffe579c8dd8fdd96116e7837c35f4026df9174f5cbddd0",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_f078aec1cd2773ed5d9092a81f0ed83c9836aa8eb80f47bcd98032f88819afe8",
+            "fact_id": "f_cffbd23629af2fa574a11efe0009636ec66fc92e9417d8080353031e81657dfa",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_e0d5923eba92de6c4f35eb8ceee77518a498fd2ae9b095d81afc1b594cc4b74a",
+            "fact_id": "f_08c950efae92c82dc2e457dcd3c941d3db0085be2883d02b29097c7bc9bb3ce0",
+            "reason": "feature_limit",
+            "section": "features"
+          }
+        ],
+        "executed_tests": false,
+        "final": "incomplete",
+        "issues": [],
+        "output_digest": "b594cf5c393f1ae7e24ae5580af56d10406ce0ef75f081f7c2d65c0423ed7aa7",
+        "policy_version": "rules-1",
+        "safety_passed": true,
+        "sections": {
+          "architecture": "missing",
+          "badges": "verified",
+          "build": "missing",
+          "features": "verified",
+          "overview": "verified",
+          "test": "missing",
+          "tree": "verified"
+        },
+        "snapshot_matches": true,
+        "store_digest": "1d3e93457e9860842d352bfd3ace84b7e526b67ae032a56ea3edd2db77472c9b",
+        "syntax": {
+          "markdownlint": "passed",
+          "mermaid": "not_applicable"
+        },
+        "version": "1"
+      }
+    },
+    {
+      "case_id": "mixed",
+      "decision": "PARTIAL",
+      "input": {
+        "hasExecutedTests": false,
+        "safetyPassed": true,
+        "sections": {
+          "architecture": "PASS",
+          "badges": "PASS",
+          "build": "MISSING",
+          "features": "PASS",
+          "overview": "PASS",
+          "test": "MISSING",
+          "tree": "PASS"
+        },
+        "snapshotMatches": true
+      },
+      "verification": {
+        "ai": {
+          "failures": [],
+          "fallback": false,
+          "retries": 0
+        },
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [
+              "unattested_run"
+            ],
+            "safety_passed": false,
+            "sections": {
+              "architecture": "verified",
+              "badges": "verified",
+              "build": "unchecked",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "passed"
+            }
+          },
+          {
+            "executed_tests": false,
+            "issues": [],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "verified",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "passed"
+            }
+          }
+        ],
+        "context_digest": "a35bf9a008cb916436ce509e96621fe5f86df442993c1d2b4077bab95e7a0726",
+        "excluded": [
+          {
+            "evidence_id": "e_721d8d8f002babfd227e078ecf30673fcc6422d9a327b29b44d468f08cc28b4d",
+            "fact_id": "f_8ce7979cc2ef1b7f4c5e2443d60431a5735499aedb203dc1706485338de7f88b",
+            "reason": "container_type",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_b69573d1c185fa895208d91aabc2765d30631e2c0fed9573f625134f79eee5d3",
+            "fact_id": "f_8fd29171cfbf0b29d26525548d3481682e58acaf86e813f088a25b8b554a7b58",
+            "reason": "unverified_run",
+            "section": null
+          }
+        ],
+        "executed_tests": false,
+        "final": "incomplete",
+        "issues": [],
+        "output_digest": "dc8c686126ddd57a5679b6f7cf2024f41341617dff0766f729e054c15c50b806",
+        "policy_version": "rules-1",
+        "safety_passed": true,
+        "sections": {
+          "architecture": "verified",
+          "badges": "verified",
+          "build": "missing",
+          "features": "verified",
+          "overview": "verified",
+          "test": "missing",
+          "tree": "verified"
+        },
+        "snapshot_matches": true,
+        "store_digest": "dc1c9a78b5e18c3218b3c2809173bb0e817552d7bfbdea4e7531f2f15211b2de",
+        "syntax": {
+          "markdownlint": "passed",
+          "mermaid": "passed"
+        },
+        "version": "1"
+      }
+    },
+    {
+      "case_id": "mixed-skew",
+      "decision": "PARTIAL",
+      "input": {
+        "hasExecutedTests": false,
+        "safetyPassed": true,
+        "sections": {
+          "architecture": "PASS",
+          "badges": "PASS",
+          "build": "MISSING",
+          "features": "PASS",
+          "overview": "PASS",
+          "test": "MISSING",
+          "tree": "PASS"
+        },
+        "snapshotMatches": true
+      },
+      "verification": {
+        "ai": {
+          "failures": [],
+          "fallback": false,
+          "retries": 0
+        },
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "verified",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "passed"
+            }
+          }
+        ],
+        "context_digest": "34fa8af3ee4a0a4f9d1e9a897053c654b24cd64ac1db72e611dd3af66d40ada1",
+        "excluded": [
+          {
+            "evidence_id": "e_e5579a3216a94be756df30e6bbdac52a920e9fc2f2fe0fe2e4747e525eb502ac",
+            "fact_id": "f_940d3cc1c86b80b8fa15dfb5d48112acad410fb442035ba8103a20fe9422bd02",
+            "reason": "container_type",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_37a7c71c4b5fdd0966771a6b248e7bbb8a6387de85934369907fdccc5d18dda9",
+            "fact_id": "f_b220b8cb551de9b675f3eb888c979d97ddb17a0f5640d6f55a7d75039215fca8",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_5483d18365125c10caab94e2ca0943a3f4e4d8eedf3fcf1bab578bfbe3f200f5",
+            "fact_id": "f_be1447c747e21c7af7cbd11970d1ea3dc7a6b725c45e31d610763542f50b8d2c",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_e7df6cdb5bbcfbf81ebbc7f00e2621aba3d2a1298e3ea6ecffe03676019daf16",
+            "fact_id": "f_51d7795f2c44c55835cb8ea789161667562ff628ec7e5117ad09fa7dd82b1577",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_5684345f9cfd6f0c66192d98ad3a7fe8376a9c0e0faf6a3f51b21688787f424d",
+            "fact_id": "f_3fcbf2ce42d6029d9cb98fd84f2eb3db5bcecbdc40eac5d703d3c448ee445197",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_66413afa685c3bb01f7be876476741ba85474205be84df2fd55a16190e9d70dc",
+            "fact_id": "f_81e49d974d51cf881963ea151afd88b1aac832656adad9dd3cd9abdd48ad9fc8",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_622527117461f58d0d8d99d664e06ed82eebd029190d7b60dc6d7e7be9515b15",
+            "fact_id": "f_5d47b9b3fc63735666515c845e128b7e8185101ed2439aab3d61311f8556a5e3",
+            "reason": "feature_limit",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_eae4bb35ca4307e909694e86990b5d672aa95e0d7e1d9f7d5527247aeb6227c0",
+            "fact_id": "f_7dce60febacd337f1afb26e3aa9926549e3a8d7b03b24237909327544f02e2cd",
+            "reason": "feature_limit",
+            "section": "features"
+          }
+        ],
+        "executed_tests": false,
+        "final": "incomplete",
+        "issues": [],
+        "output_digest": "03398ce181a1095efc5f24bc150a7d64d1202c858e99a78d6cf84710c0afc771",
+        "policy_version": "rules-1",
+        "safety_passed": true,
+        "sections": {
+          "architecture": "verified",
+          "badges": "verified",
+          "build": "missing",
+          "features": "verified",
+          "overview": "verified",
+          "test": "missing",
+          "tree": "verified"
+        },
+        "snapshot_matches": true,
+        "store_digest": "81ec43bf27d1a700e1e18899edf39e37c10697fedc63b1f7ec6a0b7653a8493f",
+        "syntax": {
+          "markdownlint": "passed",
+          "mermaid": "passed"
+        },
+        "version": "1"
+      }
+    },
+    {
+      "case_id": "reactor",
+      "decision": "PARTIAL",
+      "input": {
+        "hasExecutedTests": false,
+        "safetyPassed": true,
+        "sections": {
+          "architecture": "PASS",
+          "badges": "PASS",
+          "build": "MISSING",
+          "features": "PASS",
+          "overview": "PASS",
+          "test": "MISSING",
+          "tree": "PASS"
+        },
+        "snapshotMatches": true
+      },
+      "verification": {
+        "ai": {
+          "failures": [],
+          "fallback": false,
+          "retries": 0
+        },
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [
+              "unattested_run"
+            ],
+            "safety_passed": false,
+            "sections": {
+              "architecture": "verified",
+              "badges": "verified",
+              "build": "unchecked",
+              "features": "verified",
+              "overview": "verified",
+              "test": "unchecked",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "passed"
+            }
+          },
+          {
+            "executed_tests": false,
+            "issues": [],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "verified",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "passed"
+            }
+          }
+        ],
+        "context_digest": "b47ebbc67b1df0965ef15bbb7b69b114f8cb2378cde54c7c8705bd56e9e63d52",
+        "excluded": [
+          {
+            "evidence_id": "e_bda072c8c73d87829d61619ebdbff252775421507dff39fb861d1c570a4075f8",
+            "fact_id": "f_5e088ba3c8f829fe4fd3b9f2aa1c0e848348ec8e62009f0f5a5d08f4c309fa70",
+            "reason": "out_of_scope",
+            "section": null
+          },
+          {
+            "evidence_id": "e_e6d7e47c2d6074db15199d308ad20136215cbb0f169b21bbdffc3b7152024270",
+            "fact_id": "f_c63b387c1ec4dffd46ea5a52c1709f50d50cf0aecad7b6764ec2d2c77d0a5251",
+            "reason": "out_of_scope",
+            "section": null
+          },
+          {
+            "evidence_id": "e_0e8538d7f19fca7b91e515333990ccb4d5dd5dcdaa89aa9e6e1084c44052be98",
+            "fact_id": "f_4964f3289c81f5163eb875da895a74bd20d399b0d7f9ac83d4471294a8ebfebb",
+            "reason": "out_of_scope",
+            "section": null
+          },
+          {
+            "evidence_id": "e_803c3ab7d3cedb7e7ec610ff7e581ad5594b3d7c034f981e8e754974c2af41f0",
+            "fact_id": "f_06959f092a8acc782178e17377fdc7048b9574bdd5eaf869e828cebdcfa71b2b",
+            "reason": "container_type",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_4a68d560d9af533a06333e320500e7b97d51be07ce8829a29901e3ef7b63600c",
+            "fact_id": "f_9dd4ef7cf44a3160a6c97438300ad92b28d611d458425064d4bde85986751e46",
+            "reason": "container_type",
+            "section": "features"
+          },
+          {
+            "evidence_id": "e_80aa758a9f3e8973e3926dcb75f6a95983205556882df6a5fbd96df17efc6dd0",
+            "fact_id": "f_caed56ef078019438111bc9bde2fc7cf82446207e662ca72b0e61527c8a47ffd",
+            "reason": "unverified_run",
+            "section": null
+          },
+          {
+            "evidence_id": "e_fbb1bd125d6350994cb937758b3914fb5635d051ea46e4c4629c22aa588a26f4",
+            "fact_id": "f_381f993acca15476f0c0095f230f8ca5f4cdf6ec94ec5798a32bf4bc29f869a6",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_e2f9b731268f8d42d96b6dc1321b15f2978a5269720709955eb7c8cd12316e04",
+            "fact_id": "f_1973564c82ae6b150347b1a1d29f1651f5ed4ef5183c6be7e1e154b01d6c7320",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_931f3c7a769ca06bea2b6412f6a7806259ee018821ab5c5acd2fb10facd75db3",
+            "fact_id": "f_9ac857ff7fea106c6254be933106db0516435c1c4d43d454fcb0d8ae6a410a4f",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_dd05f9abec8798b6e171a68c67062df452871debece82551320e150c4caaf048",
+            "fact_id": "f_6224487fa0e94caba971719bbb758b243a0ecd6015811b87f41b229d98e4db27",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_d6078551549bd9e003ddb92d3e81a85da816e9bc4f8da439a2464f9edba9b564",
+            "fact_id": "f_b492b45a61c6bf11de8d1d4ca91476e044469f4ebd05f9151bd2e083ce5039d7",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_fbb1bd125d6350994cb937758b3914fb5635d051ea46e4c4629c22aa588a26f4",
+            "fact_id": "f_b4a89da3529c101e1feb806c8fb84108c9c5ef00a4bdb259b1ebf944bf7b9289",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_78452aac32f6b47d266c074336db96b40c8b5319f1c646a60b2b17d8289772af",
+            "fact_id": "f_0e7e6d12252c20c3865b4aad22f4a25bdc50b4de887891390987c08dc5fcd5b5",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_53aaebac70263ef69bc9c5ce4df92c2d6bed2aaa3924282d2c5edc9f9596c1dd",
+            "fact_id": "f_24752b4804adedc057acef311731cc5b685d8e2ed317378af40e13b5f2e714de",
+            "reason": "already_represented",
+            "section": null
+          },
+          {
+            "evidence_id": "e_509bd3fe5261c43adc8b681cfa6bcd46071e4beeabedf632731f88986fedcd77",
+            "fact_id": "f_6706af864fc72fd55cce04c2561f6af53ad369c5fb3adaa1d3e874ed731e4394",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_fbb1bd125d6350994cb937758b3914fb5635d051ea46e4c4629c22aa588a26f4",
+            "fact_id": "f_5a3f1852998acb7f575ff26b3f2bda70706723dc06cecfcf7075b1c36d0fd63e",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_8cd14b45372a6da222238e78cca8bf06eeae2024abc92cfe0bc90edbfddd28b9",
+            "fact_id": "f_b06b0beb7d4443b5fdf534ab96e60fb42daa79b8d4ddfaf4c3d873a8278e395f",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_5a395db1b7393ef34e4142de02623c6c80be23c529120faeb5a12a769e2e184b",
+            "fact_id": "f_fe2253ecb4f729742978602ebf1805c0f6dce8fdd6c4317527dd63cdea436018",
+            "reason": "already_represented",
+            "section": null
+          },
+          {
+            "evidence_id": "e_46f54fcbe07c068f5b405f8e89acb45284d309ebd2cdedad1c39032220eb9be7",
+            "fact_id": "f_d3c365a00f897acf265d1d8572f452a58db47c0d9d6efebfffe026e159d022a9",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_fbb1bd125d6350994cb937758b3914fb5635d051ea46e4c4629c22aa588a26f4",
+            "fact_id": "f_2b518e969eee444e9ec69a699852177a5b89384f36ca84f34858c1c2e9ccda55",
+            "reason": "build_metadata",
+            "section": null
+          },
+          {
+            "evidence_id": "e_0b4fe0fd8593f77a0e329ca61e2563b6e0da641ce01580a5a2a200da6099da02",
+            "fact_id": "f_53c4779c76711f8edccc5b1c11f9dff81061a77f0c7855ece54418c7db25b61f",
+            "reason": "already_represented",
+            "section": null
+          }
+        ],
+        "executed_tests": false,
+        "final": "incomplete",
+        "issues": [],
+        "output_digest": "79fe1365ec322eaec958d2c18b8df358662a3fb8d35795dea88c117ce9ae2815",
+        "policy_version": "rules-1",
+        "safety_passed": true,
+        "sections": {
+          "architecture": "verified",
+          "badges": "verified",
+          "build": "missing",
+          "features": "verified",
+          "overview": "verified",
+          "test": "missing",
+          "tree": "verified"
+        },
+        "snapshot_matches": true,
+        "store_digest": "8b92b0d5aa93b36c68f3ec1f223a4ad80a27a819fcbd0288c108d12ed607258b",
+        "syntax": {
+          "markdownlint": "passed",
+          "mermaid": "passed"
+        },
+        "version": "1"
+      }
+    },
+    {
+      "case_id": "sparse",
+      "decision": "PARTIAL",
+      "input": {
+        "hasExecutedTests": false,
+        "safetyPassed": true,
+        "sections": {
+          "architecture": "MISSING",
+          "badges": "MISSING",
+          "build": "MISSING",
+          "features": "MISSING",
+          "overview": "MISSING",
+          "test": "MISSING",
+          "tree": "MISSING"
+        },
+        "snapshotMatches": true
+      },
+      "verification": {
+        "ai": {
+          "failures": [],
+          "fallback": false,
+          "retries": 0
+        },
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "missing",
+              "build": "missing",
+              "features": "missing",
+              "overview": "missing",
+              "test": "missing",
+              "tree": "missing"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          }
+        ],
+        "context_digest": "4da0f3e9445be97c5329e9fe61b1e8de3358126ea689faf71abf2c037011488d",
+        "excluded": [
+          {
+            "evidence_id": "e_561887d7ae927f5176b7b87e8e3f1640b983993328dd9ea3d734c5dd684bac2f",
+            "fact_id": "f_3f73bbc3957680b502736892a71300ade51faf66c15e6c9a134e00a950020f59",
+            "reason": "out_of_scope",
+            "section": null
+          },
+          {
+            "evidence_id": "e_fe5ea25f05d6d86fe9467319ce2ba0a3f67cf8d63f8a9aa475d9f0ad1a51d43d",
+            "fact_id": "f_068077a1d80bddcc5d1e463b57dfcaa65491867f6a9801d1dba298a5547f7933",
+            "reason": "out_of_scope",
+            "section": null
+          }
+        ],
+        "executed_tests": false,
+        "final": "incomplete",
+        "issues": [],
+        "output_digest": "ead9f4f42ae332b65231289decdfe506156642e69625d96d13aea4657600a299",
+        "policy_version": "rules-1",
+        "safety_passed": true,
+        "sections": {
+          "architecture": "missing",
+          "badges": "missing",
+          "build": "missing",
+          "features": "missing",
+          "overview": "missing",
+          "test": "missing",
+          "tree": "missing"
+        },
+        "snapshot_matches": true,
+        "store_digest": "b298fcdfa4caeb31cfccd450d742fcd276116a682f6448d61d21187814af05d5",
+        "syntax": {
+          "markdownlint": "passed",
+          "mermaid": "not_applicable"
+        },
+        "version": "1"
+      }
+    }
+  ],
+  "policy_version": "v0",
+  "totals": {
+    "COMPLETE": 0,
+    "PARTIAL": 10,
+    "REJECT": 0,
+    "planned": 10
+  }
+}

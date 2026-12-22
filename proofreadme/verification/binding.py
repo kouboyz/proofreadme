@@ -1,6 +1,7 @@
 """Check the trusted acquisition and CI records against a fresh source scan."""
 
 import hashlib
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import Field
@@ -9,6 +10,7 @@ from ..analysis.evidence import EvidenceStore, Execution
 from ..analysis.scanner import Snapshot
 from ..locations import locations
 from ..models import Record
+from ..report import InputError, load
 
 Digest = Annotated[str, Field(pattern="^[0-9a-f]{64}$")]
 Name = Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$")]
@@ -36,6 +38,21 @@ class Context(Record):
     target: Target
     source: Target
     execution: Run | None
+
+
+def load_context(path: Path) -> Context:
+    """Read an acquisition record only from a managed regular file."""
+    try:
+        if (
+            any(p.is_symlink() for p in (path, *path.absolute().parents))
+            or not path.is_file()
+            or path.stat().st_nlink != 1
+            or path.stat().st_size > 1 << 20
+        ):
+            raise InputError("invalid_context")
+        return load(path, Context)
+    except OSError as exc:
+        raise InputError("invalid_context") from exc
 
 
 def matches(ctx: Context, snapshot: Snapshot, store: EvidenceStore) -> bool:

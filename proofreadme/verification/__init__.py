@@ -31,6 +31,7 @@ class Result:
     files: dict[str, str]
     audit: Audit | None
     store: EvidenceStore | None
+    context: Context
 
 
 def run_verification(
@@ -108,6 +109,7 @@ def run_verification(
     report = {
         "version": "1",
         "context_digest": digest(context.model_dump()),
+        "store_digest": digest(store.model_dump()) if accepted and store else None,
         "policy_version": audit.policy_version if accepted and audit else None,
         "output_digest": digest([files, audit.model_dump()])
         if accepted and audit
@@ -129,4 +131,5 @@ def run_verification(
         files if accepted else {},
         audit if accepted else None,
         store if accepted else None,
+        context,
     )

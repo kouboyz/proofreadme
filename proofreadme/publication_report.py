@@ -1,0 +1,135 @@
+"""Map live verification outcomes to policy v0. Never consume a saved verdict."""
+
+from collections import Counter
+from dataclasses import fields
+from pathlib import Path
+from typing import get_args
+
+from .analysis.evidence import Execution, digest
+from .analysis_report import AnalysisManifest
+from .publication import Decision, Section, decide
+from .report import InputError, load
+from .verification import Result, run_verification
+from .verification.binding import load_context
+from .verification.checks import Checks
+
+STATES = {"verified": "PASS", "missing": "MISSING", "contradiction": "FAIL"}
+
+
+def consistent(result: Result) -> bool:
+    """Bind the final checks to this live result, never to a caller-provided JSON."""
+    report, store, audit = result.report, result.store, result.audit
+    attempts = report.get("attempts")
+    if not (
+        store
+        and audit
+        and report.get("version") == "1"
+        and isinstance(attempts, list)
+        and 1 <= len(attempts) <= 2
+        and isinstance(attempts[-1], dict)
+    ):
+        return False
+    run = result.context.execution
+    executed = run is not None and any(
+        f.module == run.module
+        and f.object == run.run_id
+        and isinstance(f.command, Execution)
+        and (f.command.tests_run or 0) > 0
+        for f in store.facts
+    )
+    return (
+        attempts[-1] == {field.name: report.get(field.name) for field in fields(Checks)}
+        and report.get("executed_tests") is executed
+        and (run is not None or not (audit.sections.test or audit.sections.build))
+        and store.repository == audit.repository == result.context.target.repository
+        and store.snapshot == audit.snapshot == result.context.target.snapshot
+        and report.get("context_digest") == digest(result.context.model_dump())
+        and report.get("store_digest") == digest(store.model_dump())
+        and report.get("output_digest") == digest([result.files, audit.model_dump()])
+    )
+
+
+def policy_input(result: Result) -> dict:
+    """Only explicitly verified, in-scope claims get PASS. Unknown checks block."""
+    report, audit = result.report, result.audit
+    states = report.get("sections", {})
+    if not isinstance(states, dict):
+        states = {}
+    sections = {
+        key: STATES.get(states[key], "FAIL")
+        if isinstance(states.get(key), str)
+        else "FAIL"
+        for key in get_args(Section)
+    }
+    executed = report.get("executed_tests")
+    expected_final = "incomplete" if "MISSING" in sections.values() else "verified"
+    diagram = "passed" if sections["architecture"] == "PASS" else "not_applicable"
+    safe = (
+        report.get("safety_passed") is True
+        and type(executed) is bool
+        and set(states) == sections.keys()
+        and report.get("issues") == []
+        and report.get("final") == expected_final
+        and report.get("syntax") == {"markdownlint": "passed", "mermaid": diagram}
+        and audit is not None
+        and audit.policy_version == report.get("policy_version") == "rules-1"
+        and consistent(result)
+        and all(
+            sections[key] == ("PASS" if citations else "MISSING")
+            for key, citations in audit.sections
+        )
+    )
+    return {
+        "sections": sections,
+        "snapshotMatches": report.get("snapshot_matches") is True,
+        "safetyPassed": safe,
+        "hasExecutedTests": executed is True,
+    }
+
+
+def publication(result: Result) -> dict:
+    data = policy_input(result)
+    return {"input": data, "decision": decide(data)}
+
+
+def evaluate_publication(dataset: Path) -> dict:
+    """Use the benchmark inventory but never its expected claims or scores."""
+    planned = {}
+    for root in (dataset, dataset / "benchmark"):
+        manifest = load(root / "analysis/manifest.json", AnalysisManifest)
+        for case in manifest.cases:
+            if case.case_id in planned:
+                raise InputError("duplicate_case")
+            planned[case.case_id] = root / case.dataset / case.case_id / "source"
+    if len(planned) != 10:
+        raise InputError("unexpected_case_count")
+    rows = []
+    for name, source in sorted(planned.items()):
+        try:
+            context = load_context(dataset / "verification" / f"{name}.json")
+            if context.target.repository != name:
+                raise InputError("wrong_context")
+            result = run_verification(source, context)
+            row = {**publication(result), "verification": result.report}
+        except Exception as exc:  # noqa: BLE001 - keep the denominator, redact all raw inputs
+            reason = (
+                "invalid_context"
+                if isinstance(exc, InputError)
+                else "verification_error"
+            )
+            row = {
+                "input": None,
+                "decision": "REJECT",
+                "verification": {"final": "blocked", "issues": [reason]},
+            }
+        rows.append({"case_id": name, **row})
+
+    counts = Counter(r["decision"] for r in rows)
+    return {
+        "policy_version": "v0",
+        "cases": rows,
+        "totals": {
+            "planned": len(planned),
+            **{key: counts[key] for key in get_args(Decision)},
+        },
+    }

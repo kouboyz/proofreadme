@@ -74,6 +74,16 @@ def main() -> int:
     generate_parser.add_argument(
         "--output-dir", type=Path, required=True, help="生成物専用のディレクトリ"
     )
+    policy = commands.add_parser(
+        "decide-publication", help="検証結果の判定入力を厳密に照合"
+    )
+    policy.add_argument("--input", type=Path, required=True)
+    policy.add_argument("--output", **output)
+    end_to_end = commands.add_parser(
+        "evaluate-publication", help="合成10件を生成・検証し公開候補を判定"
+    )
+    end_to_end.add_argument("--dataset", type=Path, default=Path("fixtures"))
+    end_to_end.add_argument("--output", **output)
     verify = commands.add_parser(
         "verify-readme", help="7項目と根拠・構文・変更範囲を検査"
     )
@@ -162,9 +172,32 @@ def main() -> int:
             )
             if args.action == "compare-selection":
                 return int(partial)
+        elif args.action == "decide-publication":
+            from .publication import decide, parse_input
+
+            protected = args.input
+            check_report_path(parser, args.output, protected)
+            if protected.is_symlink() or not protected.is_file():
+                parser.error("通常ファイルの判定入力を指定してください")
+            data = (
+                parse_input(protected.read_bytes())
+                if protected.stat().st_size <= 65536
+                else None
+            )
+            result = {"decision": decide(data), "valid": data is not None}
+            partial = result["decision"] != "COMPLETE"
+        elif args.action == "evaluate-publication":
+            from .publication_report import evaluate_publication
+
+            protected = args.dataset
+            check_report_path(parser, args.output, protected)
+            result = evaluate_publication(args.dataset)
+            partial = bool(result["totals"]["REJECT"])
         elif args.action == "verify-readme":
             from .generation import save
-            from .verification import Context, run_verification
+            from .publication_report import publication
+            from .verification import run_verification
+            from .verification.binding import load_context
 
             bundle = args.from_dir or args.save_dir
             protected = args.repo
@@ -194,10 +227,10 @@ def main() -> int:
                     "取得記録、ソース、生成物、レポートは別々に指定してください"
                 )
             verified = run_verification(
-                args.repo, load(args.context, Context), from_dir=args.from_dir
+                args.repo, load_context(args.context), from_dir=args.from_dir
             )
-            result = verified.report
-            partial = result["final"] == "blocked"
+            result = {**verified.report, "publication": publication(verified)}
+            partial = result["publication"]["decision"] == "REJECT"
             if args.save_dir and not partial:
                 save(args.save_dir, verified.audit, verified.files, verified.store)
         elif args.action == "analyze":

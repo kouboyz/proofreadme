@@ -4,12 +4,15 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
-**Phase 5bで7項目の自動検証と再生成を追加しました。**
-[検証手順](development.md#phase-5bの自動検証) では実行条件の根拠がない手順を省き、構文と根拠を再検査します。
-Java／Mavenの静的解析結果から7項目のREADME、ローカルSVGバッジ、掲載と除外の記録を作成します。
-合成10件でAI選定を試すと最重要機能の掲載は増えましたが、予約取消などの欠落と試行間の変動がありました。
-[生成されたREADMEの見本](docs/examples/reactor/README.md) と [掲載規則](docs/generation.md)
-を確認できます。実リポジトリでの精度、公開判定、GitHubへの自動反映は今後の検証・開発範囲です。
+**Phase 5で、生成したREADMEを検証し、公開候補にできるか判定する処理を実装しました。**
+Java／Mavenの静的解析結果から、7項目のREADME、ローカルSVGバッジ、監査記録を作成します。
+[合成10件の判定](docs/experiments/phase5d.json) は全件が部分版でした。
+既存のCI記録ではコミットと実行環境の対応を確認できず、ビルドとテストの手順を省いています。
+
+[生成例](docs/examples/reactor/README.md) はPhase 3の出力です。
+[Phase 5の検証](docs/verification.md) で掲載対象が変わる理由と
+[公開判定の条件](docs/publication-policy.md) を確認できます。
+実リポジトリでの精度と自動反映は未検証です。GitHubへの反映処理はありません。
 
 [開発ガイド](development.md) · [アーキテクチャ](docs/architecture.md) ·
 [Evidence Store](docs/evidence-store.md) · [評価仕様](docs/evaluation.md) ·
@@ -39,6 +42,20 @@ cmp fixtures/benchmark/baseline.json reports/benchmark.json
 
 `generate` は `reports/ledger/README.md` と `badges/`、`audit.json` を作ります。保存先には新しい専用ディレクトリを指定します。内容が異なるファイルを上書きしません。未確認の項目も見出しを残します。
 `--samples-dir` で生成例を保存する場合は、評価データの `--dataset` と互いを含まないディレクトリを選んでください。
+
+## 生成から公開判定までを確認する
+
+[構文検査ツールの導入](development.md#markdownと図の検査) 後に実行します。
+
+```sh
+uv run --offline python -m proofreadme evaluate-publication \
+  --output reports/publication.json
+```
+
+`cases` に各ケースの検査履歴、判定入力、判定結果が入り、`totals` に件数が入ります。
+完全版の `COMPLETE` は次の検証に進める候補です。部分版の `PARTIAL` と不合格の `REJECT` は反映しません。
+[個別の検証手順](development.md#phase-5bの自動検証) と [判定の再現手順](development.md#phase-5dの公開判定)
+を参照してください。
 
 ## Phase 5cのモデル比較
 
