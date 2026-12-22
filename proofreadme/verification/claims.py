@@ -4,8 +4,10 @@ import re
 from collections import Counter
 from pathlib import PurePosixPath
 
-from ..analysis.evidence import EvidenceStore, Fact
-from ..generation.contract import Audit
+from ..analysis.evidence import Evidence, EvidenceStore, Fact
+from ..analysis.records import parse_xml
+from ..generation.contract import Audit, in_scope
+from ..generation.render import UNKNOWN
 
 EDGE = re.compile(r'    (m\d+)\["([^"]+)"\] -->\|"([^"]+)"\| (m\d+)\["([^"]+)"\]')
 SUMMARY = re.compile(r"- `([^`]+)` から `([^`]+)` への (.+)")
@@ -44,6 +46,161 @@ def relationships(body: str, facts: list[Fact]) -> bool:
     return expected == diagram == prose
 
 
+# Match complete phrases. Finding an object name alone cannot verify its
+# module, parent, type, or the absence of additional assertions.
+PHRASE = re.compile(
+    r"(?:`([^`]+)` ([にの]) ?)?(?:Job `([^`]+)` ([にの]) )?"
+    r"([^`]+) `([^`]+)`( を定義)?"
+)
+KINDS = {
+    "declares": "HTTP マッピング",
+    "defines_job": "Job",
+    "defines_step": "Step",
+    "has_step": "Step",
+    "declares_class": "公開クラス",
+    "declares_record": "公開レコード",
+    "declares_interface": "公開インターフェース",
+}
+
+
+def phrase(text: str, f: Fact, module: str | None, parent: str | None) -> bool:
+    match = PHRASE.fullmatch(text)
+    return bool(
+        match
+        and match.groups()
+        == (
+            f.module if module else None,
+            module,
+            f.subject if parent else None,
+            parent,
+            KINDS[f.relation],
+            f.object,
+            " を定義" if parent == "に" else None,
+        )
+    )
+
+
+def feature_list(body: str, chosen: list[Fact]) -> bool:
+    lines = body.splitlines()
+    return len(lines) == len(chosen) and all(
+        line.startswith("- ")
+        and phrase(
+            line[2:],
+            f,
+            "の" if f.module != "." else None,
+            "に" if f.relation == "has_step" else None,
+        )
+        for line, f in zip(lines, chosen, strict=True)
+    )
+
+
+def overview(body: str, chosen: list[Fact], store: EvidenceStore) -> bool:
+    text = body.replace("\n", " ")
+    first, last = chosen[0], chosen[-1]
+    mixed = first.module != last.module
+    if not mixed:
+        labels = {(KINDS[f.relation], f.object) for f in chosen}
+        ambiguous = any(
+            f.module != first.module
+            and in_scope(f)
+            and (KINDS.get(f.relation), f.object) in labels
+            for f in store.facts
+        )
+        if ambiguous:
+            prefix, sep, text = text.partition(" で")
+            if not sep or prefix != f"`{first.module}`":
+                return False
+            text = text.removeprefix(" ")
+        if len(chosen) == 2 and first.relation == last.relation == "declares":
+            endpoints = re.fullmatch(
+                r"`([^`]+)` と `([^`]+)` の HTTP マッピングを宣言しています。", text
+            )
+            return bool(endpoints and endpoints.groups() == (first.object, last.object))
+    suffix = " があります。" if mixed else " を定義しています。"
+    parts = text.removesuffix(suffix).split("、" if mixed else " と ")
+    paired = (
+        not mixed
+        and first.relation == last.relation == "has_step"
+        and first.object == last.object
+        and first.subject != last.subject
+    )
+    return (
+        text.endswith(suffix)
+        and len(parts) == len(chosen)
+        and all(
+            phrase(part, f, "に" if mixed else None, "の" if paired else None)
+            for part, f in zip(parts, chosen, strict=True)
+        )
+    )
+
+
+def badges(body: str, technologies: list[str], files: dict[str, str]) -> bool:
+    lines = body.splitlines()
+    if len(lines) != len(technologies) or len(files) != len(lines) + 1:
+        return False
+    ns = "{http://www.w3.org/2000/svg}"
+    for line, tech in zip(lines, technologies, strict=True):
+        path = f"badges/{tech.lower().replace(' ', '-')}.svg"
+        if line != f"![{tech}]({path})" or path not in files:
+            return False
+        try:
+            svg = parse_xml(files[path])
+        except ValueError:
+            return False
+        if (
+            svg.get("aria-label") != tech
+            or [e.tag for e in svg.iter()]
+            != [ns + k for k in ("svg", "rect", "path", "g", "text", "text")]
+            or [e.text for e in svg.iter(ns + "text")] != ["tech", tech]
+            or any(
+                k.lower().startswith("on")
+                or k.endswith("href")
+                or k == "style"
+                or (k == "fill" and not re.fullmatch(r"#[a-fA-F0-9]{6}|white", v))
+                for e in svg.iter()
+                for k, v in e.attrib.items()
+            )
+        ):
+            return False
+    return True
+
+
+def tree(body: str, sources: list[Evidence]) -> bool:
+    lines = body.splitlines()
+    if len(lines) != len(sources):
+        return False
+    for line, ref in zip(lines, sources, strict=True):
+        path = PurePosixPath(ref.file)
+        depth = 2 if ref.extractor == "batch_xml" and len(path.parts) > 2 else 1
+        directory = "/".join(path.parts[:depth]) + "/" if len(path.parts) > 1 else None
+        match = re.fullmatch(r"- (?:`([^`]+/)` 配下の )?`([^`]+)`", line)
+        if not match or match.groups() != (directory, path.name):
+            return False
+    return True
+
+
+def command(body: str, section: str, f: Fact, audit: Audit) -> bool:
+    run = f.command
+    if section == "test" and f.id in {c.fact_id for c in audit.sections.build}:
+        match = re.fullmatch(
+            r"上記のビルドで `([^`]+)` のテストを(\d+)件実行しました。", body
+        )
+        return bool(match and match.groups() == (f.module, str(run.tests_run)))
+    match = re.fullmatch(
+        r"CI は `([^`]+)` で `([^`]+)` を実行しました（終了コード(\d+)）。\n"
+        r"(?:成果物は `([^`]+)` |テスト実行数は(\d+)件)です。実行環境は未確認です。",
+        body,
+    )
+    expected = (
+        run.cwd,
+        " ".join(run.argv),
+        str(run.exit_code),
+        run.artifact if section == "build" else None,
+        str(run.tests_run) if section == "test" else None,
+    )
+    return bool(match and match.groups() == expected)
+
+
 def read_claims(
     bodies: dict[str, str], store: EvidenceStore, audit: Audit, files: dict[str, str]
 ) -> set[str]:
@@ -53,57 +210,25 @@ def read_claims(
     for section, items in audit.sections:
         body = bodies[section].partition("\n")[2].strip()
         chosen = [facts[i.fact_id] for i in items]
-        codes = re.findall(r"`([^`\n]+)`", body)
         if not chosen:
-            if "未確認" not in body or codes or "![" in body:
-                invalid.add(section)
+            valid = body == UNKNOWN[section] and (
+                section != "badges" or len(files) == 1
+            )
         elif section == "architecture":
-            if not relationships(body, chosen):
-                invalid.add(section)
-        elif section in {"features", "overview"}:
-            if not Counter(f.object for f in chosen) <= Counter(codes):
-                invalid.add(section)
+            valid = relationships(body, chosen)
+        elif section == "features":
+            valid = feature_list(body, chosen)
+        elif section == "overview":
+            valid = overview(body, chosen, store)
         elif section == "badges":
-            images = re.findall(r"!\[([^\]]+)\]\(([^)]+)\)", body)
-            if [tech for tech, _ in images] != [
-                refs[f.evidence_id].technology for f in chosen
-            ]:
-                invalid.add(section)
-            for tech, path in images:
-                if (
-                    path != f"badges/{tech.lower().replace(' ', '-')}.svg"
-                    or f'aria-label="{tech}"' not in files.get(path, "")
-                ):
-                    invalid.add(section)
+            valid = badges(
+                body, [refs[f.evidence_id].technology for f in chosen], files
+            )
         elif section == "tree":
-            paths = []
-            for fact in chosen:
-                ref = refs[fact.evidence_id]
-                path = PurePosixPath(ref.file)
-                if path.parent != PurePosixPath("."):
-                    depth = (
-                        2 if ref.extractor == "batch_xml" and len(path.parts) > 2 else 1
-                    )
-                    paths.append("/".join(path.parts[:depth]) + "/")
-                paths.append(path.name)
-            if paths != codes:
-                invalid.add(section)
+            valid = tree(body, [refs[f.evidence_id] for f in chosen])
         else:
-            commands = []
-            for f in chosen:
-                run = f.command
-                if section == "test" and f.id in {
-                    c.fact_id for c in audit.sections.build
-                }:
-                    commands.append(f.module)
-                else:
-                    commands.extend([run.cwd, " ".join(run.argv)])
-                    if f"終了コード{run.exit_code}" not in body:
-                        invalid.add(section)
-                if section == "build":
-                    commands.append(run.artifact)
-                elif re.findall(r"([0-9]+)件", body) != [str(run.tests_run)]:
-                    invalid.add(section)
-            if codes != commands:
-                invalid.add(section)
+            # The supported CI record describes a single execution.
+            valid = len(chosen) == 1 and command(body, section, chosen[0], audit)
+        if not valid:
+            invalid.add(section)
     return invalid

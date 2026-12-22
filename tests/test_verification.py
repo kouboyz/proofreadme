@@ -253,30 +253,58 @@ def test_maximum_two_retries_total_and_fallback(syntax):
 
 
 @pytest.mark.parametrize(
-    "old, new, section",
+    "path, old, new, section",
     [
-        ("mvn -B verify", "mvn install", "build"),
-        ("3件", "10件", "test"),
-        ("GET /accounts/{id}", "GET /unknown", "overview"),
-        ("Accounts.java", "Missing.java", "tree"),
-        ("-->", "<--", "architecture"),
-        ("Java import", "Maven 依存", "architecture"),
-        ("![Java]", "![Kafka]", "badges"),
+        ("README.md", "mvn -B verify", "mvn install", "build"),
+        ("README.md", "3件", "10件", "test"),
+        ("README.md", "GET /accounts/{id}", "GET /unknown", "overview"),
+        ("README.md", "Accounts.java", "Missing.java", "tree"),
+        ("README.md", "-->", "<--", "architecture"),
+        ("README.md", "Java import", "Maven 依存", "architecture"),
+        ("README.md", "![Java]", "![Kafka]", "badges"),
+        ("README.md", "# `reactor`", "# `unrelated`", None),
+        (
+            "README.md",
+            "`api/` 配下の `Accounts.java`",
+            "`api/`\n- `Accounts.java`",
+            "tree",
+        ),
+        ("badges/java.svg", "#116457", "url(https://example.invalid/paint)", "badges"),
+        ("README.md", "`api` に HTTP", "`batch` に HTTP", "overview"),
+        ("README.md", "があります。", "を毎晩実行します。", "overview"),
+        ("README.md", "公開レコード", "非公開型", "features"),
+        ("README.md", "`common` の公開", "`api` の公開", "features"),
+        (
+            "README.md",
+            "## ディレクトリ",
+            "- `POST /extra`\n\n## ディレクトリ",
+            "features",
+        ),
+        ("README.md", "配下の", "配下の秘密の", "tree"),
+        ("README.md", "CI は", "mvn install を実行します。CI は", "build"),
+        ("README.md", "上記のビルド", "別のビルド", "test"),
+        ("README.md", "![Java]", "Kafka と ![Java]", "badges"),
+        ("badges/java.svg", ">Java</text>", ">Kafka</text>", "badges"),
+        ("badges/java.svg", "</svg>", "<script>test()</script></svg>", "badges"),
     ],
 )
-def test_claims_independent_of_rendering(syntax, monkeypatch, old, new, section):
+def test_claims_independent_of_rendering(syntax, monkeypatch, path, old, new, section):
     from proofreadme.generation import render
 
     def broken(*args):
         files = render(*args)
-        files["README.md"] = files["README.md"].replace(old, new)
+        assert old in files[path]
+        files[path] = files[path].replace(old, new)
         return files
 
     monkeypatch.setattr("proofreadme.verification.render", broken)
     monkeypatch.setattr("proofreadme.verification.checks.render", broken)
     result = run_verification(SOURCE, context())
     assert result.report["final"] == "blocked"
-    assert result.report["sections"][section] == "contradiction"
+    if section:
+        assert result.report["sections"][section] == "contradiction"
+    else:
+        assert result.report["issues"] == ["invalid_document"]
     assert not syntax
 
 
@@ -359,3 +387,87 @@ def test_snapshot_changes_during_second_pass_are_detected(
     assert result.report["final"] == "blocked"
     assert result.report["issues"] == ["snapshot_mismatch"]
     assert not result.files
+
+
+def test_read_back_xml_step_parents_and_all_benchmark_sections():
+    from proofreadme.generation import render
+    from proofreadme.generation.ai import reconstruct
+    from proofreadme.generation.selection import prepare
+    from proofreadme.verification.checks import sections
+    from proofreadme.verification.claims import read_claims
+
+    for root in [Path("fixtures"), Path("fixtures/benchmark")]:
+        cases = json.loads((root / "analysis/manifest.json").read_text())["cases"]
+        assert len(cases) == 5
+        for case in cases:
+            name = case["case_id"]
+            store = analyze(root / case["dataset"] / name / "source", name)
+            audit, files = generate(store)
+            assert (
+                read_claims(sections(files["README.md"]), store, audit, files) == set()
+            )
+            if name == "sparse":
+                bad = files["README.md"].replace(
+                    "提供機能は未確認", "毎晩実行します。提供機能は未確認"
+                )
+                assert read_claims(sections(bad), store, audit, files) == {"overview"}
+            if name == "batch-many":
+                pool = prepare(store)
+                ids = [
+                    i
+                    for i, f in enumerate(pool.candidates, 1)
+                    if f.object == "readInvoices"
+                ]
+                assert len(ids) == 2
+                audit = reconstruct(
+                    store, pool, "both", {"features": ids, "overview": ids}
+                )
+                files = render(store, audit)
+                assert not read_claims(
+                    sections(files["README.md"]), store, audit, files
+                )
+                bad = files["README.md"].replace(
+                    "Job `exportInvoices`", "Job `validateInvoices`"
+                )
+                assert read_claims(sections(bad), store, audit, files) == {
+                    "overview",
+                    "features",
+                }
+
+
+@pytest.mark.parametrize("kind", ["source", "symlink", "directory"])
+def test_cli_bad_report_path_fails_before_writing_bundle(
+    tmp_path, monkeypatch, syntax, kind
+):
+    from proofreadme.__main__ import main
+
+    source = shutil.copytree(SOURCE, tmp_path / "repo")
+    path = tmp_path / "context.json"
+    path.write_text(context(source).model_dump_json())
+    folder = tmp_path / "new"
+    output = source / "ci.json"
+    if kind == "symlink":
+        output = tmp_path / "linked.json"
+        output.symlink_to(tmp_path / "missing.json")
+    if kind == "directory":
+        output = tmp_path / "taken.json"
+        output.mkdir()
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "proofreadme",
+            "verify-readme",
+            "--repo",
+            str(source),
+            "--context",
+            str(path),
+            "--save-dir",
+            str(folder),
+            "--output",
+            str(output),
+        ],
+    )
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
+    assert not folder.exists() and not syntax
