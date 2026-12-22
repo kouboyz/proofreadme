@@ -69,16 +69,18 @@ def main() -> int:
     generate_parser.add_argument(
         "--output-dir", type=Path, required=True, help="生成物専用のディレクトリ"
     )
-    generation_parser = commands.add_parser(
-        "evaluate-generation", help="合成ケースのREADMEと掲載記録を評価"
-    )
-    generation_parser.add_argument("--dataset", type=Path, default=Path("fixtures"))
-    generation_parser.add_argument("--output", **output)
-    group = generation_parser.add_mutually_exclusive_group()
-    group.add_argument(
-        "--samples-dir", type=Path, help="ケース別の生成物と根拠の保存先"
-    )
-    group.add_argument("--from-dir", type=Path, help="保存済みの生成物を再評価")
+    for action, description in (
+        ("evaluate-generation", "合成ケースのREADMEと掲載記録を評価"),
+        ("evaluate-benchmark", "既存・追加ケースで機能選定と概要を評価"),
+    ):
+        generation_parser = commands.add_parser(action, help=description)
+        generation_parser.add_argument("--dataset", type=Path, default=Path("fixtures"))
+        generation_parser.add_argument("--output", **output)
+        group = generation_parser.add_mutually_exclusive_group()
+        group.add_argument(
+            "--samples-dir", type=Path, help="ケース別の生成物と根拠の保存先"
+        )
+        group.add_argument("--from-dir", type=Path, help="保存済みの生成物を再評価")
     args = parser.parse_args()
     protected = bundle = None
     try:
@@ -102,8 +104,11 @@ def main() -> int:
                     "生成物を保存できません。空の専用ディレクトリを指定してください"
                 )
             return int(bool(store.unresolved))
-        elif args.action == "evaluate-generation":
-            from .generation_report import evaluate_generation
+        elif args.action in {"evaluate-generation", "evaluate-benchmark"}:
+            if args.action == "evaluate-benchmark":
+                from .benchmark import evaluate_benchmark as evaluate_samples
+            else:
+                from .generation_report import evaluate_generation as evaluate_samples
 
             protected = args.dataset
             if args.samples_dir and (
@@ -119,7 +124,7 @@ def main() -> int:
                 or (bundle and overlaps(args.output, bundle))
             ):
                 parser.error("生成物の外に評価用JSONの保存先を指定してください")
-            result = evaluate_generation(
+            result = evaluate_samples(
                 args.dataset, samples_dir=args.samples_dir, from_dir=args.from_dir
             )
             partial = bool(
