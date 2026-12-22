@@ -2,7 +2,7 @@
 
 Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用します。最初に、どんな誤りと欠落を検出したいかを小さな例で定義します。生成方法を変えるたびに同じ入力で比較し、改善した点と悪化した点を記録します。
 
-[Codexへの最初の依頼文](docs/first-task.md) · [評価仕様](docs/evaluation.md) · [公開判定](docs/publication-policy.md) · [品質目標](vision.md)
+[Phase 1の要件](docs/first-task.md) · [評価仕様](docs/evaluation.md) · [公開判定](docs/publication-policy.md) · [品質目標](vision.md)
 
 ## ロードマップ
 
@@ -23,12 +23,45 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 
 Python 3.13とuvを使い、Pydanticでデータ形式を検査します。テストにはpytestとHypothesis、静的検査と整形にはRuffを使います。PDD Kitの導入は見送ります。形式検証が必要な規則が具体化した段階で、通常のテストに対して得られる効果を再評価します。
 
-現時点ではアプリケーションも評価コマンドも未実装です。最初のPRで依存関係とロックファイルを追加し、セットアップから評価レポートの作成までをここに記載します。依存導入後はオフラインで動作させます。
+### 新しいチェックアウトでの実行
 
-1. API、バッチ、ライブラリ、複合構成の4種類で、ソース例と独立した正解データを作ります。
-2. 正しい候補、誤りを含む候補、重要な機能が抜けた候補を用意し、期待する理由と数値を先に固定します。
-3. [評価仕様](docs/evaluation.md) の手計算例をテストにし、評価器を実装します。合成プロジェクト内のプログラムは実行しません。
-4. 同じ入力を2回評価し、JSONの一致を確認します。正例を誤って拒否するケースも検出します。
+uvを用意してリポジトリのルートで次のコマンドを実行します。`.python-version` でPython 3.13を指定しています。初回の `uv sync --locked` でPythonと依存パッケージを取得し、`uv.lock` に従って開発用の仮想環境を作成します。以降は同じシェルでuvの通信を無効にします。JDK、Maven、モデル、APIキー、実リポジトリは不要です。
+
+```sh
+uv sync --locked
+export UV_OFFLINE=1
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m proofreadme --output reports/evaluation.json
+uv run python -m proofreadme --output reports/repeat.json
+cmp reports/evaluation.json reports/repeat.json
+```
+
+`cmp` が無出力で終了コード0なら、2回のJSONはバイト単位で一致しています。`reports/` はGitの管理対象外です。`--output` を省くと標準出力にJSONを書き出します。`--dataset` で評価対象の一覧があるディレクトリを変更できます。既定は [fixtures/evaluation](fixtures/evaluation) です。
+
+### 結果の確認
+
+データ版 `1` の手計算による期待値です。各プロジェクトの `valid` は誤記0件、網羅率100%です。ほかの候補には誤記、部分的な掲載、重複、掲載なしを含めています。
+
+| 種別 | 採点済み / 予定 | 誤記 / 掲載事実 | 網羅した機能 / 必須機能 |
+| --- | --- | --- | --- |
+| API | 5 / 5 | 1 / 6 | 5 / 10 |
+| バッチ | 2 / 2 | 2 / 5 | 2 / 2 |
+| ライブラリ | 2 / 2 | 1 / 2 | 1 / 2 |
+| 複合構成 | 2 / 2 | 3 / 8 | 2 / 4 |
+| 全体 | 11 / 11 | 7 / 21 | 10 / 18 |
+
+評価コマンドは全候補を採点できれば、誤記を検出しても終了コード0を返します。評価不能の候補があるときは、原因と採点できた分をレポートに残して1を返します。対象一覧を読めない場合や出力に失敗した場合は2を返します。
+
+評価器の合否はpytestで確認します。手計算の結果と候補ごとの診断を照合し、Hypothesisで並べ替えや重複に対する性質を検査します。欠測、壊れたJSON、不正な入力、処理失敗のテストでは一時コピーやテスト用の例外を使います。正解データや合成ソースを実行する処理はありません。
+
+### ケースを追加する手順
+
+1. [manifest.json](fixtures/evaluation/manifest.json) にケースID、種別、候補ID一覧を登録し、評価データの版を更新します。ケースIDと同名のディレクトリに合成ソースと模擬CI記録を `source/` として置きます。
+2. 出典を読み、許可する事実、必須機能、禁止事項を `reference.json` に記入します。掲載する事実は `candidates/<候補ID>.json` に独立して記入します。[APIの例](fixtures/evaluation/api)と[入力仕様](docs/evaluation.md)を参照してください。
+3. 診断、掲載した機能、欠落した機能、各指標の分子と分母を手計算して `expected.json` に固定します。値を変える場合は出典や要件の変更理由を明記し、[集計テスト](tests/test_report.py)と上表の期待値も見直します。評価器の出力から期待値を生成しません。
+4. 変更前にテストで差を確認し、実装を変更してから上記コマンドを再実行します。
 
 ## 変更を評価する方法
 

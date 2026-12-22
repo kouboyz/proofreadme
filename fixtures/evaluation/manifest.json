@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "cases": [
+    {"case_id": "api", "kind": "api", "candidates": ["valid", "list_only", "with_kafka", "duplicate", "empty"]},
+    {"case_id": "batch", "kind": "batch", "candidates": ["valid", "unverified"]},
+    {"case_id": "library", "kind": "library", "candidates": ["valid", "internal"]},
+    {"case_id": "mixed", "kind": "mixed", "candidates": ["valid", "wrong"]}
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "case_id": "mixed",
+  "candidate_id": "wrong",
+  "facts": [
+    {
+      "id": "api-common",
+      "module": "api",
+      "usage": "production",
+      "subject": "common",
+      "relation": "depends_on",
+      "object": "api",
+      "evidence_id": "api-import"
+    },
+    {
+      "id": "batch-common",
+      "module": "batch",
+      "usage": "production",
+      "subject": "batch",
+      "relation": "depends_on",
+      "object": "common",
+      "evidence_id": "entry-type"
+    },
+    {
+      "id": "api-build",
+      "module": "batch",
+      "usage": "build",
+      "subject": "api",
+      "relation": "build",
+      "object": "target/api.jar",
+      "command": {"cwd": "api", "argv": ["mvn", "-B", "package"]},
+      "evidence_id": "build-run"
+    }
+  ]
+}

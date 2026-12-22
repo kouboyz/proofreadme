@@ -1,0 +1,15 @@
+{
+  "case_id": "library",
+  "candidate_id": "valid",
+  "facts": [
+    {
+      "id": "public-money",
+      "module": "money",
+      "usage": "production",
+      "subject": "money",
+      "relation": "exports",
+      "object": "Money",
+      "evidence_id": "record"
+    }
+  ]
+}

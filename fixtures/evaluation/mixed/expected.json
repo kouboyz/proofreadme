@@ -1,0 +1,20 @@
+{
+  "valid": {
+    "findings": [],
+    "covered": ["export", "lookup"],
+    "missing": [],
+    "errors": [0, 5],
+    "coverage": [2, 2]
+  },
+  "wrong": {
+    "findings": [
+      {"id": "api-build", "reason": "module_mismatch"},
+      {"id": "api-common", "reason": "reversed_dependency"},
+      {"id": "batch-common", "reason": "evidence_mismatch"}
+    ],
+    "covered": [],
+    "missing": ["export", "lookup"],
+    "errors": [3, 3],
+    "coverage": [0, 2]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "case_id": "api",
+  "required_features": ["list", "detail"],
+  "evidence": {
+    "list-route": "source/Entries.java#list",
+    "detail-route": "source/Entries.java#get",
+    "kafka-scope": "source/pom.xml#kafka-clients"
+  },
+  "facts": [
+    {
+      "id": "list-entries",
+      "module": "api",
+      "usage": "production",
+      "subject": "Entries",
+      "relation": "exposes",
+      "object": "GET /entries",
+      "evidence_id": "list-route",
+      "feature": "list"
+    },
+    {
+      "id": "get-entry",
+      "module": "api",
+      "usage": "production",
+      "subject": "Entries",
+      "relation": "exposes",
+      "object": "GET /entries/{id}",
+      "evidence_id": "detail-route",
+      "feature": "detail"
+    }
+  ],
+  "forbidden": [
+    {"id": "production-kafka", "reason": "test_only", "evidence_id": "kafka-scope"}
+  ]
+}

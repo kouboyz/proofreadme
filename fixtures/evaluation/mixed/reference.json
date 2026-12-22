@@ -1,0 +1,63 @@
+{
+  "case_id": "mixed",
+  "required_features": ["export", "lookup"],
+  "evidence": {
+    "lookup-method": "source/api/src/main/java/api/EntryApi.java#lookup",
+    "export-method": "source/batch/src/main/java/batch/EntryWriter.java#export",
+    "api-import": "source/api/src/main/java/api/EntryApi.java#import common.Entry",
+    "batch-import": "source/batch/src/main/java/batch/EntryWriter.java#import common.Entry",
+    "entry-type": "source/common/src/main/java/common/Entry.java#Entry",
+    "build-run": "source/ci.json#api-package-1"
+  },
+  "facts": [
+    {
+      "id": "lookup-entry",
+      "module": "api",
+      "usage": "production",
+      "subject": "EntryApi",
+      "relation": "declares",
+      "object": "GET /entries/{id}",
+      "evidence_id": "lookup-method",
+      "feature": "lookup"
+    },
+    {
+      "id": "export-entries",
+      "module": "batch",
+      "usage": "production",
+      "subject": "EntryWriter",
+      "relation": "exports",
+      "object": "CSV",
+      "evidence_id": "export-method",
+      "feature": "export"
+    },
+    {
+      "id": "api-common",
+      "module": "api",
+      "usage": "production",
+      "subject": "api",
+      "relation": "depends_on",
+      "object": "common",
+      "evidence_id": "api-import"
+    },
+    {
+      "id": "batch-common",
+      "module": "batch",
+      "usage": "production",
+      "subject": "batch",
+      "relation": "depends_on",
+      "object": "common",
+      "evidence_id": "batch-import"
+    },
+    {
+      "id": "api-build",
+      "module": "api",
+      "usage": "build",
+      "subject": "api",
+      "relation": "build",
+      "object": "target/api.jar",
+      "command": {"cwd": "api", "argv": ["mvn", "-B", "package"]},
+      "evidence_id": "build-run"
+    }
+  ],
+  "forbidden": []
+}

@@ -1,0 +1,24 @@
+{
+  "case_id": "batch",
+  "candidate_id": "valid",
+  "facts": [
+    {
+      "id": "export-job",
+      "module": "batch",
+      "usage": "production",
+      "subject": "batch",
+      "relation": "defines_job",
+      "object": "exportEntries",
+      "evidence_id": "job"
+    },
+    {
+      "id": "write-step",
+      "module": "batch",
+      "usage": "production",
+      "subject": "exportEntries",
+      "relation": "has_step",
+      "object": "writeCsv",
+      "evidence_id": "step"
+    }
+  ]
+}

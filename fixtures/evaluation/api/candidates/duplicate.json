@@ -1,0 +1,24 @@
+{
+  "case_id": "api",
+  "candidate_id": "duplicate",
+  "facts": [
+    {
+      "id": "list-entries",
+      "module": "api",
+      "usage": "production",
+      "subject": "Entries",
+      "relation": "exposes",
+      "object": "GET /entries",
+      "evidence_id": "list-route"
+    },
+    {
+      "id": "list-entries",
+      "module": "api",
+      "usage": "production",
+      "subject": "Entries",
+      "relation": "exposes",
+      "object": "GET /entries",
+      "evidence_id": "list-route"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "case_id": "api",
+  "candidate_id": "list_only",
+  "facts": [
+    {
+      "id": "list-entries",
+      "module": "api",
+      "usage": "production",
+      "subject": "Entries",
+      "relation": "exposes",
+      "object": "GET /entries",
+      "evidence_id": "list-route"
+    }
+  ]
+}

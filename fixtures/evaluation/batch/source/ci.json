@@ -1,0 +1,8 @@
+{
+  "run_id": "batch-test-1",
+  "module": "batch",
+  "cwd": ".",
+  "argv": ["mvn", "-B", "test"],
+  "exit_code": 0,
+  "tests_run": 0
+}

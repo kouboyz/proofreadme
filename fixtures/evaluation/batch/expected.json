@@ -1,0 +1,19 @@
+{
+  "valid": {
+    "findings": [],
+    "covered": ["export"],
+    "missing": [],
+    "errors": [0, 2],
+    "coverage": [1, 1]
+  },
+  "unverified": {
+    "findings": [
+      {"id": "nightly-export", "reason": "unsupported_schedule"},
+      {"id": "verified-tests", "reason": "zero_tests"}
+    ],
+    "covered": ["export"],
+    "missing": [],
+    "errors": [2, 3],
+    "coverage": [1, 1]
+  }
+}

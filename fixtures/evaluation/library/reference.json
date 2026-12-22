@@ -1,0 +1,23 @@
+{
+  "case_id": "library",
+  "required_features": ["money"],
+  "evidence": {
+    "record": "source/money/Money.java#Money",
+    "helper": "source/money/Money.java#MoneyCheck"
+  },
+  "facts": [
+    {
+      "id": "public-money",
+      "module": "money",
+      "usage": "production",
+      "subject": "money",
+      "relation": "exports",
+      "object": "Money",
+      "evidence_id": "record",
+      "feature": "money"
+    }
+  ],
+  "forbidden": [
+    {"id": "public-helper", "reason": "internal_type", "evidence_id": "helper"}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "case_id": "api",
+  "candidate_id": "with_kafka",
+  "facts": [
+    {
+      "id": "list-entries",
+      "module": "api",
+      "usage": "production",
+      "subject": "Entries",
+      "relation": "exposes",
+      "object": "GET /entries",
+      "evidence_id": "list-route"
+    },
+    {
+      "id": "production-kafka",
+      "module": "api",
+      "usage": "production",
+      "subject": "api",
+      "relation": "uses",
+      "object": "Kafka",
+      "evidence_id": "kafka-scope"
+    }
+  ]
+}

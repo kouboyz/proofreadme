@@ -1,0 +1,35 @@
+{
+  "case_id": "batch",
+  "required_features": ["export"],
+  "evidence": {
+    "job": "source/META-INF/batch-jobs/export.xml#exportEntries",
+    "step": "source/META-INF/batch-jobs/export.xml#writeCsv",
+    "test-run": "source/ci.json#batch-test-1"
+  },
+  "facts": [
+    {
+      "id": "export-job",
+      "module": "batch",
+      "usage": "production",
+      "subject": "batch",
+      "relation": "defines_job",
+      "object": "exportEntries",
+      "evidence_id": "job",
+      "feature": "export"
+    },
+    {
+      "id": "write-step",
+      "module": "batch",
+      "usage": "production",
+      "subject": "exportEntries",
+      "relation": "has_step",
+      "object": "writeCsv",
+      "evidence_id": "step",
+      "feature": "export"
+    }
+  ],
+  "forbidden": [
+    {"id": "nightly-export", "reason": "unsupported_schedule", "evidence_id": "job"},
+    {"id": "verified-tests", "reason": "zero_tests", "evidence_id": "test-run"}
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "case_id": "batch",
+  "candidate_id": "unverified",
+  "facts": [
+    {
+      "id": "export-job",
+      "module": "batch",
+      "usage": "production",
+      "subject": "batch",
+      "relation": "defines_job",
+      "object": "exportEntries",
+      "evidence_id": "job"
+    },
+    {
+      "id": "nightly-export",
+      "module": "batch",
+      "usage": "production",
+      "subject": "exportEntries",
+      "relation": "runs_at",
+      "object": "nightly",
+      "evidence_id": "job"
+    },
+    {
+      "id": "verified-tests",
+      "module": "batch",
+      "usage": "test",
+      "subject": "batch",
+      "relation": "test",
+      "object": "verified",
+      "command": {"cwd": ".", "argv": ["mvn", "-B", "test"]},
+      "evidence_id": "test-run"
+    }
+  ]
+}

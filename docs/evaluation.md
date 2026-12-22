@@ -23,6 +23,21 @@
 
 同じIDでも対象や向きが違えば誤記です。実在する型やモジュール同士を結び付ける主張には、関係そのものを示す出典が必要です。未知の事実、出典の不一致、禁止事項を理由付きで検出します。形式を満たす空の候補、出力ファイルの欠落、読めないJSONは区別します。
 
+### Phase 1の入力ファイル
+
+[manifest.json](../fixtures/evaluation/manifest.json) の `version` が評価データの版です。`cases` の各要素に `case_id`、`kind`（`api`、`batch`、`library`、`mixed`）、予定する候補IDの配列 `candidates` を指定します。ケースと候補の組を採点の単位とします。IDには英小文字、数字、ハイフン、アンダースコアを使い、先頭は英小文字または数字にします。
+
+| ケースごとのファイル | 役割 |
+| --- | --- |
+| `source/` | 人が正解を確認するための合成ソースやCI記録。採点時には読み込まない |
+| `reference.json` | `case_id`、必須機能の一覧 `required_features`、根拠IDと出典の対応 `evidence`、許可する事実 `facts`、禁止事項 `forbidden` |
+| `candidates/<候補ID>.json` | `case_id`、`candidate_id`、掲載する事実 `facts`。一覧のIDと一致すること |
+| `expected.json` | テスト専用の期待結果。候補IDごとに診断と機能の一覧、各指標を `[分子, 分母]` で記録 |
+
+事実には `id`、`module`、`usage`（`production`、`test`、`build`、`internal`）、`subject`、`relation`、`object`、`evidence_id` が必要です。`relation` が `build` または `test` のときだけ、`command` に作業場所 `cwd` と実行ファイル名から始まる引数列 `argv` を指定します。引数列の順序も照合します。正解側だけが事実に `feature` を付けられます。禁止事項には事実の `id`、理由コード `reason`、根拠ID `evidence_id` を指定します。
+
+たとえば[複合構成の誤例](../fixtures/evaluation/mixed/candidates/wrong.json)では、`api-common` の依存方向が逆なので `reversed_dependency`、`batch-common` が依存関係を示すimport文の代わりに型定義を参照しているので `evidence_mismatch`、`api-build` の手順を別モジュールに掲載したので `module_mismatch` を記録します。
+
 ## 採点
 
 | 指標 | 定義 |
@@ -51,6 +66,11 @@
 ## レポートと再現性
 
 JSONには評価データの版、候補の識別子、ケースID、種別、採点状態、理由コードと対象ID、必須機能の欠落、各指標の分子・分母・比率、リポジトリ種別ごとの集計と全体の集計を含めます。キーと配列の順序を固定し、時刻、絶対パス、実行時間などは比較対象から分離します。同じ入力なら同じJSONになることをテストします。
+
+- `cases` はケースID、候補IDの順に並びます。`scored` では `findings` に誤記の対象IDと理由、`covered` と `missing` に掲載済みと未掲載の必須機能を記録します。例として、APIの `list_only` は誤記がなく、`missing` に `detail` が残ります。
+- `errors` と `coverage` の `numerator` は分子、`denominator` は分母、`rate` は0〜1の比率です。同一候補内で事実の全項目が一致した場合に重複を除きます。IDが同じでも内容が異なれば個別に採点します。
+- `unscored` では診断、機能の一覧、両指標を `null` とし、`failure` に欠測（`missing_candidate`）、JSONの破損（`invalid_json`）、形式やIDの不一致（`invalid_candidate`）、採点処理の失敗（`processing_error`）などを記録します。正解データに問題がある場合はそのケースの全候補が評価不能になります。
+- `by_kind` と `overall` には予定数 `planned`、採点済み数 `scored`、評価不能数 `unscored`、原因別の件数 `failures` と、採点できた候補の両指標を記録します。
 
 後続フェーズでは、固定候補を実際の抽出・生成結果に置き換えます。レンダリング後のREADMEに掲載データと異なる説明が入り込まないことも確認します。モデルの比較時には正解を含まない入力を共通にし、版、費用、試行回数、出力の変動を別途記録します。
 

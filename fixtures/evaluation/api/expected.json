@@ -1,0 +1,39 @@
+{
+  "valid": {
+    "findings": [],
+    "covered": ["detail", "list"],
+    "missing": [],
+    "errors": [0, 2],
+    "coverage": [2, 2]
+  },
+  "list_only": {
+    "findings": [],
+    "covered": ["list"],
+    "missing": ["detail"],
+    "errors": [0, 1],
+    "coverage": [1, 2]
+  },
+  "with_kafka": {
+    "findings": [
+      {"id": "production-kafka", "reason": "test_only"}
+    ],
+    "covered": ["list"],
+    "missing": ["detail"],
+    "errors": [1, 2],
+    "coverage": [1, 2]
+  },
+  "duplicate": {
+    "findings": [],
+    "covered": ["list"],
+    "missing": ["detail"],
+    "errors": [0, 1],
+    "coverage": [1, 2]
+  },
+  "empty": {
+    "findings": [],
+    "covered": [],
+    "missing": ["detail", "list"],
+    "errors": [0, 0],
+    "coverage": [0, 2]
+  }
+}

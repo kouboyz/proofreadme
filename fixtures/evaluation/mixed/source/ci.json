@@ -1,0 +1,8 @@
+{
+  "run_id": "api-package-1",
+  "module": "api",
+  "cwd": "api",
+  "argv": ["mvn", "-B", "package"],
+  "exit_code": 0,
+  "artifact": "target/api.jar"
+}
