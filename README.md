@@ -4,16 +4,29 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
-**Phase 1のオフライン評価基盤を実装しました。** API、バッチ、ライブラリ、複合構成の合成プロジェクトで、固定候補に含まれる誤記と主要機能の書き漏らしを別々に測れます。実リポジトリの解析、README生成、モデル連携、公開判定、GitHubへの反映は後続の開発範囲です。
+**Phase 2の静的解析とEvidence Storeを実装しました。** Java／Mavenの合成プロジェクトから、モジュール、用途、依存宣言、静的参照、公開型、HTTPマッピング、Job・Step、CI記録を出典付きで保存できます。Phase 1の固定候補の評価も利用できます。実リポジトリでの精度、README生成、モデル連携、公開判定、GitHubへの反映は今後の検証・開発範囲です。
 
-[開発ガイド](development.md) · [評価仕様](docs/evaluation.md) · [目指す品質](vision.md) · [Phase 1の要件](docs/first-task.md)
+[開発ガイド](development.md) · [アーキテクチャ](docs/architecture.md) · [Evidence Store](docs/evidence-store.md) · [評価仕様](docs/evaluation.md) · [目指す品質](vision.md)
 
-## 評価を試す
+## 静的解析を試す
 
-Python 3.13とuvを用意し、リポジトリのルートで実行します。依存関係の導入後はオフラインで動作し、APIキーは不要です。
+Python 3.13とuvを用意して、リポジトリのルートで実行します。依存関係の導入後はオフラインで動作します。JDK、Maven、モデル、APIキーは不要です。
 
 ```sh
 uv sync --locked
+uv run --offline python -m proofreadme analyze \
+  --repo fixtures/analysis/reactor/source --repository ledger \
+  --output reports/evidence.json
+uv run --offline python -m proofreadme evaluate-analysis --output reports/analysis.json
+```
+
+`analyze` には解析対象のディレクトリだけを渡し、JSONはその外に保存します。`reports/evidence.json` の `facts` から `evidence_id` を引くと、宣言の場所と抽出器をたどれます。たとえば `api` と `batch` はどちらも `common` を参照し、Kafkaはテスト専用です。対象コードやビルドは実行しません。
+
+`evaluate-analysis` は合成5件の正解50事実と比較します。49件が一致し、誤検出0件、見逃し1件です。既存の複合ケースにあるCSV出力は静的な宣言から確定できず、必須機能の網羅率は9/10です。この数値は合成データ上の結果です。
+
+## Phase 1の固定候補を評価する
+
+```sh
 uv run --offline python -m proofreadme --output reports/evaluation.json
 ```
 

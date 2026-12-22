@@ -1,0 +1,56 @@
+{
+  "required_features": [
+    "export"
+  ],
+  "facts": [
+    {
+      "id": "export-job",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": ".",
+      "relation": "defines_job",
+      "object": "exportEntries",
+      "file": "META-INF/batch-jobs/export.xml",
+      "symbol": "exportEntries",
+      "feature": "export",
+      "technology": "Jakarta Batch"
+    },
+    {
+      "id": "write-step",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "exportEntries",
+      "relation": "has_step",
+      "object": "writeCsv",
+      "file": "META-INF/batch-jobs/export.xml",
+      "symbol": "writeCsv",
+      "feature": "export",
+      "technology": "Jakarta Batch"
+    },
+    {
+      "id": "batch-test",
+      "module": ".",
+      "usage": "test",
+      "fact_type": "ci_run",
+      "subject": "batch",
+      "relation": "recorded",
+      "object": "batch-test-1",
+      "file": "ci.json",
+      "symbol": "batch-test-1",
+      "command": {
+        "cwd": ".",
+        "argv": [
+          "mvn",
+          "-B",
+          "test"
+        ],
+        "exit_code": 0,
+        "tests_run": 0,
+        "tests_verified": false
+      },
+      "technology": "Maven"
+    }
+  ]
+}

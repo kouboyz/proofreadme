@@ -1,0 +1,114 @@
+{
+  "required_features": [
+    "lookup",
+    "export"
+  ],
+  "facts": [
+    {
+      "id": "lookup-entry",
+      "module": "api",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "api.EntryApi",
+      "relation": "declares",
+      "object": "GET /entries/{id}",
+      "file": "api/src/main/java/api/EntryApi.java",
+      "symbol": "lookup",
+      "feature": "lookup",
+      "technology": "Jakarta REST"
+    },
+    {
+      "id": "export-entries",
+      "module": "batch",
+      "usage": "production",
+      "fact_type": "capability",
+      "subject": "batch.EntryWriter",
+      "relation": "exports",
+      "object": "CSV",
+      "file": "batch/src/main/java/batch/EntryWriter.java",
+      "symbol": "export",
+      "feature": "export"
+    },
+    {
+      "id": "api-common",
+      "module": "api",
+      "usage": "production",
+      "fact_type": "static_import",
+      "subject": "api",
+      "relation": "imports",
+      "object": "common",
+      "file": "api/src/main/java/api/EntryApi.java",
+      "symbol": "common.Entry"
+    },
+    {
+      "id": "batch-common",
+      "module": "batch",
+      "usage": "production",
+      "fact_type": "static_import",
+      "subject": "batch",
+      "relation": "imports",
+      "object": "common",
+      "file": "batch/src/main/java/batch/EntryWriter.java",
+      "symbol": "common.Entry"
+    },
+    {
+      "id": "api-build",
+      "module": "api",
+      "usage": "build",
+      "fact_type": "ci_run",
+      "subject": "api",
+      "relation": "recorded",
+      "object": "api-package-1",
+      "file": "ci.json",
+      "symbol": "api-package-1",
+      "command": {
+        "cwd": "api",
+        "argv": [
+          "mvn",
+          "-B",
+          "package"
+        ],
+        "exit_code": 0,
+        "artifact": "target/api.jar",
+        "tests_verified": false
+      },
+      "technology": "Maven"
+    },
+    {
+      "id": "api",
+      "module": "api",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": "api",
+      "relation": "declares_interface",
+      "object": "api.EntryApi",
+      "file": "api/src/main/java/api/EntryApi.java",
+      "symbol": "EntryApi",
+      "technology": "Java"
+    },
+    {
+      "id": "writer",
+      "module": "batch",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": "batch",
+      "relation": "declares_class",
+      "object": "batch.EntryWriter",
+      "file": "batch/src/main/java/batch/EntryWriter.java",
+      "symbol": "EntryWriter",
+      "technology": "Java"
+    },
+    {
+      "id": "entry",
+      "module": "common",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": "common",
+      "relation": "declares_record",
+      "object": "common.Entry",
+      "file": "common/src/main/java/common/Entry.java",
+      "symbol": "Entry",
+      "technology": "Java"
+    }
+  ]
+}

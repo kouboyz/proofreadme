@@ -4,19 +4,12 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from .models import Candidate, Case, Manifest, Record, Reference
+from .models import Candidate, Case, Manifest, Record, Reference, unique_keys
 from .scoring import metric, score
 
 
 class InputError(Exception):
     """A stable failure code, without raw input or machine-specific paths."""
-
-
-def unique_keys(pairs: list[tuple[str, object]]) -> dict:
-    data = dict(pairs)
-    if len(data) != len(pairs):
-        raise ValueError("duplicate JSON key")
-    return data
 
 
 def load[T: Record](path: Path, model: type[T]) -> T:

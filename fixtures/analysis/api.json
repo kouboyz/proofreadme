@@ -1,0 +1,84 @@
+{
+  "required_features": [
+    "list",
+    "detail"
+  ],
+  "facts": [
+    {
+      "id": "project",
+      "module": ".",
+      "usage": "build",
+      "fact_type": "project",
+      "subject": ".",
+      "relation": "maven_project",
+      "object": "example:api:1.0",
+      "file": "pom.xml",
+      "symbol": "api",
+      "technology": "Maven"
+    },
+    {
+      "id": "rest",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "dependency",
+      "subject": ".",
+      "relation": "declares_dependency",
+      "object": "jakarta.ws.rs:jakarta.ws.rs-api:3.1.0",
+      "scope": "compile",
+      "file": "pom.xml",
+      "symbol": "jakarta.ws.rs-api",
+      "technology": "Jakarta REST"
+    },
+    {
+      "id": "test-kafka",
+      "module": ".",
+      "usage": "test",
+      "fact_type": "dependency",
+      "subject": ".",
+      "relation": "declares_dependency",
+      "object": "org.apache.kafka:kafka-clients:3.8.0",
+      "scope": "test",
+      "file": "pom.xml",
+      "symbol": "kafka-clients",
+      "technology": "Kafka"
+    },
+    {
+      "id": "entries",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_class",
+      "object": "Entries",
+      "file": "Entries.java",
+      "symbol": "Entries",
+      "technology": "Java"
+    },
+    {
+      "id": "list-entries",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "Entries",
+      "relation": "declares",
+      "object": "GET /entries",
+      "file": "Entries.java",
+      "symbol": "list",
+      "feature": "list",
+      "technology": "Jakarta REST"
+    },
+    {
+      "id": "get-entry",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "Entries",
+      "relation": "declares",
+      "object": "GET /entries/{id}",
+      "file": "Entries.java",
+      "symbol": "get",
+      "feature": "detail",
+      "technology": "Jakarta REST"
+    }
+  ]
+}

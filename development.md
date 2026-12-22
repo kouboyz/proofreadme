@@ -19,7 +19,7 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 
 各Phaseは独立して検査できるPRに分けます。件数は展開の目安です。実リポジトリの読み取りや書き込みは、対象と権限が決まってから行います。
 
-## Phase 1の開発環境
+## Phase 1・2の開発環境
 
 Python 3.13とuvを使い、Pydanticでデータ形式を検査します。テストにはpytestとHypothesis、静的検査と整形にはRuffを使います。PDD Kitの導入は見送ります。形式検証が必要な規則が具体化した段階で、通常のテストに対して得られる効果を再評価します。
 
@@ -40,7 +40,7 @@ cmp reports/evaluation.json reports/repeat.json
 
 `cmp` が無出力で終了コード0なら、2回のJSONはバイト単位で一致しています。`reports/` はGitの管理対象外です。`--output` を省くと標準出力にJSONを書き出します。`--dataset` で評価対象の一覧があるディレクトリを変更できます。既定は [fixtures/evaluation](fixtures/evaluation) です。
 
-### 結果の確認
+### Phase 1の結果の確認
 
 データ版 `1` の手計算による期待値です。各プロジェクトの `valid` は誤記0件、網羅率100%です。ほかの候補には誤記、部分的な掲載、重複、掲載なしを含めています。
 
@@ -56,12 +56,43 @@ cmp reports/evaluation.json reports/repeat.json
 
 評価器の合否はpytestで確認します。手計算の結果と候補ごとの診断を照合し、Hypothesisで並べ替えや重複に対する性質を検査します。欠測、壊れたJSON、不正な入力、処理失敗のテストでは一時コピーやテスト用の例外を使います。正解データや合成ソースを実行する処理はありません。
 
-### ケースを追加する手順
+### Phase 1のケースを追加する手順
 
 1. [manifest.json](fixtures/evaluation/manifest.json) にケースID、種別、候補ID一覧を登録し、評価データの版を更新します。ケースIDと同名のディレクトリに合成ソースと模擬CI記録を `source/` として置きます。
 2. 出典を読み、許可する事実、必須機能、禁止事項を `reference.json` に記入します。掲載する事実は `candidates/<候補ID>.json` に独立して記入します。[APIの例](fixtures/evaluation/api)と[入力仕様](docs/evaluation.md)を参照してください。
 3. 診断、掲載した機能、欠落した機能、各指標の分子と分母を手計算して `expected.json` に固定します。値を変える場合は出典や要件の変更理由を明記し、[集計テスト](tests/test_report.py)と上表の期待値も見直します。評価器の出力から期待値を生成しません。
 4. 変更前にテストで差を確認し、実装を変更してから上記コマンドを再実行します。
+
+## Phase 2の再現手順
+
+[アーキテクチャと制約](docs/architecture.md)、[保存形式](docs/evidence-store.md)、[採点契約](docs/evaluation.md#phase-2の採点契約) を参照してください。初回同期の後、同じシェルで実行します。uvの既定キャッシュに書き込めない場合は、同期の前に `export UV_CACHE_DIR="$PWD/.uv-cache"` を指定します。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_models.py tests/test_report.py tests/test_scoring.py
+uv run pytest tests/test_analysis.py tests/test_analysis_report.py tests/test_analysis_security.py
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m proofreadme analyze --repo fixtures/analysis/reactor/source --repository ledger --output reports/evidence.json
+uv run python -m proofreadme analyze --repo fixtures/analysis/reactor/source --repository ledger --output reports/evidence-repeat.json
+cmp reports/evidence.json reports/evidence-repeat.json
+uv run python -m proofreadme evaluate-analysis --output reports/analysis.json
+uv run python -m proofreadme evaluate-analysis --output reports/analysis-repeat.json
+cmp reports/analysis.json reports/analysis-repeat.json
+```
+
+- `analyze` は読み取り専用の `--repo` と任意の論理名 `--repository` を受け取ります。入力パスにはシンボリックリンクを含めません。macOSで一時ディレクトリを指定する場合は `/private/tmp` など実体のパスを使います。出力先には解析対象外を指定します。省略時は標準出力です。
+- `evaluate-analysis` の `--dataset` は `analysis/` と `evaluation/` を含むディレクトリ（既定は `fixtures`）です。評価用一覧と手書き正解は管理下のデータを使います。抽出器は各ケースの `source/` だけを読みます。
+- 新しい2コマンドは通常終了で0、未解決診断または評価不能があるときは結果を残して1、入力ルート・一覧が読めない場合や出力エラーは2を返します。FPやFNの有無は評価結果です。pytestが期待値との差を検査します。
+- [新しい複合構成](fixtures/analysis/reactor/source) は単独で32事実、必須機能4件です。既存4ケースを合わせた全体では適合率49/49、再現率49/50、F1は98/99、出典追跡率49/49、主要機能9/10を期待します。未解決0件でも評価対象にあるCSV出力は欠落します。
+
+### Phase 2の評価を拡張する手順
+
+1. `fixtures/analysis/manifest.json` にケースを追加して版を更新します。新規入力は `fixtures/analysis/<case_id>/source/` に置き、既存のPhase 1データは変更せず参照できます。
+2. 抽出器を実行する前にソースと合成CI記録を読み、`fixtures/analysis/<case_id>.json` に事実、ファイル、シンボル、技術名、必須機能グループを記入します。出力からの自動更新は禁止です。
+3. [手計算のテスト](tests/test_analysis_report.py) に期待する分子・分母、誤検出や見逃しを記入します。異常入力・用途の混入は小さな一時コピーで再現します。抽出規則を変更したときは抽出器の版も見直します。
+4. 変更後は両Phaseのテストと上記の再現手順を実行します。出典のずれ、未解決、評価不能、事実と機能の欠落を別々に調べます。
 
 ## 変更を評価する方法
 
@@ -84,7 +115,7 @@ Phase 1から固定例とプロパティを使い、Phase 6で実際の抽出・
 - **ライブラリ**では配布対象の公開型と内部用の型を区別します。
 - **ビルドとテスト**では同一コミットの環境、作業場所、引数、成果物、新しいレポートを確認します。成功表示だけで全モジュールを実行済みと扱いません。
 
-静的解析にはast-grepやTree-sitter、Javaの依存解析にはjdepsやArchUnitを比較します。描画にはJinja2、CLIにはTyperを候補とします。Markdownと図は共通設定のmarkdownlint-cli2、Mermaid CLIで検査し、掲載した内容と根拠も別途照合します。
+Javaの構文解析にTree-sitter、CLIにargparseを採用しました。描画にはJinja2を候補とします。Markdownと図は共通設定のmarkdownlint-cli2、Mermaid CLIで検査し、掲載した内容と根拠も別途照合します。
 
 ## モデルの比較と失敗時の処理
 

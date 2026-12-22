@@ -1,0 +1,42 @@
+"""Analyze only a read-only source tree, independently of evaluation data."""
+
+from pathlib import Path
+
+from .evidence import Collector, EvidenceStore, safe
+from .java import extract_java
+from .maven import extract_maven
+from .records import batch_xml, ci, identifier
+from .scanner import Snapshot, scan
+
+
+def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
+    if not identifier(repository) or not safe(repository):
+        raise ValueError("invalid repository label")
+    out = Collector(repository, snapshot.id, snapshot.issues)
+    modules = {src.module for src in snapshot.files.values()}
+    projects = extract_maven(snapshot, out)
+    extract_java(snapshot, out)
+    active = {
+        f.module for f in snapshot.files.values() if f.usage in {"build", "production"}
+    }
+    root_artifact = projects.get(".", "" if "pom.xml" in snapshot.files else None)
+    for path, content in snapshot.contents.items():
+        src = snapshot.files[path]
+        if Path(path).name == "ci.json":
+            ci(src, content, out, active, root_artifact)
+        elif path.endswith(".xml") and src.build_tool is None:
+            batch_xml(src, content, out)
+    return EvidenceStore(
+        repository=repository,
+        snapshot=snapshot.id,
+        directories=snapshot.directories,
+        modules=sorted(modules),
+        files=list(snapshot.files.values()),
+        facts=sorted(out.facts.values(), key=lambda f: f.id),
+        evidence=sorted(out.evidence.values(), key=lambda e: e.id),
+        unresolved=sorted(out.issues, key=lambda i: (i.file, i.line or 0, i.reason)),
+    )
+
+
+def analyze(repo: Path, repository: str = "local") -> EvidenceStore:
+    return extract(scan(repo), repository)

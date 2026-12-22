@@ -1,0 +1,39 @@
+# Phase 2のアーキテクチャ
+
+ひとつの解析単位は、固定したソースディレクトリの読み取りです。Git、JDK、Maven、モデル、外部CIを起動しません。解析器はリポジトリの論理名と入力だけで完結します。リポジトリを複数扱うときは呼び出し側で論理名を分けます。
+
+## データの流れ
+
+| 順序 | 担当 | 入力と出力 |
+| --- | --- | --- |
+| 1 | [scanner.py](../proofreadme/analysis/scanner.py) | 配下の相対パス、言語、ビルド定義、モジュール、用途を列挙し、解析対象の本文を一度だけ読み、スナップショットを作成 |
+| 2 | [maven.py](../proofreadme/analysis/maven.py) | ローカルPOMを索引化し、親と集約の関係、プロパティ、依存宣言、座標から特定できたモジュール間依存を記録 |
+| 3 | [java.py](../proofreadme/analysis/java.py) | ファイルごとに構文木を作成し、公開型、HTTPマッピング、Batch定義を収集。本番の公開型の索引と明示的なimportを照合 |
+| 4 | [records.py](../proofreadme/analysis/records.py) | Jakarta BatchのXMLと合成CI記録を検査し、定義と実行実績を区別 |
+| 5 | [evidence.py](../proofreadme/analysis/evidence.py) | 事実と出典に別々のIDを付けて重複と参照を検査。[CLI](../proofreadme/__main__.py)がJSONを保存 |
+| 6 | [analysis_report.py](../proofreadme/analysis_report.py) | 評価時だけ独立した正解を読み、同じスナップショットで出典・意味・機能を照合 |
+
+Phase 1の固定候補の採点は独立して動きます。Phase 2の解析経路に評価用ディレクトリ、手書きID、正解ファイルの内容は渡しません。評価時に出典を調べるときも、出力されたパスを使ってファイルを開き直すことはありません。
+
+## 技術選定
+
+[ast-grepのPython API](https://ast-grep.github.io/guide/api-usage/py-api.html) は、複数言語で構文パターンを検索する用途に向いています。今回はJavaのトップレベル宣言とメソッドの所属を調べ、構文エラーがあるファイルを切り離し、識別子の行を記録します。[Tree-sitterのNode API](https://tree-sitter.github.io/py-tree-sitter/classes/tree_sitter.Node.html) と [Java文法](https://github.com/tree-sitter/tree-sitter-java) を直接使い、依存追加を `tree-sitter` と `tree-sitter-java` に絞りました。両者の版はuv.lockに固定しています。対応するネイティブパッケージの導入が必要です。Javaの型検査、アノテーション処理、バイトコード解析は行いません。
+
+XMLには標準ライブラリのElementTreeを使い、[PythonのXMLの注意事項](https://docs.python.org/3.13/library/xml.html#xml-security) を踏まえてDOCTYPEを拒否します。XMLから読み取った相対パスはスキャン済みの索引との照合にだけ使います。PydanticでJSONを検査し、CLIは標準のargparseを使います。
+
+## 対応範囲と判断の境界
+
+- **構成**　モジュールはPOMやGradle定義のあるディレクトリ、または `src` の直前のディレクトリです。単体の合成ソースはルート `.` に置けます。Java、Kotlin、Python、JavaScript、TypeScript、Go、Rust、Scalaを拡張子で識別します。詳細な構文解析はJavaだけです。Gradleは定義ファイルの存在までです。
+- **Maven**　モデル4.0.0のローカル親、集約、版やscopeなどに限定した単純なプロパティ参照、コンパイラプラグインのrelease・source・target、dependencyManagementの管理版・scope、直接宣言したjar依存を扱います。[Mavenの依存関係](https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html) のうち、compile、provided、runtime、testを保存します。宣言の省略時は管理値、次に既定のcompileを使います。外部親、BOMの取込、プロファイル選択、推移依存、プラグイン実行、成果物の存在確認は対象外です。依存の一覧は宣言元単位です。親の直接依存を各子に複製しません。Java設定の値が競合する場合は版を未解決とします。
+- **Java**　公開トップレベルのclass、interface、recordを記録します。ネストした型とパッケージ内限定の型を除きます。明示的な型importと同じ完全修飾名の本番公開型が一意なら、参照元から宣言元へ静的参照を張ります。同一パッケージ、ワイルドカード、static import、本文中の完全修飾名からのモジュール参照は対象外です。外部型すべての存在を判定する機能はありません。
+- **HTTP**　Jakarta RESTのクラスとメソッドのPath、HTTPメソッド、SpringのRequestMappingとGet/Post/Put/Patch/DeleteMappingを読みます。単一の文字列リテラルと特定可能なHTTPメソッドが対象です。動的なパスや複数の値は未解決とします。サーバーのベースURL、認証、実際に有効な経路は確定しません。
+- **Batch**　Jakarta名前空間の `META-INF/batch-jobs/*.xml` と、SpringのBeanから直接返されるJobBuilder・StepBuilderのリテラル名を対象とします。XMLの包含関係は記録します。SpringのBean間配線、スケジュール、出力形式、データフローは推測しません。
+- **CI**　ルートの合成記録1件だけを扱います。コマンドの形、実行結果、モジュール、作業場所、成果物、テスト実行数を保存します。実環境やコミットとの照合、成果物の検証は後続の課題です。
+
+## 信頼境界と運用
+
+入力は内容が固定された読み取り専用の作業コピーを想定します。POSIXのディレクトリ記述子と `O_NOFOLLOW` でディレクトリとファイルを順に開き、リンクや通常ファイル以外を読みません。隠し項目、vendor、node_modules、正解と候補を除外します。最大深さ48、項目数50,000、解析ファイル当たり2 MiB、読み込む本文の合計64 MiBです。項目数超過は処理を止めます。他の上限超過や読めないファイルは未解決に残します。
+
+許可した識別子やコマンドだけを採用し、本文、例外詳細、環境変数や任意の引数をログに残しません。秘密値に見える名前は除外します。通常の識別子と同じ形式の秘密値を完全には判別できません。出力には内部の構成・経路・型名が含まれるため、入力と同じ機密度で扱います。書き込み先は入力の外にある管理下のディレクトリを使います。解析中に他のプロセスが入力や出力先を差し替える運用は対象外です。
+
+Phase 3ではモジュールと用途を絞り、[事実と出典](evidence-store.md) を対応させたまま掲載候補を選べます。未解決の診断やCIの記録だけで公開可否を決めることはできません。500件への一括適用の前には、隔離環境での資源上限、実データでの抽出漏れと実行時間、保存と再開の検証が必要です。

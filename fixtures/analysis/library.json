@@ -1,0 +1,20 @@
+{
+  "required_features": [
+    "money"
+  ],
+  "facts": [
+    {
+      "id": "public-money",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "money.Money",
+      "file": "money/Money.java",
+      "symbol": "Money",
+      "feature": "money",
+      "technology": "Java"
+    }
+  ]
+}

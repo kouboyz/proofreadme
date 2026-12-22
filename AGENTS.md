@@ -9,6 +9,13 @@ Read [README.md](README.md), [vision.md](vision.md) and [development.md](develop
 - Include positive controls and deliberately faulty candidates. Assert exact findings, feature coverage, failure accounting and deterministic JSON. A validator that rejects every candidate must fail the tests.
 - Exercise the evaluator with no network, model, secret or real repository after dependency installation. Defer generation, model integrations, publication decisions and GitHub writes to the milestones in the roadmap.
 
+## Static analysis
+
+- Read [the architecture](docs/architecture.md) and [Evidence Store schema](docs/evidence-store.md). Pass only a source tree to the scanner. Keep hand-written expectations and evaluation logic outside the analysis package.
+- Preserve the Phase 1 fixtures and CLI. Test both phases and compare repeat outputs as described in development.md.
+- Keep usage, Maven dependency declarations, Java imports and CI executions distinct. Record unresolved inputs without raw values. Never infer runtime behavior or execute a target.
+- Keep generation, model integration, publication decisions and remote writes for later phases.
+
 ## Evaluation-driven changes
 
 - Specify the expected behavior first. Reproduce regressions with a small fixture, change the implementation and rerun the same evaluation set. Explain any change to expected results independently of the implementation.

@@ -1,0 +1,81 @@
+# Evidence Storeの読み方
+
+1ファイルに1リポジトリの1入力分を保存します。解析実行の例です。
+
+```sh
+uv run --offline python -m proofreadme analyze \
+  --repo fixtures/analysis/reactor/source --repository ledger \
+  --output reports/evidence.json
+```
+
+`facts` から対象モジュールと用途を選び、`evidence_id` と同じ `id` を持つ `evidence` を引きます。たとえばこの入力では、次の事実から [Accounts.java の13行目](../fixtures/analysis/reactor/source/api/src/main/java/demo/web/Accounts.java#L13) にある `find` メソッドをたどれます。以下ではIDの後半と他のレコードを省略しました。
+
+```json
+{
+  "schema_version": "1",
+  "repository": "ledger",
+  "snapshot": "b821c192…",
+  "facts": [{
+    "id": "f_db36fec7…",
+    "module": "api",
+    "fact_type": "endpoint",
+    "usage": "production",
+    "scope": null,
+    "subject": "demo.web.Accounts",
+    "relation": "declares",
+    "object": "GET /accounts/{id}",
+    "command": null,
+    "evidence_id": "e_d40ebd8b…"
+  }],
+  "evidence": [{
+    "id": "e_d40ebd8b…",
+    "file": "api/src/main/java/demo/web/Accounts.java",
+    "line": 13,
+    "symbol": "find",
+    "extractor": "java",
+    "version": "1",
+    "technology": "Spring MVC"
+  }]
+}
+```
+
+## データの単位
+
+| 項目 | 意味 |
+| --- | --- |
+| `repository` | 呼び出し側で指定する論理名。既定の `local` は単体試行用。比較・集約では一意の固定名を使う |
+| `snapshot` | 解析用に読んだファイルの内容ハッシュ、対象パスの一覧、列挙したディレクトリ、スキャン診断から計算したSHA-256。Gitのコミットや対象外のファイルの内容は含まない |
+| `directories`, `modules`, `files` | 相対ディレクトリと物理モジュール、対象ファイルの目録。各ファイルに用途、判別できた言語とビルドツールを記録 |
+| `facts` | 対象モジュール、用途、種類、主語・関係・対象、任意のscopeとコマンド、出典への参照。出典を共有する事実もある |
+| `evidence` | 相対ファイル、1始まりの行またはシンボル、抽出器名・規則版、関連技術。XMLとCIの行は `null` で、要素の値や実行IDで探す |
+| `unresolved` | 相対ファイル、必要に応じ行番号、理由コード。例は `invalid_pom`、`unresolved_dependency`、`unresolved_endpoint`、`invalid_ci`。未解決のまま本番の事実に昇格させない |
+
+`usage` は production、test、sample、generated、build、unknown です。用途の判定はファイルの配置と宣言に基づきます。テスト用Kafkaの宣言は `scope=test`、`usage=test` になります。技術名だけを集めるとテスト用途が混入するため、必ず対応する事実で用途を絞ります。
+
+## 関係の違い
+
+| 関係 | 読み取れること |
+| --- | --- |
+| `maven_project`, `aggregates`, `inherits` | 自身の座標、集約元から子、子から継承元。集約と継承は個別に判定 |
+| `java_release`, `java_source`, `java_target`, `java_version` | Mavenプロパティまたはコンパイラプラグインに書かれた設定。実行JDKのバージョンは不明 |
+| `declares_dependency`, `depends_on` | 依存宣言の座標と、同じ座標をスキャン内で一意に特定できたモジュールへの依存 |
+| `imports` | importを持つモジュールから型を宣言したモジュールへの参照。実際の呼び出しは未確認 |
+| `declares_class`, `declares_interface`, `declares_record`, `declares` | 公開型またはHTTPマッピングの宣言 |
+| `defines_job`, `has_step`, `defines_step` | Job、XMLのJob配下のStep、SpringのStep定義 |
+| `defines_command`, `recorded` | コマンド定義、実行記録。実行の有無を区別 |
+
+合成 `ci.json` は `module`、`cwd`、実行ファイルを含む順序付き `argv` のみなら定義です。実行記録には `run_id` と整数の `exit_code` が必要です。`artifact` と0以上の `tests_run` は任意です。事実の `module` は確認した物理ディレクトリ、`subject` はCI記録のモジュール名です。単体でルートに別名を使う場合、POMがあればartifactIdとの一致が必要です。複合では作業場所と対象モジュールを一致させます。Mavenの既知のゴールとオプションだけを受け入れます。`tests_verified` は記録上の終了コードが0かつスキップを除く実行件数が正のときだけ真です。テストに達しないゴールだけで正の実行数が記録されていれば未解決とします。記録が存在しても実行環境の真正性は保証しません。
+
+## 親POMへのたどり方
+
+`api` の `declares_dependency` で `org.example:ledger-core:1.2.0` を調べる場合、直接の出典は [api/pom.xml](../fixtures/analysis/reactor/source/api/pom.xml) の `ledger-core` です。この宣言には版がありません。`api` の `inherits` で親 `.` を確認し、[親のpom.xml](../fixtures/analysis/reactor/source/pom.xml) の `dependencyManagement` で同じgroupIdとartifactIdを探します。版の指定 `${project.version}` は親の版 `1.2.0` を参照します。
+
+各事実の出典IDは主な宣言を1つ指します。この例のような補完に使った全プロパティと管理定義の個別IDは保存していません。スナップショットを保持して同じ入力で確認してください。
+
+## IDと保存
+
+事実IDは論理名、意味の全項目、出典ファイル、シンボルを正規化したJSONのSHA-256に `f_` を付けます。行移動だけでは変わりません。出典IDは論理名、スナップショット、ファイル、位置、シンボル、抽出器名と版、技術名から作り、`e_` を付けます。スナップショット変更時は出典IDが変わります。事実は同一スナップショット内で重複を除き、ID順に保存します。時刻や絶対パスは入れません。
+
+[スキーマ](../proofreadme/analysis/evidence.py) は `EvidenceStore.model_validate_json` で再読込できます。JSON書き込みはCLIが担当します。将来のSQLite保存ではリポジトリとスナップショットで区切り、その中で事実と出典をIDで関連付けられます。
+
+[対応範囲と信頼境界](architecture.md) · [評価仕様](evaluation.md)
