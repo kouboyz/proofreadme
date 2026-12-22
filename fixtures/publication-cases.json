@@ -1,0 +1,218 @@
+[
+  {
+    "id": "all-verified",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "PASS",
+        "architecture": "PASS",
+        "build": "PASS",
+        "test": "PASS"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": true,
+      "hasExecutedTests": true
+    },
+    "expected": "COMPLETE"
+  },
+  {
+    "id": "tests-skipped",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "PASS",
+        "architecture": "PASS",
+        "build": "PASS",
+        "test": "PASS"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": true,
+      "hasExecutedTests": false
+    },
+    "expected": "PARTIAL"
+  },
+  {
+    "id": "stale-commit",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "PASS",
+        "architecture": "PASS",
+        "build": "PASS",
+        "test": "PASS"
+      },
+      "snapshotMatches": false,
+      "safetyPassed": true,
+      "hasExecutedTests": true
+    },
+    "expected": "REJECT"
+  },
+  {
+    "id": "changed-unmanaged-file",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "PASS",
+        "architecture": "PASS",
+        "build": "PASS",
+        "test": "PASS"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": false,
+      "hasExecutedTests": true
+    },
+    "expected": "REJECT"
+  },
+  {
+    "id": "unconfirmed-build",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "PASS",
+        "architecture": "PASS",
+        "build": "MISSING",
+        "test": "PASS"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": true,
+      "hasExecutedTests": true
+    },
+    "expected": "PARTIAL"
+  },
+  {
+    "id": "unsupported-architecture-edge",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "PASS",
+        "architecture": "FAIL",
+        "build": "PASS",
+        "test": "PASS"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": true,
+      "hasExecutedTests": true
+    },
+    "expected": "REJECT"
+  },
+  {
+    "id": "unknown-summary-and-feature",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "MISSING",
+        "features": "MISSING",
+        "tree": "PASS",
+        "architecture": "PASS",
+        "build": "PASS",
+        "test": "PASS"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": true,
+      "hasExecutedTests": true
+    },
+    "expected": "PARTIAL"
+  },
+  {
+    "id": "test-only-badge",
+    "input": {
+      "sections": {
+        "badges": "FAIL",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "PASS",
+        "architecture": "PASS",
+        "build": "PASS",
+        "test": "PASS"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": true,
+      "hasExecutedTests": true
+    },
+    "expected": "REJECT"
+  },
+  {
+    "id": "contradiction-before-missing",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "FAIL",
+        "architecture": "PASS",
+        "build": "MISSING",
+        "test": "PASS"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": true,
+      "hasExecutedTests": false
+    },
+    "expected": "REJECT"
+  },
+  {
+    "id": "unsafe-and-incomplete",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "PASS",
+        "architecture": "PASS",
+        "build": "PASS",
+        "test": "MISSING"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": false,
+      "hasExecutedTests": true
+    },
+    "expected": "REJECT"
+  },
+  {
+    "id": "tests-executed-but-failed",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "PASS",
+        "architecture": "PASS",
+        "build": "PASS",
+        "test": "FAIL"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": true,
+      "hasExecutedTests": true
+    },
+    "expected": "REJECT"
+  },
+  {
+    "id": "missing-diagram",
+    "input": {
+      "sections": {
+        "badges": "PASS",
+        "overview": "PASS",
+        "features": "PASS",
+        "tree": "PASS",
+        "architecture": "MISSING",
+        "build": "PASS",
+        "test": "PASS"
+      },
+      "snapshotMatches": true,
+      "safetyPassed": true,
+      "hasExecutedTests": true
+    },
+    "expected": "PARTIAL"
+  }
+]
