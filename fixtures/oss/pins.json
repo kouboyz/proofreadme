@@ -1,0 +1,32 @@
+{
+  "rest": {
+    "repo": "spring-guides/gs-rest-service",
+    "commit": "331517b6d0d187f470523a4386d3ad915cdd5408",
+    "scope": "complete",
+    "archive_sha256": "8e40dd631de7197860e56259aeda704eb5fd7058b379fc88211a3f57eb69d5bb"
+  },
+  "batch": {
+    "repo": "spring-guides/gs-batch-processing",
+    "commit": "03103917548789dd6837fefed9362fa9f6dc0e4c",
+    "scope": "complete",
+    "archive_sha256": "e1a4b7201a772b1d08661a29b4d41660c24403f9635913f269fdbf336ac01797"
+  },
+  "json": {
+    "repo": "stleary/JSON-java",
+    "commit": "d7dd3e85a89dd5542f9017486d48dc50ef48ed45",
+    "scope": ".",
+    "archive_sha256": "b76942bef9646e5aeb47569e78ce8f331aa55163711f7b3b7b13bd662a365d69"
+  },
+  "jsoup": {
+    "repo": "jhy/jsoup",
+    "commit": "d90d57521d931db7bf7ee464a4c0a1a9293db088",
+    "scope": ".",
+    "archive_sha256": "3551327922014d281312c824bdc4dbe22a0ffcb5baf69bda270f78e9b2da7404"
+  },
+  "guava": {
+    "repo": "google/guava",
+    "commit": "43fd13441dc6637fd669d27ebe12fe000eb956d6",
+    "scope": ".",
+    "archive_sha256": "b7748fd00cc20dcc77447235d6d44210a78fee370f109c80db1fb9315b1503f5"
+  }
+}

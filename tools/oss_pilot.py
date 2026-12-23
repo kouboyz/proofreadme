@@ -1,0 +1,259 @@
+"""Offline, read-only OSS pilot. A diagnostic preview never becomes a verified result."""
+
+import argparse
+import json
+import multiprocessing
+import resource
+import sys
+from collections import Counter, defaultdict
+from dataclasses import asdict
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter_ns
+
+from proofreadme.analysis import analyze
+from proofreadme.analysis.evidence import SENSITIVE
+from proofreadme.generation import generate, json_text
+from proofreadme.publication_report import publication
+from proofreadme.verification import Context, run_verification
+from proofreadme.verification.checks import sections
+from proofreadme.verification.claims import read_claims
+
+from .oss_reference import Reference
+from .oss_sources import PINS, checked, unpack
+
+
+def failure(key, reason):
+    return dict(
+        key=key,
+        **asdict(PINS[key]),
+        failure=reason,
+        publication={"decision": "REJECT", "input": None},
+        sections=None,
+        evaluation=None,
+        analysis=None,
+    )
+
+
+def summarize(rows):
+    totals = Counter(row["publication"]["decision"] for row in rows)
+    scored = [row["evaluation"] for row in rows if row["evaluation"]]
+
+    def pair(name):
+        return [sum(row[name][i] for row in scored) for i in range(2)]
+
+    return {
+        "planned": len(rows),
+        "scored": len(scored),
+        "unscored": len(rows) - len(scored),
+        **{k: totals[k] for k in ("COMPLETE", "PARTIAL", "REJECT")},
+        "errors": pair("errors"),
+        "coverage": pair("coverage"),
+        "unchecked": sum(row["unchecked"] for row in scored),
+    }
+
+
+def evaluate_preview(source, key, store, audit, files):
+    reference = Reference(source)
+    groups = reference.required(key)
+    cited = defaultdict(list)
+    for section, items in audit.sections:
+        for item in items:
+            cited[item.fact_id].append(section)
+    claims = []
+    refs = {e.id: e for e in store.evidence}
+    supported = set()
+    for f in store.facts:
+        if f.id not in cited:
+            continue
+        e = refs[f.evidence_id]
+        row = {
+            "fact_id": f.id,
+            "evidence_id": e.id,
+            "sections": cited[f.id],
+            "file": e.file,
+            "line": e.line,
+            "module": f.module,
+            "subject": f.subject,
+            "relation": f.relation,
+            "value": f.object,
+            "scope": f.scope,
+            "technology": e.technology,
+        }
+        row["check"] = reference.check(row, groups)
+        if row["check"] == "supported":
+            supported.add(f.id)
+        claims.append(row)
+    statuses = Counter(row["check"] for row in claims)
+    features = {}
+    for name, kind, value, path, _ in groups:
+        matches = [
+            f
+            for f in store.facts
+            if f.fact_type == kind
+            and f.object == value
+            and refs[f.evidence_id].file == path
+        ]
+        if not matches:
+            reason = "missing_analysis"
+        elif not any(f.usage == "production" for f in matches):
+            reason = "wrong_usage"
+        elif not any("features" in cited[f.id] for f in matches):
+            reason = "missing_selection"
+        elif not any(f.id in supported and "features" in cited[f.id] for f in matches):
+            reason = "unsupported"
+        else:
+            reason = "covered"
+        features[name] = reason
+    checked_count = len(claims) - statuses["unchecked"]
+    body = files["README.md"]
+    overview = sections(body)["overview"].partition("\n")[2].strip()
+    return {
+        "claims": claims,
+        "unchecked": statuses["unchecked"],
+        "errors": [checked_count - len(supported), checked_count],
+        "features": features,
+        "coverage": [list(features.values()).count("covered"), len(features)],
+        "readability": {
+            "headings": body.count("\n## "),
+            "long_lines": sum(len(line) > 80 for line in body.splitlines()),
+            "overview_characters": len(overview.replace("`", "").replace("\n", " ")),
+            "naturalness": None,
+        },
+    }
+
+
+def measure(source, key, counts, output):
+    row = failure(key, None)
+    start = perf_counter_ns()
+    store = analyze(source, key)
+    elapsed = perf_counter_ns() - start
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    metrics = {
+        "analysis_ns": elapsed,
+        "peak_rss_bytes": rss
+        if sys.platform == "darwin"
+        else rss * 1024
+        if sys.platform == "linux"
+        else None,
+    }
+    row["analysis"] = {
+        "files": counts[0],
+        "bytes": counts[1],
+        "indexed": len(store.files),
+        "modules": store.modules,
+        "snapshot": store.snapshot,
+        "facts": len(store.facts),
+        "unresolved": len(store.unresolved),
+        "reasons": dict(Counter(item.reason for item in store.unresolved)),
+    }
+    target = {
+        "repository": key,
+        "commit": PINS[key].commit,
+        "snapshot": store.snapshot,
+        "modules": store.modules,
+        "profile": "unspecified",
+        "environment": "unverified",
+    }
+    ctx = Context(target=target, source=target, execution=None)
+    result = run_verification(source, ctx)
+    row["publication"] = publication(result)
+    row["verification"] = {
+        k: result.report[k] for k in ("final", "issues", "attempts", "context_digest")
+    }
+    try:
+        audit, files = generate(store)
+        if (
+            audit.sections.build
+            or audit.sections.test
+            or any(SENSITIVE.search(text) for text in files.values())
+        ):
+            raise ValueError("unsafe preview")
+        if read_claims(sections(files["README.md"]), store, audit, files):
+            raise ValueError("preview mismatch")
+        row["sections"] = {
+            k: {
+                "generated": len(items),
+                "verification": result.report["sections"][k],
+                "policy": row["publication"]["input"]["sections"][k],
+            }
+            for k, items in audit.sections
+        }
+        for name, text in files.items():
+            dest = output / key / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(text, encoding="utf-8")
+        row["failure"] = "reference_error"
+        row["evaluation"] = evaluate_preview(source, key, store, audit, files)
+        row["failure"] = None
+    except (OSError, ValueError, KeyError, IndexError, RecursionError):
+        row["failure"] = row["failure"] or "preview_error"
+    return row, metrics
+
+
+def worker(key, archives, output, record):
+    reason = "archive_error"
+    try:
+        with TemporaryDirectory() as temp:
+            source = Path(temp).resolve()
+            counts = unpack(checked(archives, key), PINS[key].prefix, source)
+            reason = "processing_error"
+            row, metrics = measure(source, key, counts, output)
+    except Exception:  # noqa: BLE001 - no raw paths, source or exception text in reports
+        row, metrics = failure(key, reason), None
+    record.write_text(json_text({"row": row, "metrics": metrics}))
+
+
+def pilot(archives, output):
+    if archives.resolve().is_relative_to(
+        output.resolve()
+    ) or output.resolve().is_relative_to(archives.resolve()):
+        raise ValueError("separate inputs from outputs")
+    output.mkdir(parents=True)
+    rows, metrics = [], {}
+    # Fresh process per case keeps the memory high-water marks independent.
+    with TemporaryDirectory() as tmp:
+        for key in PINS:
+            record = Path(tmp) / key
+            task = multiprocessing.get_context("spawn").Process(
+                target=worker, args=(key, archives, output, record)
+            )
+            try:
+                task.start()
+            except OSError:
+                rows.append(failure(key, "worker_error"))
+                metrics[key] = None
+                continue
+            task.join(240)
+            if task.is_alive():
+                task.kill()
+                task.join()
+            if task.exitcode or not record.is_file():
+                rows.append(failure(key, "worker_error"))
+                metrics[key] = None
+                continue
+            data = json.loads(record.read_bytes())
+            rows.append(data["row"])
+            metrics[key] = data["metrics"]
+    totals = summarize(rows)
+    summary = {
+        "version": "oss-1",
+        "selection": "rules-1",
+        "policy": "v0",
+        "execution": None,
+        "cases": rows,
+        "totals": totals,
+    }
+    (output / "comparison.json").write_text(json_text(summary))
+    (output / "metrics.json").write_text(json_text(metrics))
+    return totals
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--archives", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    args = parser.parse_args()
+    totals = pilot(args.archives, args.output_dir)
+    print(json_text(totals), end="")
+    raise SystemExit(int(bool(totals["REJECT"] or totals["unscored"])))
