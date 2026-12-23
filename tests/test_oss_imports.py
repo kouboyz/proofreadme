@@ -284,7 +284,8 @@ def test_declared_test_source_in_shared_build_helper_configuration(source):
         source,
         "core",
         """<sourceDirectory>src</sourceDirectory>
-      <plugins><plugin><configuration><sources><source>${basedir}/src/lib</source>
+      <plugins><plugin><groupId>org.codehaus.mojo</groupId><artifactId>build-helper-maven-plugin</artifactId>
+      <configuration><sources><source>${basedir}/src/lib</source>
       </sources></configuration><executions><execution><goals>
       <goal>add-test-source</goal></goals></execution></executions></plugin></plugins>""",
     )
@@ -361,3 +362,57 @@ def test_parent_must_have_concrete_coordinates_and_pom_packaging(
 def test_overridden_and_noninherited_test_roots_do_not_hide_main_sources(source, build):
     parent_project(source, build)
     assert Reference(source).check(CLAIM, []) == "supported"
+
+
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "sample",
+        "generated-test-sources",
+        "IntegrationTest",
+        "test-fixtures",
+        "generated-Sources",
+        "build",
+        "demo-app",
+    ],
+)
+def test_flat_production_directory_does_not_admit_special_source_sets(source, folder):
+    (source / TARGET).unlink()
+    write(source, f"core/src/{folder}/lib/Value.java", TYPE)
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+def test_package_segment_in_a_standard_production_root_is_not_a_source_set(source):
+    (source / TARGET).unlink()
+    project(source, "core")
+    write(
+        source,
+        "core/src/main/java/org/example/Value.java",
+        TYPE.replace("lib", "org.example"),
+    )
+    write(source, SOURCE, CALLER.replace("lib", "org.example"))
+    assert (
+        Reference(source).check({**CLAIM, "symbol": "org.example.Value"}, [])
+        == "supported"
+    )
+
+
+@pytest.mark.parametrize(
+    ("group", "artifact", "reason"),
+    [
+        ("org.codehaus.mojo", "build-helper-maven-plugin", "test_source"),
+        ("org.other", "different-plugin", "unchecked"),
+    ],
+)
+def test_only_a_known_plugin_can_prove_a_test_source_violation(
+    source, group, artifact, reason
+):
+    project(
+        source,
+        "client",
+        f"""<plugins><plugin><groupId>{group}</groupId><artifactId>{artifact}</artifactId>
+        <executions><execution><goals><goal>add-test-source</goal></goals>
+        <configuration><sources><source>src-super/app</source></sources></configuration>
+        </execution></executions></plugin></plugins>""",
+    )
+    assert Reference(source).check(CLAIM, []) == reason

@@ -108,6 +108,11 @@ def additional_tests(project, inherited):
                 (node.text or "").strip() == "add-test-source" for node in goals
             ):
                 continue
+            if (
+                plugin.findtext("groupId") != "org.codehaus.mojo"
+                or plugin.findtext("artifactId") != "build-helper-maven-plugin"
+            ):
+                raise ValueError("unrecognized test source plugin")
             groups = execution.findall("configuration/sources") or plugin.findall(
                 "configuration/sources"
             )
@@ -198,17 +203,26 @@ class JavaImports:
             p in tests for p in relative.parents
         ):
             return "test_source"
-        if set(relative.parts[:3]) & {
+        # Limit source-set hints to the module layout. A package such as
+        # src/main/java/org/example must not be mistaken for a sample.
+        if {p.lower() for p in relative.parent.parts[:3]} & {
             "test",
             "tests",
             "test-super",
             "it",
-            "testFixtures",
+            "testfixtures",
+            "test-fixtures",
+            "integrationtest",
             "integration-test",
             "generated",
             "generated-sources",
+            "generated-test-sources",
+            "sample",
             "samples",
+            "example",
             "examples",
+            "demo-app",
+            "build",
             "target",
         }:
             return "excluded"
