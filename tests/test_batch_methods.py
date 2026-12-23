@@ -1,0 +1,296 @@
+"""Repository-only Spring Batch builders identify Bean methods, never runtime names."""
+
+import json
+
+import pytest
+
+from proofreadme.analysis import analyze
+from proofreadme.analysis.evidence import EvidenceStore, fact_id
+from proofreadme.analysis.scanner import scan
+from proofreadme.generation import generate, save
+from proofreadme.verification import Context, run_verification
+from proofreadme.verification.binding import trace
+from proofreadme.verification.checks import sections
+from proofreadme.verification.claims import read_claims
+from tools import oss_reference
+from tools.oss_pilot import evaluate_preview
+
+CORE = "org.springframework.batch.core"
+CONFIG = f"""package demo;
+import org.springframework.context.annotation.Bean;
+import {CORE}.job.Job;
+import {CORE}.job.builder.JobBuilder;
+import {CORE}.step.Step;
+import {CORE}.step.builder.StepBuilder;
+import {CORE}.repository.JobRepository;
+
+public class Config {{
+    @Bean
+    public Job syncOrders(JobRepository catalog, Step stage) {{
+        return new JobBuilder(catalog).start(stage).build();
+    }}
+    @Bean
+    public Step loadOrders(JobRepository catalog,
+                           Reader<Order> input) {{
+        return new StepBuilder(catalog)
+            .<Order, Order>chunk(2).reader(input).build();
+    }}
+}}"""
+JOB_ONLY = CONFIG.split("    @Bean\n    public Step")[0] + "}"
+FILE = "src/main/java/demo/Config.java"
+
+
+def source(root, java=CONFIG, file=FILE):
+    path = root / file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(java)
+    return root
+
+
+def batch(store):
+    refs = {e.id: e for e in store.evidence}
+    return {
+        (f.fact_type, f.relation, f.subject, f.object, f.usage): (
+            refs[f.evidence_id].file,
+            refs[f.evidence_id].line,
+            refs[f.evidence_id].symbol,
+            refs[f.evidence_id].technology,
+        )
+        for f in store.facts
+        if f.fact_type in {"job", "step"}
+    }
+
+
+def test_repository_only_builders_cite_method_names(tmp_path, pipeline_syntax):
+    root = source(tmp_path / "input")
+    store = analyze(root)
+    assert not store.unresolved
+    assert batch(store) == {
+        ("job", "declares_job_bean", "demo.Config", "syncOrders", "production"): (
+            FILE,
+            11,
+            "syncOrders",
+            "Spring Batch",
+        ),
+        ("step", "declares_step_bean", "demo.Config", "loadOrders", "production"): (
+            FILE,
+            15,
+            "loadOrders",
+            "Spring Batch",
+        ),
+    }
+    assert trace(scan(root), EvidenceStore.model_validate_json(store.model_dump_json()))
+    audit, files = generate(store)
+    assert generate(analyze(root)) == (audit, files)
+    body = files["README.md"]
+    assert sections(body)["features"].splitlines()[2:] == [
+        "- Job の Bean 宣言メソッド `syncOrders`",
+        "- Step の Bean 宣言メソッド `loadOrders`",
+    ]
+    assert (
+        "Job の Bean 宣言メソッド `syncOrders` と Step の Bean 宣言メソッド `loadOrders`"
+        in body
+    )
+    assert not read_claims(sections(body), store, audit, files)
+    forged = body.replace(" の Bean 宣言メソッド", "")
+    assert read_claims(sections(forged), store, audit, files) == {
+        "overview",
+        "features",
+    }
+
+    target = dict(
+        repository="local",
+        commit="3" * 40,
+        snapshot=store.snapshot,
+        modules=["."],
+        profile="default",
+        environment="test",
+    )
+    ctx = Context(target=target, source=target, execution=None)
+    result = run_verification(root, ctx)
+    assert result.report["final"] == "incomplete" and result.files == files
+    bundle = tmp_path / "bundle"
+    save(bundle, audit, files, store)
+    (bundle / "README.md").write_text(forged)
+    report = run_verification(root, ctx, from_dir=bundle).report
+    assert report["final"] == "blocked"
+    assert (
+        report["sections"]["features"]
+        == report["sections"]["overview"]
+        == "contradiction"
+    )
+
+
+@pytest.mark.parametrize("style", ["old", "qualified", "stars", "alias"])
+def test_method_names_are_independent_of_bean_aliases_and_import_style(tmp_path, style):
+    java = JOB_ONLY
+    if style == "old":
+        java = java.replace("core.job.Job;", "core.Job;")
+    if style == "qualified":
+        for name in ("job.Job", "job.builder.JobBuilder", "repository.JobRepository"):
+            java = java.replace(f"import {CORE}.{name};", "")
+        java = java.replace("public Job ", f"public {CORE}.job.Job ").replace(
+            "new JobBuilder", f"new {CORE}.job.builder.JobBuilder"
+        )
+        java = java.replace("(JobRepository", f"({CORE}.repository.JobRepository")
+    if style == "stars":
+        for name in ("Job", "JobBuilder", "JobRepository", "Bean"):
+            java = java.replace(f".{name};", ".*;")
+    if style == "alias":
+        java = java.replace("@Bean", '@Bean(name="customAlias")')
+    store = analyze(source(tmp_path, java))
+    assert not store.unresolved
+    assert list(batch(store)) == [
+        ("job", "declares_job_bean", "demo.Config", "syncOrders", "production")
+    ]
+
+
+@pytest.mark.parametrize(
+    "original, replacement",
+    [
+        ("@Bean", ""),
+        ("@Bean", "@custom.Bean"),
+        ("@Bean", "static @interface Bean {} @Bean"),
+        ("class Config", "class Config<Job>"),
+        ("public Job", "public <JobRepository> Job"),
+        ("public Job", "public other.Job"),
+        ("public Job", "public Step"),
+        ("public Job", "public Job[]"),
+        ("public Job", "public java.util.List<Job>"),
+        ("return new", "class JobBuilder {} return new"),
+        ("return new", "return receiver.new"),
+        ("return new", "return new other."),
+        ("new JobBuilder", "new StepBuilder"),
+        ("(catalog).start", "(catalog) {}.start"),
+        ("(catalog).start", "(name(), catalog).start"),
+        ("(catalog).start", '(prefix + "suffix").start'),
+        ("(catalog).start", "(catalog, catalog).start"),
+        ("(catalog).start", "(field).start"),
+        ("(catalog).start", "().start"),
+        ("(catalog).start", "(catalog).name(dynamic()).start"),
+        ("JobRepository catalog", "String catalog"),
+        ("JobRepository catalog", "JobRepository[] catalog"),
+        ("JobRepository catalog", "JobRepository catalog[]"),
+        ("JobRepository catalog", "other.JobRepository catalog"),
+        ("JobRepository catalog", "JobRepository different"),
+        ("build()", "build(1)"),
+        ("build()", "create()"),
+        ("return new", "if (skip) return other; return new"),
+        ("core.job.Job;", "core.job.*; import org.springframework.batch.core.*;"),
+        ("core.job.Job;", "core.job.*; import other.*;"),
+        ("core.job.Job;", "core.job.Job; import other.Job;"),
+        ("builder.JobBuilder;", "builder.JobBuilder; import other.JobBuilder;"),
+        ("repository.JobRepository;", "repository.*; import other.*;"),
+        ("annotation.Bean;", "annotation.Bean; import other.Bean;"),
+    ],
+)
+def test_unproven_builder_never_falls_back_to_the_method(
+    tmp_path, original, replacement
+):
+    assert original in JOB_ONLY
+    store = analyze(source(tmp_path, JOB_ONLY.replace(original, replacement)))
+    assert not batch(store)
+    assert "syncOrders" not in generate(store)[1]["README.md"]
+    if original != "@Bean" and replacement not in {
+        "public Job[]",
+        "public java.util.List<Job>",
+    }:
+        assert store.unresolved
+
+
+@pytest.mark.parametrize("name", ["job.Job", "step.Step", "repository.JobRepository"])
+def test_framework_package_impostor(tmp_path, name):
+    package, _, simple = name.rpartition(".")
+    source(
+        tmp_path,
+        f"package {CORE}.{package}; public class {simple} {{}}",
+        f"{simple}.java",
+    )
+    store = analyze(source(tmp_path))
+    assert {key[0] for key in batch(store)} == {"job", "step"} - (
+        {"job", "step"} if simple == "JobRepository" else {simple.lower()}
+    )
+    assert {i.reason for i in store.unresolved} == {"unresolved_batch_builder"}
+
+
+def test_literal_with_same_spelling_is_a_separate_fact(tmp_path):
+    literal = (
+        JOB_ONLY.replace("Config", "Secondary")
+        .replace("syncOrders", "other")
+        .replace("(catalog).start", '("syncOrders", catalog).start')
+    )
+    source(tmp_path, literal, "Secondary.java")
+    store = analyze(source(tmp_path, JOB_ONLY))
+    assert not store.unresolved
+    assert batch(store) == {
+        ("job", "defines_job", "demo.Secondary", "syncOrders", "production"): (
+            "Secondary.java",
+            12,
+            "syncOrders",
+            "Spring Batch",
+        ),
+        ("job", "declares_job_bean", "demo.Config", "syncOrders", "production"): (
+            FILE,
+            11,
+            "syncOrders",
+            "Spring Batch",
+        ),
+    }
+    audit, files = generate(store)
+    assert len(audit.sections.features) == 2
+    assert "- Job `syncOrders`\n" in files["README.md"]
+    assert "- Job の Bean 宣言メソッド `syncOrders`\n" in files["README.md"]
+
+
+def test_duplicate_method_names_are_not_silently_merged(tmp_path):
+    source(tmp_path, JOB_ONLY.replace("Config", "Other"), "Other.java")
+    store = analyze(source(tmp_path, JOB_ONLY))
+    assert not batch(store)
+    assert [i.reason for i in store.unresolved] == ["ambiguous_batch_method"] * 2
+
+
+def test_test_method_does_not_compete_or_supply_a_badge(tmp_path):
+    source(tmp_path, CONFIG, FILE.replace("main", "test"))
+    assert "Spring Batch" not in generate(analyze(tmp_path))[1]["README.md"]
+    store = analyze(source(tmp_path, JOB_ONLY))
+    assert not store.unresolved
+    assert sorted(k[-1] for k in batch(store)) == ["production", "test", "test"]
+    body = generate(store)[1]["README.md"]
+    assert "syncOrders" in body and "loadOrders" not in body
+
+
+def test_selection_limit_is_not_an_extraction_failure(tmp_path, monkeypatch):
+    root = source(
+        tmp_path / "input",
+        CONFIG.replace(
+            "public class Config {",
+            """public class Config {
+"""
+            + "\n".join(
+                f'    @Bean public Job early{i}() {{ return new JobBuilder("early{i}", repo).build(); }}'
+                for i in range(5)
+            ),
+        ),
+    )
+    groups = [
+        ["sync", "job", "syncOrders", FILE, 16],
+        ["load", "step", "loadOrders", FILE, 20],
+    ]
+    (tmp_path / "features.json").write_text(json.dumps({"batch": groups}))
+    monkeypatch.setattr(oss_reference, "DATA", tmp_path)
+    store = analyze(root)
+    audit, files = generate(store)
+    assert len(audit.sections.features) == 5
+    evaluation = evaluate_preview(root, "batch", store, audit, files)
+    assert evaluation["extraction"] == [2, 2]
+    assert evaluation["coverage"] == [0, 2]
+    assert set(evaluation["features"].values()) == {"missing_selection"}
+
+
+def test_forged_owner_does_not_pass_generation(tmp_path):
+    store = analyze(source(tmp_path))
+    job = next(f for f in store.facts if f.fact_type == "job")
+    job.subject = "demo.Other"
+    job.id = fact_id(store.repository, job, FILE, job.object)
+    with pytest.raises(ValueError, match="owner"):
+        generate(store)
