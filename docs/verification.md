@@ -35,6 +35,17 @@ SpringのワイルドカードimportだけではHTTP操作を掲載しません�
 Jakarta RESTの `@Path` とHTTPメソッドも同じ扱いです。
 再解析でも未解決が残ると `extraction_gap` で停止し、生成物を返しません。
 
+Spring Batchでは、たとえば `Reconcile` の中に独自の `Job` と `JobBuilder` があると、
+Spring Batchの明示的なimportがあってもメソッド内の単純名は独自の型を指します。
+この候補からJobの事実を作らず、メソッドの位置に `unresolved_batch_builder` を記録します。
+`Step` と `StepBuilder` も同様です。戻り値かBuilderの一方だけが衝突しても保留します。
+Spring Batchを示すimportや完全修飾名がない、無関係なBeanは対象外です。
+
+再解析後も衝突が残ると、取得記録と実行証明が一致していても
+`extraction_gap` で検証が停止し、[公開判定](publication-policy.md) は `REJECT` です。
+同じネスト型を残したまま両方をSpring Batchの完全修飾名で指定すると、
+ほかの検査にも合格した合成例では `COMPLETE` になります。
+
 Mavenのプロジェクト座標は、取得したXMLから親の場所と座標を確かめ、
 [プロパティの宣言をたどって](evidence-store.md#プロパティを使ったプロジェクト座標)
 再計算します。出典ファイル、シンボル、用途、座標、親子関係が矛盾していれば

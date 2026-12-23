@@ -11,6 +11,8 @@ Java／Mavenの静的解析結果から、7項目のREADME、ローカルSVGバ�
 
 [JavaとMavenの根拠の確認](docs/verification.md#javaとmavenの根拠を確認する) では、
 同名の独自アノテーションによるHTTP操作の誤認を防ぎ、親POMから継承したプロパティの宣言をたどります。
+Phase 5eではSpring BatchのJobとStepについて、`@Bean` の戻り値とBuilderの両方が
+Spring Batchの型だと確認できた定義だけを掲載します。
 
 [生成例](docs/examples/reactor/README.md) はPhase 3の出力です。
 [Phase 5の検証](docs/verification.md) で掲載対象が変わる理由と

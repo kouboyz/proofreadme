@@ -26,13 +26,27 @@ MAPPINGS = {
 }
 MAPPINGS[MVC + "RequestMapping"] = ""
 BEAN = "org.springframework.context.annotation.Bean"
+BATCH = "org.springframework.batch.core."
+BATCH_TYPES = {
+    "Job": BATCH + "Job",
+    "Step": BATCH + "Step",
+    "JobBuilder": BATCH + "job.builder.JobBuilder",
+    "StepBuilder": BATCH + "step.builder.StepBuilder",
+}
+SPRING_BEAN_TYPES = {"Bean": BEAN, **BATCH_TYPES}
+BEAN_PACKAGES = {target.rpartition(".")[0] for target in SPRING_BEAN_TYPES.values()}
+REPEAT_STATUS = "org.springframework.batch.repeat.RepeatStatus"
 FRAMEWORK_TYPES = {
-    "Bean",
+    *SPRING_BEAN_TYPES,
     "Path",
     "RequestMethod",
     *VERBS,
     *(key.removeprefix(MVC) for key in MAPPINGS),
 }
+
+
+def framework_name(name: str) -> bool:
+    return name in SPRING_BEAN_TYPES.values() or name.startswith((MVC, REST))
 
 
 def text(node: Node | None) -> str:
@@ -79,6 +93,15 @@ def type_declarations(container: Node) -> dict[str, Node]:
     }
 
 
+def type_parameters(node: Node) -> set[str]:
+    return {
+        text(name)
+        for parameter in children(node.child_by_field_name("type_parameters"))
+        for name in children(parameter)
+        if name.type == "type_identifier"
+    }
+
+
 def supertypes(node: Node) -> list[str]:
     bases = []
     for clause in children(node):
@@ -101,6 +124,12 @@ class SourceType:
 
 
 @dataclass
+class InheritedTypes:
+    names: set[str] = field(default_factory=set)
+    complete: bool = True
+
+
+@dataclass
 class Unit:
     source: SourceFile
     out: Collector
@@ -116,6 +145,13 @@ class Unit:
     def declared(self, name: str) -> bool:
         return name in self.types and not self.scopes.isdisjoint(self.types[name])
 
+    def has_bases(self, owner: str) -> bool:
+        return any(
+            declaration.bases
+            for scope, declaration in self.types.get(owner, {}).items()
+            if scope in self.scopes
+        )
+
     def base_names(self, current: str, declaration: SourceType, base: str) -> list[str]:
         # Member types of the enclosing declarations precede imports.
         enclosing = []
@@ -125,7 +161,7 @@ class Unit:
                 return [*enclosing, prefix + "." + base]
             # An enclosing type may inherit this name. Keep ordinary lookup
             # as a candidate until the enclosing type's bases are traversed.
-            if any(t.bases for t in self.types.get(prefix, {}).values()):
+            if self.has_bases(prefix):
                 enclosing.append(prefix + "." + base)
             prefix = prefix.rpartition(".")[0]
         first, dot, rest = base.partition(".")
@@ -135,21 +171,25 @@ class Unit:
             return [*enclosing, declaration.package + base]
         if self.declared(base):
             return [*enclosing, base]
+        # A wildcard owner may inherit the requested base (Alias.* -> Parent.Base).
         candidates = [
             star + "." + base
             for star in declaration.stars
-            if self.declared(star + "." + first)
+            if self.declared(star + "." + first) or self.has_bases(star)
         ]
         return enclosing + (candidates or [base])
 
-    def inherited(self, owner: str) -> set[str]:
+    def inherited(self, owner: str) -> InheritedTypes:
         """Find potentially shadowing member types in local base declarations."""
-        names = set()
-        pending = [owner]
+        result = InheritedTypes()
+        pending = [(owner, frozenset())]
         seen = set()
         while pending:
-            current = pending.pop()
-            if current in seen or len(current) > 512:
+            current, expanding = pending.pop()
+            if current in seen:
+                continue
+            if len(current) > 512:
+                result.complete = False
                 continue
             seen.add(current)
             # A nested base may itself be inherited. In Child.Base, look
@@ -158,19 +198,24 @@ class Unit:
             while prefix and not self.declared(prefix):
                 prefix = prefix.rpartition(".")[0]
             suffix = current[len(prefix) :]
+            # Stop cyclic imports from extending an unresolved suffix forever.
+            if not prefix or (suffix and prefix in expanding):
+                result.complete = False
+                continue
+            expanding = expanding | {prefix} if suffix else frozenset()
             for scope, base_type in self.types.get(prefix, {}).items():
                 if scope not in self.scopes:
                     continue
                 if current != owner and not suffix:
-                    names.update(base_type.members)
+                    result.names.update(base_type.members)
                     if base_type.package == self.package:
-                        names.update(base_type.package_members)
+                        result.names.update(base_type.package_members)
                 for base in base_type.bases:
                     pending.extend(
-                        candidate + suffix
+                        (candidate + suffix, expanding)
                         for candidate in self.base_names(prefix, base_type, base)
                     )
-        return names
+        return result
 
     def static_conflict(self, name: str, owners: set[str]) -> bool:
         # A static import can bring a nested type into scope. If we only
@@ -180,57 +225,94 @@ class Unit:
                 return True
             for scope, declaration in self.types[owner].items():
                 if scope in self.scopes and (
-                    declaration.bases
-                    or name in declaration.members
+                    name in declaration.members
                     or (
                         self.package == declaration.package
                         and name in declaration.package_members
                     )
                 ):
                     return True
+            if self.has_bases(owner):
+                inherited = self.inherited(owner)
+                if not inherited.complete or name in inherited.names:
+                    return True
         return False
+
+    def shadowed(self, name: str) -> bool:
+        return name in self.local or (
+            name in self.static_imports
+            and self.static_conflict(
+                name, {self.static_imports[name].rpartition(".")[0]}
+            )
+        )
+
+    def wildcard_type(self, name: str) -> str:
+        owners = self.static_stars
+        # RepeatStatus.* imports constants. A source-defined RepeatStatus
+        # still needs to be checked for shadowing member types.
+        if name in SPRING_BEAN_TYPES and not self.declared(REPEAT_STATUS):
+            owners = owners - {REPEAT_STATUS}
+        if name in FRAMEWORK_TYPES and (
+            self.declared(self.package + name) or self.static_conflict(name, owners)
+        ):
+            return ""
+        if len(self.stars) == 1:
+            return next(iter(self.stars)) + "." + name
+        # The supported Spring packages export these names unambiguously.
+        # Do not guess about an additional unknown wildcard.
+        target = SPRING_BEAN_TYPES.get(name)
+        if (
+            target
+            and target.rpartition(".")[0] in self.stars
+            and self.stars <= BEAN_PACKAGES
+            and not any(self.declared(pkg + "." + name) for pkg in self.stars)
+        ):
+            return target
+        return ""
+
+    def batch_candidate(self, name: str) -> bool:
+        """An import or qualified use can signal intent even when shadowed."""
+        simple = name.rpartition(".")[2]
+        target = BATCH_TYPES.get(simple)
+        if not target:
+            return False
+        if "." in name:
+            return name == target
+        if name in self.imports:
+            return self.imports[name] in {target, ""}
+        return target.rpartition(".")[0] in self.stars
 
     def qualify(self, name: str) -> str:
         # JLS 6.4.1, 7.5. A member type can shadow even a single import.
         # A single import wins over a package peer in *another* unit.
         tracked = name in FRAMEWORK_TYPES
         if "." in name:
-            if name != BEAN and not name.startswith((MVC, REST)):
+            if not framework_name(name):
                 return name
             first = name.partition(".")[0]
             if (
-                first in self.local
+                self.shadowed(first)
                 or first in self.imports
                 or self.declared(self.package + first)
+                or any(
+                    self.declared(pkg + "." + first)
+                    or (self.has_bases(pkg) and first in self.inherited(pkg).names)
+                    for pkg in self.stars | self.static_stars
+                )
             ):
                 return ""
             resolved = name
-        elif tracked and (
-            name in self.local
-            or (
-                name in self.static_imports
-                and self.static_conflict(
-                    name, {self.static_imports[name].rpartition(".")[0]}
-                )
-            )
-        ):
+        elif tracked and self.shadowed(name):
             return ""
         elif name in self.imports:
             resolved = self.imports[name]
-        elif len(self.stars) == 1:
-            if tracked and (
-                self.declared(self.package + name)
-                or self.static_conflict(name, self.static_stars)
-            ):
-                return ""
-            resolved = next(iter(self.stars)) + "." + name
+        elif self.stars:
+            resolved = self.wildcard_type(name)
         else:
             return ""
         # A source declaration under the framework's own name is not proof
-        # that the external framework annotation is in use.
-        if (resolved == BEAN or resolved.startswith((MVC, REST))) and self.declared(
-            resolved
-        ):
+        # that the external framework type is in use.
+        if framework_name(resolved) and self.declared(resolved):
             return ""
         return resolved
 
