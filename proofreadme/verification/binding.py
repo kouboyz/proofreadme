@@ -5,9 +5,9 @@ from typing import Annotated
 
 from pydantic import Field
 
-from ..analysis.evidence import EvidenceStore, Execution
+from ..analysis.evidence import EXTRACTOR_VERSIONS, EvidenceStore, Execution
 from ..analysis.scanner import Snapshot
-from ..locations import locations
+from ..locations import Locations
 from ..models import Record
 
 Digest = Annotated[str, Field(pattern="^[0-9a-f]{64}$")]
@@ -63,12 +63,34 @@ def matches(ctx: Context, snapshot: Snapshot, store: EvidenceStore) -> bool:
 
 
 def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
-    positions = {}
-    for ref in store.evidence:
-        if ref.file not in snapshot.contents:
+    refs = {e.id: e for e in store.evidence}
+    if (
+        store.snapshot != snapshot.id
+        or {f.evidence_id for f in store.facts} != refs.keys()
+    ):
+        return False
+    positions = Locations(snapshot)
+    expected = {}
+    for module, project in positions.projects.items():
+        expected[module, "project"] = ("maven_project", project.gav, "Maven")
+        if project.parent:
+            expected[module, "parent"] = (
+                "inherits",
+                project.parent.source.module,
+                None,
+            )
+    for fact in store.facts:
+        ref = refs[fact.evidence_id]
+        if not positions.contains(fact, ref):
             return False
-        if ref.file not in positions:
-            positions[ref.file] = locations(ref.file, snapshot.contents[ref.file])
-        if (ref.line, ref.symbol) not in positions[ref.file]:
+        if fact.fact_type in {"project", "parent"} and (
+            ref.extractor != "maven"
+            or ref.version != EXTRACTOR_VERSIONS["maven"]
+            or fact.subject != fact.module
+            or fact.usage != positions.projects[fact.module].source.usage
+            or fact.scope is not None
+            or (fact.relation, fact.object, ref.technology)
+            != expected.pop((fact.module, fact.fact_type), None)
+        ):
             return False
-    return True
+    return not expected

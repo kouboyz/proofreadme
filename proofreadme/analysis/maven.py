@@ -3,6 +3,7 @@
 import posixpath
 import re
 from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass
 from xml.etree.ElementTree import Element
 
@@ -11,6 +12,10 @@ from .records import identifier, parse_xml
 from .scanner import Snapshot
 
 NS = "{http://maven.apache.org/POM/4.0.0}"
+COORDINATES = ("groupId", "artifactId", "version")
+PROJECT_FIELDS = {"project." + name for name in COORDINATES}
+MAX_INTERPOLATION = 12
+MAX_PARENT_DEPTH = 48
 TECH = {
     "org.apache.kafka:kafka-clients": "Kafka",
     "jakarta.ws.rs:jakarta.ws.rs-api": "Jakarta REST",
@@ -30,6 +35,7 @@ class Project:
     properties: dict[str, tuple[str, SourceFile]]
     managed: dict[str, tuple[str, str] | None]
     parent: "Project | None"
+    depth: int
 
 
 def field(node: Element, key: str, default: str = "") -> str:
@@ -41,31 +47,45 @@ def field(node: Element, key: str, default: str = "") -> str:
     return (children[0].text or "").strip()
 
 
-def resolve(value: str, properties: dict[str, tuple[str, SourceFile]]) -> str:
-    # Substitute whole references only. Never evaluate environment or system properties.
-    for _ in range(12):
-        match = re.fullmatch(r"\$\{([\w.-]+)\}", value)
-        if not match:
-            return value
-        key = match[1].lower()
-        if (
-            not safe(key)
-            or key.startswith("env.")
-            or not key.endswith(
-                (
-                    "version",
-                    "revision",
-                    "release",
-                    "source",
-                    "target",
-                    "scope",
-                    "groupid",
-                    "artifactid",
-                )
+def property_key(value: str) -> str | None:
+    """Return a permitted whole reference, None for literals, or "" for blocked keys."""
+    match = re.fullmatch(r"\$\{([\w.-]+)\}", value)
+    if not match:
+        return None
+    # Unsupported model expressions cannot be proven by a same-named property.
+    if match[1].startswith(("project.", "pom.")):
+        return match[1] if match[1] in PROJECT_FIELDS else ""
+    key = match[1].lower()
+    if (
+        not safe(key)
+        or key.startswith("env.")
+        or not key.endswith(
+            (
+                "version",
+                "revision",
+                "release",
+                "source",
+                "target",
+                "scope",
+                "groupid",
+                "artifactid",
             )
-        ):
+        )
+    ):
+        return ""
+    return match[1]
+
+
+def resolve(value: str, properties: dict[str, tuple[str, SourceFile]]) -> str:
+    seen = set()
+    for _ in range(MAX_INTERPOLATION):
+        key = property_key(value)
+        if key is None:
+            return value
+        if key in seen or key not in properties:
             return ""
-        value = properties.get(match[1], ("", None))[0]
+        seen.add(key)
+        value = properties[key][0]
     return ""
 
 
@@ -78,14 +98,30 @@ def local(module: str, path: str) -> str:
     return target
 
 
-def coordinate(node: Element, props: dict, parent: Project | None = None) -> str:
+def parent_module(module: str, header: Element) -> str:
+    path = local(module, field(header, "relativePath", "../pom.xml"))
+    if posixpath.basename(path) == "pom.xml":
+        return posixpath.dirname(path) or "."
+    return path
+
+
+def coordinate(
+    xml: Element,
+    source: SourceFile,
+    props: dict[str, tuple[str, SourceFile]],
+    parent: Project | None,
+) -> str:
+    # project.* belongs to this project, even during interpolation. Seed
+    # all raw expressions first to expose references back to self.
     defaults = parent.gav.split(":") if parent else ["", "", ""]
-    values = [
-        resolve(field(node, k, d), props)
-        for k, d in zip(("groupId", "artifactId", "version"), defaults, strict=True)
-    ]
-    if not all(identifier(s) for s in values) or not field(node, "artifactId"):
+    defaults[1] = ""  # artifactId cannot be inherited.
+    for key, default in zip(COORDINATES, defaults, strict=True):
+        props["project." + key] = (field(xml, key, default), source)
+    values = [resolve(props["project." + key][0], props) for key in COORDINATES]
+    if not all(identifier(s) for s in values):
         raise ValueError("invalid coordinate")
+    for key, value in zip(COORDINATES, values, strict=True):
+        props["project." + key] = (value, source)
     return ":".join(values)
 
 
@@ -168,72 +204,71 @@ def resolve_management(project: Project, out: Collector) -> None:
                     out.issue(project.source.file, "unresolved_management")
 
 
-def projects(snapshot: Snapshot, out: Collector) -> dict[str, Project]:
-    roots = {}
-    resolved: dict[str, Project] = {}
-    failed = set()
+def project_files(snapshot: Snapshot) -> Iterator[tuple[SourceFile, Element | None]]:
+    """Visit each POM once, parents before children. Cycles have no resolved parent."""
+    pending = {}
     for file, text in snapshot.contents.items():
         source = snapshot.files[file]
         if source.build_tool != "Maven":
             continue
         try:
-            roots[source.module] = (source, parse_project(text))
+            pending[source.module] = (source, parse_project(text))
         except ValueError:
-            out.issue(file, "invalid_pom")
+            yield source, None
 
-    def visit(module: str, chain: set[str]) -> Project | None:
-        if module in resolved:
-            return resolved[module]
-        if (
-            module in failed
-            or module not in roots
-            or module in chain
-            or len(chain) > 48
-        ):
-            return None
-        source, xml = roots[module]
+    for module in sorted(pending):
+        chain = []
+        while module in pending:
+            source, xml = pending.pop(module)
+            chain.append((source, xml))
+            header = xml.find("parent")
+            if header is None:
+                break
+            try:
+                module = parent_module(module, header)
+            except ValueError:
+                break
+        yield from reversed(chain)
+
+
+def projects(snapshot: Snapshot, out: Collector) -> dict[str, Project]:
+    resolved: dict[str, Project] = {}
+    for source, xml in project_files(snapshot):
+        if xml is None:
+            out.issue(source.file, "invalid_pom")
+            continue
+        module = source.module
         parent = None
         header = xml.find("parent")
         if header is not None:
             try:
-                path = local(module, field(header, "relativePath", "../pom.xml"))
-                folder = (
-                    posixpath.dirname(path) or "."
-                    if posixpath.basename(path) == "pom.xml"
-                    else path
-                )
-                parent = visit(folder, chain | {module})
+                parent = resolved.get(parent_module(module, header))
                 if (
                     not parent
+                    or parent.depth >= MAX_PARENT_DEPTH
                     or (source.usage == "build" and parent.source.usage != "build")
-                    or coordinate(header, {}) != parent.gav
+                    or ":".join(field(header, k) for k in COORDINATES) != parent.gav
                     or field(parent.xml, "packaging") != "pom"
                 ):
                     raise ValueError("missing or mismatched parent")
             except ValueError:
                 out.issue(source.file, "unresolved_parent")
-                failed.add(module)
-                return None
+                continue
         props = parent.properties.copy() if parent else {}
         for node in xml.findall("properties/*"):
-            props[node.tag] = ((node.text or "").strip(), source)
+            # A malformed local declaration must still mask any inherited value.
+            duplicate = node.tag in props and props[node.tag][1] == source
+            raw = "" if duplicate or len(node) else (node.text or "").strip()
+            props[node.tag] = (raw, source)
         try:
-            gav = coordinate(xml, props, parent)
+            gav = coordinate(xml, source, props, parent)
         except ValueError:
             out.issue(source.file, "invalid_pom")
-            failed.add(module)
-            return None
-        for name, value in zip(
-            ("groupId", "artifactId", "version"), gav.split(":"), strict=True
-        ):
-            props["project." + name] = (value, source)
-        project = Project(source, xml, gav, props, {}, parent)
+            continue
+        depth = parent.depth + 1 if parent else 0
+        project = Project(source, xml, gav, props, {}, parent, depth)
         resolve_management(project, out)
         resolved[module] = project
-        return project
-
-    for module in sorted(roots):
-        visit(module, set())
     return resolved
 
 
