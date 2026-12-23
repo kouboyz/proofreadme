@@ -1,0 +1,25 @@
+{
+  "rest": [
+    ["greeting", "endpoint", "GET /greeting", "src/main/java/com/example/restservice/GreetingController.java", 15]
+  ],
+  "batch": [
+    ["import-job", "job", "importUserJob", "src/main/java/com/example/batchprocessing/BatchConfiguration.java", 51],
+    ["import-step", "step", "step1", "src/main/java/com/example/batchprocessing/BatchConfiguration.java", 59]
+  ],
+  "json": [
+    ["object", "java_type", "org.json.JSONObject", "src/main/java/org/json/JSONObject.java", 77],
+    ["array", "java_type", "org.json.JSONArray", "src/main/java/org/json/JSONArray.java", 63],
+    ["tokenizer", "java_type", "org.json.JSONTokener", "src/main/java/org/json/JSONTokener.java", 19]
+  ],
+  "jsoup": [
+    ["entry", "java_type", "org.jsoup.Jsoup", "src/main/java/org/jsoup/Jsoup.java", 25],
+    ["document", "java_type", "org.jsoup.nodes.Document", "src/main/java/org/jsoup/nodes/Document.java", 26],
+    ["element", "java_type", "org.jsoup.nodes.Element", "src/main/java/org/jsoup/nodes/Element.java", 56]
+  ],
+  "guava": [
+    ["collection", "java_type", "com.google.common.collect.ImmutableList", "guava/src/com/google/common/collect/ImmutableList.java", 73],
+    ["cache", "java_type", "com.google.common.cache.CacheBuilder", "guava/src/com/google/common/cache/CacheBuilder.java", 198],
+    ["concurrency", "java_type", "com.google.common.util.concurrent.MoreExecutors", "guava/src/com/google/common/util/concurrent/MoreExecutors.java", 72],
+    ["precondition", "java_type", "com.google.common.base.Preconditions", "guava/src/com/google/common/base/Preconditions.java", 118]
+  ]
+}

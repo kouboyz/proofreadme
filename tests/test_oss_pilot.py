@@ -1,0 +1,248 @@
+"""The pilot's unit tests never read archives, repositories or the network."""
+
+import json
+
+from tools.oss_pilot import failure, summarize
+from tools.oss_sources import DATA, PINS
+
+
+def test_fixed_denominator_including_missing_inputs():
+    gold = json.loads((DATA / "features.json").read_bytes())
+    assert {k: len(v) for k, v in gold.items()} == {
+        "rest": 1,
+        "batch": 2,
+        "json": 3,
+        "jsoup": 3,
+        "guava": 4,
+    }
+    rows = [failure(key, "missing_archive") for key in PINS]
+    assert all(
+        row["publication"]["input"] is None and row["sections"] is None for row in rows
+    )
+    assert summarize(rows) == {
+        "planned": 5,
+        "scored": 0,
+        "unscored": 5,
+        "REJECT": 5,
+        "PARTIAL": 0,
+        "COMPLETE": 0,
+        "errors": [0, 0],
+        "coverage": [0, 0],
+        "unchecked": 0,
+    }
+
+
+def test_production_scope_and_location_are_independent(tmp_path):
+    from tools.oss_reference import Reference
+
+    folder = tmp_path / "lib"
+    (folder / "benchmark").mkdir(parents=True)
+    (folder / "benchmark/Example.java").write_text(
+        "package demo;\n// public class Example {}\npublic class Example {}"
+    )
+    (
+        folder / "pom.xml"
+    ).write_text("""<project><build><plugins><plugin><executions><execution>
+        <goals><goal>add-test-source</goal></goals>
+        <configuration><sources><source>benchmark</source></sources></configuration>
+        </execution></executions></plugin></plugins></build></project>""")
+    reference = Reference(tmp_path)
+    assert reference.test_source("lib/benchmark/Example.java")
+    assert not reference.test_source("lib/src/com/Example.java")
+    assert not reference.declaration(
+        "lib/benchmark/Example.java", 2, "demo.Example", "class"
+    )
+    assert not reference.declaration(
+        "lib/benchmark/Example.java", 3, "other.Example", "class"
+    )
+    assert reference.declaration(
+        "lib/benchmark/Example.java", 3, "demo.Example", "class"
+    )
+
+
+def test_management_does_not_establish_an_edge(tmp_path):
+    from tools.oss_reference import Reference
+
+    (tmp_path / "pom.xml").write_text("""<project><dependencyManagement><dependencies>
+        <dependency><groupId>a</groupId><artifactId>x</artifactId></dependency>
+        </dependencies></dependencyManagement></project>""")
+    (tmp_path / "x").mkdir()
+    (tmp_path / "x/pom.xml").write_text(
+        "<project><groupId>a</groupId><artifactId>x</artifactId></project>"
+    )
+    assert not Reference(tmp_path).direct("pom.xml", "x", "compile")
+
+
+def test_real_pipeline_on_local_synthetic_example(tmp_path, syntax, monkeypatch):
+    from tools import oss_reference
+    from tools.oss_pilot import measure
+
+    source = tmp_path / "input"
+    source.mkdir()
+    name = "src/main/java/demo/Widget.java"
+    path = source / name
+    path.parent.mkdir(parents=True)
+    path.write_text("package demo;\npublic class Widget {}")
+    groups = {"json": [["widget", "java_type", "demo.Widget", name, 2]]}
+    (tmp_path / "features.json").write_text(json.dumps(groups))
+    monkeypatch.setattr(oss_reference, "DATA", tmp_path)
+    row, _ = measure(source, "json", (1, path.stat().st_size), tmp_path / "output")
+    assert row["publication"]["decision"] == "PARTIAL"
+    assert not row["publication"]["input"]["hasExecutedTests"]
+    assert row["evaluation"]["errors"] == [0, 1]
+    assert row["evaluation"]["coverage"] == [1, 1]
+    assert row["sections"]["test"]["policy"] == "MISSING"
+    assert len(syntax) == 1
+
+    path.write_text("package demo;\npublic class Changed {}")
+    row, _ = measure(source, "json", (1, path.stat().st_size), tmp_path / "other")
+    assert row["failure"] == "reference_error" and row["evaluation"] is None
+
+
+def test_missing_and_tampered_archives_remain_in_report(tmp_path):
+    from tools.oss_pilot import pilot
+
+    archives = tmp_path / "input"
+    archives.mkdir()
+    (archives / "guava.tar.gz").write_bytes(b"not an archive")
+    output = tmp_path / "results"
+    totals = pilot(archives, output)
+    assert totals["planned"] == totals["REJECT"] == totals["unscored"] == 5
+    data = json.loads((output / "comparison.json").read_bytes())
+    assert all(row["failure"] == "archive_error" for row in data["cases"])
+    assert data["execution"] is None
+
+
+def test_frozen_pilot_rejects_all_without_hiding_missing_capabilities():
+    from collections import Counter
+    from pathlib import Path
+
+    folder = Path("docs/experiments/phase6d")
+    report = json.loads((folder / "comparison.json").read_bytes())
+    metrics = json.loads((folder / "metrics.json").read_bytes())
+    expected = {
+        "rest": (5, 1, [0, 3], [1, 1]),
+        "batch": (5, 3, [0, 5], [0, 2]),
+        "json": (81, 7, [0, 6], [1, 3]),
+        "jsoup": (163, 13, [0, 6], [1, 3]),
+        "guava": (3063, 47, [7, 16], [0, 4]),
+    }
+    assert (
+        report["totals"]
+        == summarize(report["cases"])
+        == {
+            "planned": 5,
+            "scored": 5,
+            "unscored": 0,
+            "COMPLETE": 0,
+            "PARTIAL": 0,
+            "REJECT": 5,
+            "errors": [7, 36],
+            "coverage": [3, 13],
+            "unchecked": 0,
+        }
+    )
+    assert report["execution"] is None
+    assert [row["key"] for row in report["cases"]] == list(PINS)
+    reasons = Counter()
+    for row in report["cases"]:
+        key = row["key"]
+        analysis, evaluation = row["analysis"], row["evaluation"]
+        assert (
+            analysis["facts"],
+            sum(analysis["reasons"].values()),
+            evaluation["errors"],
+            evaluation["coverage"],
+        ) == expected[key]
+        assert row["commit"] == PINS[key].commit and row["scope"] == PINS[key].scope
+        assert row["archive_sha256"] == PINS[key].archive_sha256
+        assert not row["publication"]["input"]["hasExecutedTests"]
+        assert row["publication"]["decision"] == "REJECT" and not row["failure"]
+        inspected = key in ("rest", "batch")
+        assert row["verification"]["issues"] == (
+            ["extraction_gap"] if inspected else ["unsafe_input"]
+        )
+        assert len(row["sections"]) == 7
+        assert len(evaluation["claims"]) == evaluation["errors"][1]
+        for name, section in row["sections"].items():
+            assert section["generated"] == sum(
+                name in item["sections"] for item in evaluation["claims"]
+            )
+            if name in {"build", "test"}:
+                assert section["generated"] == 0
+            status = "PASS" if section["generated"] else "MISSING"
+            assert section["policy"] == (status if inspected else "FAIL")
+        reasons.update(evaluation["features"].values())
+        assert evaluation["readability"]["naturalness"] is None
+        assert metrics[key]["analysis_ns"] > 0 and metrics[key]["peak_rss_bytes"] > 0
+        readme = (folder / key / "README.md").read_text()
+        assert readme.count("\n## ") == 7 and "テストの実行実績は未確認です。" in readme
+        assert "成果物を伴うビルド手順は未確認です。" in readme
+    assert reasons == {
+        "covered": 3,
+        "missing_analysis": 4,
+        "wrong_usage": 3,
+        "missing_selection": 3,
+    }
+
+
+def test_distinguish_two_destinations_with_same_group_and_artifact(tmp_path):
+    from tools.oss_reference import Reference
+
+    for name, version in [("core", "1-jre"), ("android/core", "1-android")]:
+        module = tmp_path / name
+        module.mkdir(parents=True)
+        (
+            module / "pom.xml"
+        ).write_text(f"""<project><parent><groupId>a</groupId><version>{version}</version></parent>
+           <artifactId>core</artifactId></project>""")
+    (tmp_path / "pom.xml").write_text("""<project><version>1-jre</version>
+        <dependencies><dependency><groupId>a</groupId><artifactId>core</artifactId>
+        <version>${project.version}</version></dependency></dependencies></project>""")
+    reference = Reference(tmp_path)
+    assert reference.direct("pom.xml", "core", "compile")
+    assert not reference.direct("pom.xml", "android/core", "compile")
+
+
+def test_named_batch_bean_anchor_allows_only_its_own_declaration(tmp_path, monkeypatch):
+    from tools import oss_reference
+
+    name = "Config.java"
+    groups = []
+    lines = [
+        "package demo;",
+        "import org.springframework.context.annotation.Bean;",
+        "import org.springframework.batch.core.job.Job;",
+        "import org.springframework.batch.core.step.Step;",
+        "public class Config {",
+    ]
+    for kind in ("job", "step"):
+        method = "load" + kind.title()
+        groups.append([method, kind, method, name, len(lines) + 2])
+        lines.extend(
+            [
+                "@Bean",
+                f"public {kind.title()} {method}() {{",
+                f'return new {kind.title()}Builder("{method}", repo).build();',
+                "}",
+            ]
+        )
+    (tmp_path / name).write_text("\n".join([*lines, "}"]))
+    (tmp_path / "features.json").write_text(json.dumps({"batch": groups}))
+    monkeypatch.setattr(oss_reference, "DATA", tmp_path)
+    reference = oss_reference.Reference(tmp_path)
+    verified = reference.required("batch")
+    for _, kind, value, path, line in groups:
+        item = {
+            "file": path,
+            "line": line + 1,
+            "module": ".",
+            "sections": ["features"],
+            "value": value,
+            "subject": "demo.Config",
+            "relation": "defines_" + kind,
+            "technology": "Spring Batch",
+        }
+        assert reference.check(item, verified) == "supported"
+        assert reference.check({**item, "line": line + 4}, verified) != "supported"
+        assert reference.check({**item, "value": "other"}, verified) != "supported"

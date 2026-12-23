@@ -4,9 +4,16 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
-**Phase 6aでは[入力を変えたときの掲載内容と公開判定](docs/evaluation.md#phase-6aの入力変更)を検査します。**
-[Phase 6bの変異試験](docs/evaluation.md#phase-6bのミューテーションテスト)では、回帰テスト追加で重要な変異の検出が11/18件から18/18件になりました。
-[Phase 6cの故障注入](docs/verification.md#phase-6cの故障注入)では、監査記録まで合わせた誤記を含む30通りを拒否しました。
+**公開OSS5件で固定ルールを試すと、5件とも公開判定は REJECT でした。**
+検査用の見本では代表宣言13件のうち3件を主要機能に掲載しました。
+照合した36事実のうち7件はGuavaのテスト用ソースを本番向けに掲載したものです。
+[5件の見本・判定と改善の順序](docs/phase6d.md) · [掲載事実と出典](docs/phase6d-sources.md)
+
+Phase 6では[入力変更](docs/evaluation.md#phase-6aの入力変更)と
+[検証・判定の変異](docs/evaluation.md#phase-6bのミューテーションテスト)を試し、
+回帰テストの追加で重要な変異の検出が11/18件から18/18件になりました。
+[故障注入](docs/verification.md#phase-6cの故障注入)では監査記録まで合わせた誤記を含む30通りを拒否しました。
+
 Java／Mavenの静的解析結果から、7項目のREADME、ローカルSVGバッジ、監査記録を作成します。
 [合成10件の判定](docs/experiments/phase5d.json) は全件が部分版でした。
 既存のCI記録ではコミットと実行環境の対応を確認できず、ビルドとテストの手順を省いています。
@@ -19,7 +26,7 @@ Spring Batchの型だと確認できた定義だけを掲載します。
 [生成例](docs/examples/reactor/README.md) はPhase 3の出力です。
 [Phase 5の検証](docs/verification.md) で掲載対象が変わる理由と
 [公開判定の条件](docs/publication-policy.md) を確認できます。
-実リポジトリでの精度と自動反映は未検証です。GitHubへの反映処理はありません。
+5件を超える規模での精度と自動反映は未検証です。GitHubへの反映処理はありません。
 
 [開発ガイド](development.md) · [アーキテクチャ](docs/architecture.md) ·
 [Evidence Store](docs/evidence-store.md) · [評価仕様](docs/evaluation.md) ·

@@ -16,13 +16,13 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 | 3.5 | 合成10件での固定ルールの成績と比較仕様 | 主要機能の優先度と概要を採点し、採用条件を事前に決め、保存したJSONを再現できる |
 | 4 | AIによる主要機能の選定と概要の作成 | 同一ケースでPhase 3と比較し、誤記、網羅率、出力の変動、費用を説明できる |
 | 5 | 自動検証、再生成、モデル比較、公開判定 | 失敗時の処理が決まり、未確認情報が公開候補に入らない。実際の書き込みは行わない |
-| 6 | 入力変更に対するテスト、ミューテーションテスト、誤記の故障注入 | 入力変更に応じた出力差分と、検査を弱めた場合のテスト失敗を確認できる |
+| 6 | 入力変更に対するテスト、ミューテーションテスト、誤記の故障注入、公開OSS5件の先行評価 | 変更への反応を検査し、実入力での誤記・欠落・停止理由を再現できる |
 | 7 | 読み取り専用の一括評価 | 30件、100件、500件へ段階的に拡張し、途中再開、失敗の分類、完全版の割合を確認できる |
 | 8 | 継続的な差分更新とGitHubでの自動PR | 手書き部分の保護、最新コミットの照合、重複PR防止、権限と保護ルールの順守を確認できる |
 
 各Phaseは独立して検査できるPRに分けます。件数は展開の目安です。実リポジトリの読み取りや書き込みは、対象と権限が決まってから行います。
 
-## Phase 1〜5の開発環境
+## Phase 1〜6の開発環境
 
 Python 3.13とuvを使い、Pydanticでデータ形式を検査します。
 テストにはpytestとHypothesis、静的検査と整形にはRuffを使います。PDD Kitの導入は見送ります。
@@ -34,7 +34,7 @@ uvを用意してリポジトリのルートで次のコマンドを実行しま
 初回の `uv sync --locked` でPythonと依存パッケージを取得し、`uv.lock` に従って開発用の仮想環境を作成します。
 以降は同じシェルでuvの通信を無効にします。
 Phase 5の実際の構文検査には別途Node.jsとChromeを使います。自動テストは外部ツールを模擬します。
-JDK、Maven、モデル、APIキー、実リポジトリは不要です。
+通常のテストにJDK、Maven、モデル、APIキー、実リポジトリは不要です。
 
 ```sh
 uv sync --locked
@@ -340,7 +340,7 @@ cmp reports/phase4-new/comparison.json reports/phase4-new-recheck.json
 | ミューテーションテスト | 検証コードを変えたときのテストの反応 | テスト件数の条件を `> 0` から `>= 0` に変えるとテストが失敗する |
 | 生成物への故障注入 | 意図的な誤記に対する検出結果 | 矢印の反転や架空のコマンドを含むREADMEを拒否する |
 
-Phase 1から固定例とプロパティを使い、Phase 6で実際の抽出・生成・検証を通した試験に広げます。Pythonのミューテーションテストにはmutmutを候補とします。誤りを発見したら、まず小さな再現ケースを追加します。期待値を変える場合は、元の出典や要件の変更を記録します。
+Phase 1から固定例とプロパティを使い、Phase 6で実際の抽出・生成・検証を通した試験に広げます。Phase 6bではmutmutも検討し、対象を固定した変異試験を採用しました。誤りを発見したら、まず小さな再現ケースを追加します。期待値を変える場合は、元の出典や要件の変更を記録します。
 
 ## 根拠の収集と生成
 
@@ -512,8 +512,6 @@ reactorの一時コピーに独自のJob・Stepと各Builderを加え、変更�
 各モデルの再生後に `cmp "$out/recording.json" "docs/experiments/phase5c-$model.json"`
 で記録も比較できます。
 
-[READMEに戻る](README.md)
-
 ## Phase 6aのメタモルフィックテスト
 
 [入力ごとの期待差分](docs/evaluation.md#phase-6aの入力変更) を定義してから、
@@ -550,3 +548,44 @@ cmp reports/after.json docs/experiments/phase6b/after.json
 uv run --offline pytest tests/test_fault_injection.py
 PROOFREADME_REAL_SYNTAX=1 uv run --offline pytest tests/test_fault_injection.py
 ```
+
+## Phase 6dの先行評価
+
+[比較と限界](docs/phase6d.md) · [掲載事実の出典](docs/phase6d-sources.md) ·
+[許可した5件の固定版](fixtures/oss/pins.json) · [代表宣言の正解](fixtures/oss/features.json)
+
+Python 3.13、uv、curlと[構文検査ツール](#markdownと図の検査)を用意します。
+pytestでは合成入力と保存したレポートだけを使います。実測は下記の別操作です。
+取得用と出力用に、同時に他のプロセスが変更しない新規ディレクトリを使用します。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_oss_sources.py tests/test_oss_pilot.py
+work=$(mktemp -d)
+uv run python -m tools.oss_sources "$work/archives"
+```
+
+`UV_OFFLINE` はuvの通信だけを止めます。上の最終行だけがcurlでGitHubの公開アーカイブを取得します。
+初回のSHAは各許可対象で `git ls-remote https://github.com/所有者/名前.git HEAD` を使って確定しました。
+再現時にHEADを引き直しません。展開前にアーカイブのハッシュを検査します。
+GitHubで再圧縮されてハッシュが変わった場合も停止するため、照合済みアーカイブをローカルに保管してください。
+リポジトリのソースやアーカイブをGitに追加しないでください。
+
+```sh
+for run in first repeat
+do
+  uv run python -m tools.oss_pilot --archives "$work/archives" \
+    --output-dir "$work/$run" || test "$?" = 1
+done
+diff -r -x metrics.json "$work/first" "$work/repeat"
+diff -r -x metrics.json docs/experiments/phase6d "$work/first"
+```
+
+評価中のモデル呼び出し、ビルド、対象のフック実行、リモート書き込みはありません。
+展開用の一時領域に範囲内の通常ファイルだけを書き、実行属性を復元しません。
+各リポジトリの処理は240秒で打ち切り、異常終了も分母に残します。
+`comparison.json` の `cases` に各欄の引用数、検証状態、判定入力、診断、照合結果を記録し、
+処理できなかったケースの評価値は `null` とします。REJECTまたは評価不能があれば終了コード1です。
+固定した初回結果は5件ともREJECT、評価不能0件です。時間とメモリだけを `metrics.json` に分離します。
+
+[READMEに戻る](README.md)
