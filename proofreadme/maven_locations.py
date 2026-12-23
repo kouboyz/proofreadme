@@ -1,0 +1,89 @@
+"""Read project coordinates back from XML without trusting extracted values."""
+
+from dataclasses import dataclass
+from xml.etree.ElementTree import Element
+
+from .analysis.evidence import SourceFile
+from .analysis.maven import (
+    COORDINATES,
+    MAX_INTERPOLATION,
+    MAX_PARENT_DEPTH,
+    field,
+    parent_module,
+    project_files,
+    property_key,
+)
+from .analysis.records import identifier
+from .analysis.scanner import Snapshot
+
+
+@dataclass
+class Declaration:
+    source: SourceFile
+    xml: Element
+    parent: "Declaration | None"
+    gav: str
+    depth: int
+
+
+def expand(value: str, project: Declaration, fields: dict[str, str]) -> str:
+    # Unlike the extractor's flat effective map, start each lookup at the
+    # referencing project and follow only verified local parent declarations.
+    visited = set()
+    for _ in range(MAX_INTERPOLATION):
+        if identifier(value):
+            return value
+        key = property_key(value)
+        if not key:
+            break
+        origin = project
+        if key in fields:
+            value = fields[key]
+        else:
+            while origin.xml.find("properties/" + key) is None:
+                if origin.parent is None:
+                    raise ValueError("missing property")
+                origin = origin.parent
+            value = field(origin.xml, "properties/" + key)
+        step = (origin.source.file, key)
+        if step in visited:
+            break
+        visited.add(step)
+    raise ValueError("unresolved coordinate")
+
+
+def project_locations(snapshot: Snapshot) -> dict[str, Declaration]:
+    declarations: dict[str, Declaration] = {}
+    for source, xml in project_files(snapshot):
+        if xml is None:
+            continue
+        header = xml.find("parent")
+        parent = None
+        defaults = {}
+        try:
+            if header is not None:
+                parent = declarations.get(parent_module(source.module, header))
+                defaults = {name: field(header, name) for name in COORDINATES}
+                if (
+                    not parent
+                    or parent.depth >= MAX_PARENT_DEPTH
+                    or ":".join(defaults.values()) != parent.gav
+                    or field(parent.xml, "packaging") != "pom"
+                    or (source.usage == "build" and parent.source.usage != "build")
+                ):
+                    continue
+                del defaults["artifactId"]
+            fields = {
+                "project." + name: field(xml, name, defaults.get(name, ""))
+                for name in COORDINATES
+            }
+            depth = parent.depth + 1 if parent else 0
+            declaration = Declaration(source, xml, parent, "", depth)
+            declaration.gav = ":".join(
+                expand(v, declaration, fields) for v in fields.values()
+            )
+            declarations[source.module] = declaration
+        except ValueError:
+            # Invalid POMs cannot support a claim. Other modules remain traceable.
+            continue
+    return declarations
