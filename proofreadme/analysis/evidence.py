@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from ..models import Command, Record, Text, require_unique
 
 Usage = Literal["production", "test", "sample", "generated", "build", "unknown"]
+FileUsage = Usage | Literal["excluded"]
 Extractor = Literal["maven", "java", "batch_xml", "ci"]
 EXTRACTOR_VERSIONS: dict[Extractor, str] = {
     "maven": "2",
@@ -39,7 +40,7 @@ def digest(value: object) -> str:
 class SourceFile(Record):
     file: Text
     module: Text
-    usage: Usage
+    usage: FileUsage
     language: str | None = None
     build_tool: str | None = None
 

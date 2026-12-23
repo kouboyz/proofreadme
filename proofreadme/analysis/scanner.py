@@ -7,7 +7,7 @@ import stat
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from .evidence import Issue, SourceFile, Usage, digest, safe
+from .evidence import FileUsage, Issue, SourceFile, digest, safe
 from .maven import SourceLayout, source_layouts
 
 MAX_FILE = 2 * 1024 * 1024
@@ -37,9 +37,13 @@ class Snapshot:
     contents: dict[str, str]
     issues: list[Issue]
     source_layouts: dict[str, SourceLayout] = field(default_factory=dict)
+    excluded_java_modules: set[str] = field(default_factory=set)
 
 
-def classify(path: PurePosixPath) -> Usage:
+def classify(path: PurePosixPath) -> FileUsage:
+    # Keep Android Java in the snapshot and safety checks, outside the type index.
+    if path.suffix == ".java" and path.is_relative_to("android"):
+        return "excluded"
     # Package segments such as org.example are not source sets.
     folders = [piece.lower() for piece in path.parent.parts]
     if "src" in folders:
@@ -199,13 +203,22 @@ def scan(repo: Path) -> Snapshot:
     snapshot = Snapshot("", directories, files, contents, issues)
     tests, snapshot.source_layouts = source_layouts(snapshot)
     for path in paths:
+        src = files[str(path)]
         if path.name in TOOLS or path.name == "ci.json":
             continue
         # A nested build owns its sources. An inferred src/ boundary does
         # not override a test directory registered by the enclosing build.
         owner = module_for(path, build_roots)
-        src = files[str(path)]
         relative = path.relative_to(owner)
+        layout = snapshot.source_layouts.get(owner)
+        declared = layout is not None and layout.directory in relative.parents
+        if src.usage == "excluded":
+            # A dedicated build or a matching sourceDirectory owns the file.
+            # A loose android/ file alone does not exclude the repository root.
+            if owner != "." or declared:
+                src.module = owner
+                snapshot.excluded_java_modules.add(owner)
+            continue
         if any(
             p in group
             for group in tests.get(owner, ())
@@ -214,13 +227,7 @@ def scan(repo: Path) -> Snapshot:
         ):
             src.usage = "test"
             continue
-        layout = snapshot.source_layouts.get(owner)
-        if (
-            layout
-            and src.language == "Java"
-            and src.usage == "unknown"
-            and layout.directory in relative.parents
-        ):
+        if declared and src.language == "Java" and src.usage == "unknown":
             src.module = owner
             src.usage = "production"
     snapshot.id = digest(
