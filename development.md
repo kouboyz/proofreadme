@@ -424,3 +424,22 @@ uv run --offline pytest tests/test_java_annotations.py \
   明示的なimportに戻すと、実行記録付きの検証で同じ経路を掲載し `verified` になります。
 - 親で定義した `child.artifactId` を子から参照した場合、正しい座標を追跡できます。
   子の上書き、兄弟間の独立性、未解決、循環、別の要素の値で作り直した不正な出典も検査します。
+
+## Phase 5cの再現手順
+
+[7方式の条件、モデルの追加方法と実測](docs/phase5c.md) を参照してください。
+次のコマンドはモデルに接続せず、3モデルの全選択を再生し、保存済みの出力と採点を照合します。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_extended_selection.py
+for model in qwen3.6 qwen3.8 qwen4
+do
+  out="reports/phase5c-$model"
+  uv run python -m proofreadme compare-selection \
+    --recording "docs/experiments/phase5c-$model.json" --output-dir "$out"
+  uv run python -m proofreadme verify-selection \
+    --from-dir "$out" --output "$out.json"
+  cmp "$out/comparison.json" "$out.json"
+done
+```

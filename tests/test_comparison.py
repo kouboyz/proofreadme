@@ -232,3 +232,13 @@ def test_fixed_run_drift_suspends_comparisons(inputs):
     results = compare(*inputs)
     assert not results["features"]["eligible"]
     assert not results["features"]["checks"]["comparable"]
+
+
+def test_overflowing_cost_is_unevaluated(inputs):
+    for trial in inputs[1]["features"]:
+        for item in trial:
+            item["cost_yen"] = 1e307
+    row = compare(*inputs)["features"]
+    assert row["checks"]["cost"] is None
+    assert row["totals"]["cost_yen"] is None
+    assert not row["eligible"]

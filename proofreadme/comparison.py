@@ -1,12 +1,12 @@
-"""Paired Phase 4 comparisons. Never use historical scores as a baseline."""
+"""Paired comparisons. Never use historical scores as a baseline."""
 
 from collections import Counter
 from math import fsum, isfinite
 
 from .benchmark import EXTRA_METRICS
 from .generation_report import METRICS
+from .selection_design import methods, selection_mode
 
-MODES = ("rules", "features", "overview", "both")
 SCORES = (*METRICS, *EXTRA_METRICS)
 CONTRACT = ("benchmark_version", "dataset_versions", "extractor_versions", "limits")
 INPUTS = (
@@ -66,6 +66,7 @@ def matches(mode: str, base: dict, row: dict, fallback: bool) -> bool:
         or any(base[k] != row[k] for k in INPUTS)
     ):
         return False
+    mode = selection_mode(mode, base["candidate_count"])
     if mode == "rules" or fallback:
         return (
             row["policy_version"] == "rules-1"
@@ -90,10 +91,11 @@ def trial(mode: str, base: dict, run: dict, measurements: list[dict]) -> dict:
         and len(measurements) == len(logs) == CASES
         and rows.keys() == logs.keys()
     )
+    target = selection_mode(mode)
     metrics = []
-    if mode in ("features", "both"):
+    if target in ("features", "both"):
         metrics.append("primary_recall")
-    if mode in ("overview", "both"):
+    if target in ("overview", "both"):
         metrics.append("overview_recall")
 
     cases, improved = {}, []
@@ -137,7 +139,7 @@ def trial(mode: str, base: dict, run: dict, measurements: list[dict]) -> dict:
         "improvement": comparable
         and len(improved) >= 2
         and (
-            mode != "both" or all(delta["by_cohort"]["added"][k] > 0 for k in metrics)
+            target != "both" or all(delta["by_cohort"]["added"][k] > 0 for k in metrics)
         ),
         "delta": delta,
     }
@@ -183,7 +185,10 @@ def totals(runs: list[dict], measurements: list[list[dict]]) -> dict:
     def total(key, scale=1):
         values = [log[key] for log in logs]
         if complete and all(v is not None and isfinite(v) and v >= 0 for v in values):
-            return fsum(values) / scale
+            try:
+                return fsum(values) / scale
+            except OverflowError:
+                return None
         return None
 
     return {
@@ -204,13 +209,16 @@ def compare(
     runs: dict[str, list[dict]],
     measurements: dict[str, list[list[dict]]],
     replayed: dict[str, list[bool]],
+    *,
+    extended: bool = False,
 ) -> dict:
     """Compare verified samples, retaining unknown measurements and all trials."""
+    design = methods(extended)
     if any(
-        set(table) != set(MODES) or any(len(v) != TRIALS for v in table.values())
+        set(table) != set(design) or any(len(v) != TRIALS for v in table.values())
         for table in (runs, measurements, replayed)
     ):
-        raise ValueError("expected four methods and three trials")
+        raise ValueError("expected all methods and three trials")
 
     base = runs["rules"][0]
     if len({r["case_id"] for r in base["cases"]}) != CASES or Counter(
@@ -218,12 +226,16 @@ def compare(
     ) != {"added": 5, "original": 5}:
         raise ValueError("expected ten benchmark cases")
     results = {}
-    for mode in MODES:
+    for mode in design:
         trials = [
             trial(mode, base, run, batch)
             for run, batch in zip(runs[mode], measurements[mode], strict=True)
         ]
         summary = totals(runs[mode], measurements[mode])
+        if extended:
+            summary["model_calls"] = sum(
+                item["model_calls"] for batch in measurements[mode] for item in batch
+            )
         changes = variation(runs[mode])
         checks = {
             key: all(t[key] for t in trials)
@@ -249,7 +261,9 @@ def compare(
             )
             summary[f"extra_{unit}_per_case"] = extra
             checks[condition] = None if extra is None else extra <= limit
-        checks["readability"] = None if mode in ("overview", "both") else True
+        checks["readability"] = (
+            None if selection_mode(mode) in ("overview", "both") else True
+        )
         if mode != "rules":
             baseline = results["rules"]["checks"]
             checks["comparable"] &= all(

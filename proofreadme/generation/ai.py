@@ -1,6 +1,7 @@
 """Rank eligible facts only. No source tree, expected answers or generated prose."""
 
 import json
+from collections.abc import Callable
 from typing import Literal, Protocol
 
 from pydantic import Field
@@ -120,6 +121,9 @@ def choose(
     model: Model,
     seed: int,
     failures: list[str],
+    *,
+    fixed_order: bool = False,
+    on_validated: Callable[[dict[str, list[int]]], None] | None = None,
 ) -> Audit:
     check_inputs(store)
     payload, schema = request(pool, mode)
@@ -144,6 +148,12 @@ def choose(
         except (ValueError, RecursionError):
             failures.append("invalid_format")
         else:
+            if fixed_order:
+                # IDs are 1-based positions in the pre-budget candidate order.
+                selected = {key: sorted(ids) for key, ids in selected.items()}
+            # A later audit/render failure must not erase a successful call.
+            if on_validated is not None:
+                on_validated(selected)
             return reconstruct(store, pool, mode, selected)
         payload["previous_error"] = failures[-1]
     return fixed(store, pool)
