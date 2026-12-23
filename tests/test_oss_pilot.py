@@ -246,3 +246,49 @@ def test_named_batch_bean_anchor_allows_only_its_own_declaration(tmp_path, monke
         assert reference.check(item, verified) == "supported"
         assert reference.check({**item, "line": line + 4}, verified) != "supported"
         assert reference.check({**item, "value": "other"}, verified) != "supported"
+
+
+def test_maven_test_source_fix_compared_to_same_five_pinned_cases():
+    from pathlib import Path
+
+    before, after = [
+        json.loads(Path("docs/experiments", phase, "comparison.json").read_bytes())
+        for phase in ("phase6d", "phase6e")
+    ]
+    assert (
+        after["totals"]
+        == summarize(after["cases"])
+        == {
+            **before["totals"],
+            "errors": [0, 34],
+        }
+    )
+    assert after["execution"] is None
+    assert [case["key"] for case in after["cases"]] == list(PINS)
+    for old, new in zip(before["cases"], after["cases"], strict=True):
+        if new["key"] != "guava":
+            assert new == old
+            continue
+        # All pins, snapshot, analysis statistics, checks and verdict must stay fixed.
+        assert new == {
+            **old,
+            "evaluation": new["evaluation"],
+            "sections": new["sections"],
+        }
+        previous, current = old["evaluation"], new["evaluation"]
+        assert previous["errors"] == [7, 16] and current["errors"] == [0, 14]
+        assert previous["features"] == current["features"]
+        assert current["coverage"] == [0, 4]
+        assert new["sections"]["features"]["generated"] == 5
+        assert new["sections"]["architecture"]["generated"] == 3
+        assert len(current["claims"]) == 14
+        assert all(
+            c["check"] == "supported" and "/benchmark/" not in c["file"]
+            for c in current["claims"]
+        )
+
+        def maven_edges(evaluation):
+            return [c for c in evaluation["claims"] if c["relation"] == "depends_on"]
+
+        assert len(maven_edges(current)) == 3
+        assert maven_edges(current) == maven_edges(previous)

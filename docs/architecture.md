@@ -79,6 +79,27 @@ Springの `Bean` とBatchの4型は、対応する4パッケージ内のワイ�
 たとえば `org` という型が見える場合、`org.springframework` で始まる完全修飾名も保留します。
 ローカルの宣言をたどって定数やメソッドと区別できる場合は同名でも衝突としません。
 
+### 追加のテスト用ディレクトリ
+
+Phase 6eの[スキャナ](../proofreadme/analysis/scanner.py)は、読み取り済みのPOMから
+[Mavenのテスト用ディレクトリ](https://maven.apache.org/pom.html#the-build-element)の
+`build/testSourceDirectory` と、`build/plugins` にある
+[Build Helperのadd-test-source](https://www.mojohaus.org/build-helper-maven-plugin/add-test-source-mojo.html)
+を読みます。`org.codehaus.mojo:build-helper-maven-plugin` の該当実行にある
+`configuration/sources/source` を使い、一覧がない場合だけプラグインの共通設定を参照します。
+実行条件の判定やプラグインの起動は行いません。
+
+- モジュール内の相対パスと、先頭が `${basedir}/` または `${project.basedir}/` のパスを扱います。
+  起点は宣言元のPOMです。XMLの値でファイルを開かず、目録内のディレクトリ単位で照合します。
+- 子のビルド定義を越えず、兄弟、似た接頭辞、Javaパッケージの同名ディレクトリには適用しません。
+  POMやCI記録は元の分類を保ちます。Javaの型索引を作る前にテスト用とし、
+  本番の名前解決とimportの参照先から除外します。型やテストから本番への参照はテスト用途で記録します。
+- 親POM未解決時も当該POMの直接宣言を読みます。親からのテスト用設定の継承、
+  プロファイル、pluginManagementや任意のプロパティ展開は対象外です。
+  絶対パス、上位参照、解釈できない変数や不足した一覧は値を出さず `unresolved_test_source` に残します。
+
+[Guavaでの評価結果](phase6e.md)を参照してください。
+
 ## 信頼境界と運用
 
 入力は内容が固定された読み取り専用の作業コピーを想定します。

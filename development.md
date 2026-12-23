@@ -551,6 +551,10 @@ PROOFREADME_REAL_SYNTAX=1 uv run --offline pytest tests/test_fault_injection.py
 
 ## Phase 6dの先行評価
 
+初回の比較対象は [#14](https://github.com/kouboyz/proofreadme/pull/14) の
+`a8478a156ebd63f27ff885205f28c565985a228a` です。以下の最終行で初回結果と一致するのはこの版です。
+現在の版での照合は [Phase 6eの手順](#phase-6eの再現手順) を使います。
+
 [比較と限界](docs/phase6d.md) · [掲載事実の出典](docs/phase6d-sources.md) ·
 [許可した5件の固定版](fixtures/oss/pins.json) · [代表宣言の正解](fixtures/oss/features.json)
 
@@ -587,5 +591,41 @@ diff -r -x metrics.json docs/experiments/phase6d "$work/first"
 `comparison.json` の `cases` に各欄の引用数、検証状態、判定入力、診断、照合結果を記録し、
 処理できなかったケースの評価値は `null` とします。REJECTまたは評価不能があれば終了コード1です。
 固定した初回結果は5件ともREJECT、評価不能0件です。時間とメモリだけを `metrics.json` に分離します。
+
+## Phase 6eの再現手順
+
+[修正前後の比較](docs/phase6e.md) · [合成テスト](tests/test_maven_test_sources.py)
+
+テスト用の公開型・HTTP操作・importを持つ2モジュールと、本番の参照を持つ構成を使います。
+追加設定がない同名パスの正例、同名型による参照先の混同、読めない宣言と旧版の監査記録の拒否も検査します。
+通常のテストはOSSソースを必要としません。外部の構文検査を導入した環境では実描画も確認できます。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_maven_test_sources.py tests/test_oss_pilot.py
+PROOFREADME_REAL_SYNTAX=1 uv run pytest tests/test_maven_test_sources.py
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+実測には[Phase 6dの手順](#phase-6dの先行評価)で取得し、ハッシュを照合した同じ5アーカイブを使います。
+下記の `work` は取得時と同じディレクトリです。新しい出力先を使い、時間とメモリを除いて比較します。
+
+```sh
+for run in after after-repeat
+do
+  uv run python -m tools.oss_pilot --archives "$work/archives" \
+    --output-dir "$work/$run" || test "$?" = 1
+done
+diff -r -x metrics.json "$work/after" "$work/after-repeat"
+diff -r -x metrics.json docs/experiments/phase6e "$work/after"
+diff -u docs/experiments/phase6d/guava/README.md "$work/after/guava/README.md"
+```
+
+最初の2つの差分は空、最後はGuavaの変更が表示されます。
+判定にREJECTを含むため実測の終了コードは1です。5件の採点完了と未測定件数はJSONで確認します。
+[固定ベンチマーク](#phase-35の再現手順)、[630件の再生](#phase-5cの再現手順)、
+[公開判定の再現](#phase-5dの公開判定)も実行します。
 
 [READMEに戻る](README.md)
