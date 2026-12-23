@@ -166,3 +166,198 @@ def test_pilot_derives_and_records_the_destination_from_sources(
     (edge,) = [c for c in evaluation["claims"] if c["relation"] == "imports"]
     assert edge["symbol"] == "lib.Value" and edge["check"] == "supported"
     assert edge["target"] == {"file": TARGET, "line": 2, "kind": "interface"}
+
+
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        "public\ninterface Value {}",
+        "@Deprecated public class Value {}",
+    ],
+)
+def test_uncertain_second_declaration_cannot_establish_uniqueness(source, declaration):
+    project(source, "other")
+    write(source, "other/src/main/java/lib/Value.java", f"package lib;\n{declaration}")
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+@pytest.mark.parametrize("tail", ["", ";", " {", " {} }"])
+def test_incomplete_declaration_never_validates_an_edge(source, tail):
+    write(source, TARGET, "package lib;\npublic interface Value" + tail)
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+@pytest.mark.parametrize(
+    "prefix", ["", "./", "${basedir}/", "${project.basedir}/", "${unknown}/"]
+)
+def test_explicit_or_unresolved_test_source_is_not_import_evidence(source, prefix):
+    project(
+        source,
+        "core",
+        f"<sourceDirectory>src</sourceDirectory><testSourceDirectory>{prefix}src/lib</testSourceDirectory>",
+    )
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+@pytest.mark.parametrize(
+    ("header", "line"),
+    [
+        ("package app; import lib.Value;", 1),
+        ("package app;\nimport\nlib.Value;", 3),
+        ("package app;\nimport lib.Value; import lib.Other;", 2),
+    ],
+)
+def test_unsupported_import_layout_does_not_count_as_an_error(source, header, line):
+    write(source, SOURCE, header + "\npublic class Caller {}")
+    assert Reference(source).check({**CLAIM, "line": line}, []) == "unchecked"
+
+
+def test_matching_parent_provides_the_flat_root_but_not_mismatched_parent(source):
+    write(
+        source,
+        "pom.xml",
+        """<project>
+        <groupId>x</groupId><artifactId>base</artifactId><version>1</version>
+        <packaging>pom</packaging><build><sourceDirectory>src</sourceDirectory>
+        <testSourceDirectory>src/probes</testSourceDirectory></build></project>""",
+    )
+    child = """<project><parent><groupId>x</groupId><artifactId>base</artifactId>
+        <version>1</version></parent><artifactId>core</artifactId></project>"""
+    write(source, "core/pom.xml", child)
+    write(source, "core/src/probes/Value.java", TYPE)
+    assert Reference(source).check(CLAIM, []) == "supported"
+    write(source, "core/pom.xml", child.replace("base", "external"))
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+def test_non_test_duplicate_with_another_package_does_not_hide_target(source):
+    project(source, "other")
+    write(
+        source, "other/src/main/java/another/Value.java", TYPE.replace("lib", "another")
+    )
+    assert Reference(source).check(CLAIM, []) == "supported"
+
+
+def test_published_maven_edge_alone_is_not_import_evidence(source):
+    write(
+        source,
+        "client/pom.xml",
+        """<project><dependencies><dependency>
+         <groupId>org.demo</groupId><artifactId>core</artifactId>
+         <version>1</version></dependency></dependencies></project>""",
+    )
+    write(source, SOURCE, CALLER.replace("import lib.Value;", ""))
+    reference = Reference(source)
+    assert reference.direct("client/pom.xml", "core", "compile")
+    assert reference.check(CLAIM, []) == "wrong_import"
+
+
+@pytest.mark.parametrize(
+    ("replacement", "status", "errors", "unchecked"),
+    [
+        ("import lib.Unrelated;", "wrong_import", 1, 0),
+        ("import lib.*;", "unchecked", 0, 1),
+    ],
+)
+def test_source_changes_are_detected_independently_of_frozen_extraction(
+    source, tmp_path, monkeypatch, replacement, status, errors, unchecked
+):
+    from proofreadme.analysis import analyze
+    from proofreadme.generation import generate
+    from tools import oss_reference
+    from tools.oss_pilot import evaluate_preview
+
+    (tmp_path / "features.json").write_text(json.dumps({"json": []}))
+    monkeypatch.setattr(oss_reference, "DATA", tmp_path)
+    store = analyze(source)
+    audit, files = generate(store)
+    write(source, SOURCE, CALLER.replace("import lib.Value;", replacement))
+    result = evaluate_preview(source, "json", store, audit, files)
+    (edge,) = [row for row in result["claims"] if row["relation"] == "imports"]
+    assert edge["check"] == status and "target" not in edge
+    assert result["errors"] == [errors, len(result["claims"]) - unchecked]
+    assert result["unchecked"] == unchecked
+
+
+def test_declared_test_source_in_shared_build_helper_configuration(source):
+    project(
+        source,
+        "core",
+        """<sourceDirectory>src</sourceDirectory>
+      <plugins><plugin><configuration><sources><source>${basedir}/src/lib</source>
+      </sources></configuration><executions><execution><goals>
+      <goal>add-test-source</goal></goals></execution></executions></plugin></plugins>""",
+    )
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+def test_ineligible_origin_cannot_support_the_edge(source):
+    name = "android/client/src-super/app/Caller.java"
+    project(source, "android/client")
+    write(source, name, CALLER)
+    item = {
+        **CLAIM,
+        "file": name,
+        "module": "android/client",
+        "subject": "android/client",
+    }
+    assert Reference(source).check(item, []) == "unchecked"
+
+
+@pytest.mark.parametrize("build", ["pom.xml", "build.gradle", "build.gradle.kts"])
+def test_unrecognized_nested_build_cannot_borrow_parent_ownership(source, build):
+    write(source, f"core/src/lib/{build}", "unrecognized")
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+def test_unsupported_java_escape_does_not_enable_a_claim(source):
+    write(source, TARGET, r"// \u000a" + "\n" + TYPE)
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+def test_test_sources_cannot_supply_a_claim_under_a_flat_production_root(source):
+    project(
+        source, "client", "<testSourceDirectory>src-super/app</testSourceDirectory>"
+    )
+    assert Reference(source).check(CLAIM, []) == "test_source"
+
+
+def parent_project(source, build, packaging="pom", group="x"):
+    write(
+        source,
+        "pom.xml",
+        f"""<project><groupId>{group}</groupId><artifactId>base</artifactId>
+        <version>1</version><packaging>{packaging}</packaging>
+        <build><sourceDirectory>src</sourceDirectory>{build}</build></project>""",
+    )
+    write(
+        source,
+        "core/pom.xml",
+        f"""<project><parent><groupId>{group}</groupId><artifactId>base</artifactId>
+        <version>1</version></parent><artifactId>core</artifactId>
+        <build><testSourceDirectory>tests</testSourceDirectory></build></project>""",
+    )
+
+
+@pytest.mark.parametrize(
+    ("packaging", "group"), [("jar", "x"), ("pom", ""), ("pom", "${group}")]
+)
+def test_parent_must_have_concrete_coordinates_and_pom_packaging(
+    source, packaging, group
+):
+    parent_project(source, "", packaging, group)
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        "<testSourceDirectory>src/lib</testSourceDirectory>",
+        """<plugins><plugin><inherited>false</inherited><executions><execution>
+    <goals><goal>add-test-source</goal></goals><configuration><sources>
+    <source>src/lib</source></sources></configuration></execution></executions></plugin></plugins>""",
+    ],
+)
+def test_overridden_and_noninherited_test_roots_do_not_hide_main_sources(source, build):
+    parent_project(source, build)
+    assert Reference(source).check(CLAIM, []) == "supported"
