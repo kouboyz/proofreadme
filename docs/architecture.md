@@ -120,6 +120,18 @@ Phase 6fでは、[ローカルで解決したPOM](../proofreadme/analysis/maven.
 同じ完全修飾名の本番型が複数あれば参照先を推定せず、`ambiguous_import` を残します。
 [Phase 6fの比較](phase6f.md)と[根拠の再検査](evidence-store.md#phase-6fの本番ルート)を参照してください。
 
+### Android Javaの扱い
+
+解析ルート直下の `android/` 配下にある `.java` だけを `excluded` として目録に残します。
+用途判定の前に対象外とし、型・アノテーション・参照の解析を省きます。パスの比較は大文字と小文字を区別します。
+`android-utils/` や `src/main/java/com/android/` は通常通り扱います。Android向けのビルド全般を自動判別する機能はありません。
+POMの依存宣言、ファイルの安全検査、サイズ制限とスナップショット計算は維持します。
+
+ローカルのMaven依存をたどって対象外のJavaが別モジュールから見える場合は、
+同名の型やアノテーションを誤認する可能性があります。このため依存元では該当する用途について公開型の宣言を残し、
+importの参照先やアノテーションに基づく事実を保留して `excluded_java_dependency` を記録します。
+テスト依存だけなら本番の解析に影響しません。[合成テスト](../tests/test_android_java_scope.py)
+
 ## 信頼境界と運用
 
 入力は内容が固定された読み取り専用の作業コピーを想定します。

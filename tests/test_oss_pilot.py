@@ -299,7 +299,7 @@ def test_maven_production_roots_change_recognition_without_changing_pilot_rules(
 
     before, after = [
         json.loads(Path("docs/experiments", phase, "comparison.json").read_bytes())
-        for phase in ("phase6e", "phase6f")
+        for phase in ("phase6e", "phase6f-with-android")
     ]
     assert after == {**before, "cases": after["cases"]}
     assert after["totals"] == summarize(after["cases"])
@@ -338,3 +338,59 @@ def test_maven_production_roots_change_recognition_without_changing_pilot_rules(
             for row in (previous, current)
         ]
         assert edges[0] == edges[1] and len(edges[1]) == 3
+
+
+def test_android_java_exclusion_keeps_the_pinned_inputs_and_unchecked_claims_visible():
+    from pathlib import Path
+
+    before, after = [
+        json.loads(Path("docs/experiments", phase, "comparison.json").read_bytes())
+        for phase in ("phase6f-with-android", "phase6f")
+    ]
+    assert after == {
+        **before,
+        "cases": after["cases"],
+        "totals": {**before["totals"], "unchecked": 2},
+    }
+    assert after["totals"] == summarize(after["cases"])
+    for old, new in zip(before["cases"], after["cases"], strict=True):
+        if old["key"] != "guava":
+            assert new == old
+            continue
+        assert new == {
+            **old,
+            "analysis": new["analysis"],
+            "evaluation": new["evaluation"],
+            "sections": {
+                **old["sections"],
+                "architecture": {**old["sections"]["architecture"], "generated": 5},
+            },
+        }
+        assert new["analysis"] == {
+            **old["analysis"],
+            "facts": 2384,
+            "unresolved": 351,
+            "reasons": {
+                **old["analysis"]["reasons"],
+                "ambiguous_import": 310,
+                "invalid_java": 7,
+            },
+        }
+        evaluation = new["evaluation"]
+        assert evaluation["features"] == old["evaluation"]["features"]
+        assert evaluation["errors"] == [0, 14] and evaluation["unchecked"] == 2
+        claims = evaluation["claims"]
+        assert len(claims) == 16 and all("/benchmark/" not in c["file"] for c in claims)
+        assert not any(
+            c["file"].startswith("android/") and c["file"].endswith(".java")
+            for c in claims
+        )
+        features = [c for c in claims if "features" in c["sections"]]
+        assert len(features) == 5 and all(
+            c["file"].startswith("guava/src/") for c in features
+        )
+        assert {
+            (c["module"], c["relation"], c["value"])
+            for c in claims
+            if c["check"] == "unchecked"
+        } == {("guava-gwt", "imports", "guava"), ("guava-testlib", "imports", "guava")}

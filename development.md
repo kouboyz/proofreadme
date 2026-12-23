@@ -637,21 +637,25 @@ diff -u docs/experiments/phase6d/guava/README.md "$work/after/guava/README.md"
 
 #15を起点に、親の相対パスを継承する本番型と、同じ本番ルート内外のテスト用型を合成しました。
 修正前は最初の15件中14件が失敗しました。子の上書き、親の不一致、追加のテスト用ルート、
-同名型の衝突、出典の削除やIDを再計算した改変も検査します。通常のpytestには公開OSSを使いません。
+同名型の衝突、出典の削除やIDを再計算した改変も検査します。
+[Android Javaの合成テスト](tests/test_android_java_scope.py)では対象外パス、通常版との同名型、
+対象外の依存先、テスト依存、入力の安全検査と旧版の出典の拒否を確認します。通常のpytestには公開OSSを使いません。
 
 ```sh
 export UV_OFFLINE=1
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
-PROOFREADME_REAL_SYNTAX=1 uv run pytest tests/test_maven_test_sources.py tests/test_maven_production_sources.py
+PROOFREADME_REAL_SYNTAX=1 uv run pytest tests/test_maven_test_sources.py tests/test_maven_production_sources.py tests/test_android_java_scope.py
 ```
 
 [固定ベンチマーク](#phase-35の再現手順)、[Phase 5cの再生](#phase-5cの再現手順)、
 [Phase 5dの公開判定](#phase-5dの公開判定)は同じ入力で照合します。
 OSSの実測は[Phase 6d](#phase-6dの先行評価)でハッシュを確認した5アーカイブを使います。
 `work` は取得時のディレクトリです。最初に#15で[Phase 6eの手順](#phase-6eの再現手順)を実施し、
-その後この版で新規出力先に2回記録します。
+その後この版で新規出力先に2回記録します。Android Javaを含む中間結果は
+`ed4a80175621256568fac2ee4a9602012132e8b9` で同じ手順を使って測定し、
+[別のディレクトリ](docs/experiments/phase6f-with-android)に保存しています。
 
 ```sh
 for run in phase6f phase6f-repeat
@@ -669,13 +673,14 @@ REJECTを含むため評価コマンドの終了コードは1です。初めの�
 
 ### Guavaの用途別内訳
 
-同じ入力を#15と現行の解析器で読み、Javaファイル、テスト用パス集合のハッシュ、用途別の事実、
+同じ入力を#15と現行の解析器で読み、Java目録の全件と `android/` 除外後の内訳、
+両方の版から `android/` を除いて比較したテスト用パス集合のハッシュ、用途別の事実、
 ベンチマークと参照先未確定の内訳を表示します。採点と分けて実行します。
 下のZIPには#15のProofreadmeの解析コードだけが入ります。
 
 ```sh
-git archive --format=zip 338ea207f491705dac558f2a17db10165fee1319 proofreadme > "$work/base15.zip"
-for code in "$work/base15.zip" "$PWD"
+git archive --format=zip 338ea207f491705dac558f2a17db10165fee1319 proofreadme > "$work/base15-jvm.zip"
+for code in "$work/base15-jvm.zip" "$PWD"
 do
   PYTHONPATH="$code:$PWD" uv run python -P - "$work/archives" <<'PY'
 import sys
@@ -693,7 +698,8 @@ with TemporaryDirectory() as tmp:
 files = {s.file: s.usage for s in store.files if s.language == "Java"}
 refs = {e.id: e.file for e in store.evidence}
 print(store.snapshot, Counter(files.values()))
-print(digest(sorted(p for p, u in files.items() if u == "test")))
+print(Counter(u for p, u in files.items() if not p.startswith("android/")))
+print(digest(sorted(p for p, u in files.items() if u == "test" and not p.startswith("android/"))))
 print(Counter((f.fact_type, f.usage) for f in store.facts))
 print(Counter((f.fact_type, f.usage) for f in store.facts if "/benchmark/" in refs[f.evidence_id]))
 print(Counter(files[i.file] for i in store.unresolved if i.reason == "ambiguous_import"))

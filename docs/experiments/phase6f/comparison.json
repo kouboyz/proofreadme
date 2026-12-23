@@ -906,7 +906,7 @@
     {
       "analysis": {
         "bytes": 36604397,
-        "facts": 2464,
+        "facts": 2384,
         "files": 3276,
         "indexed": 3187,
         "modules": [
@@ -927,8 +927,8 @@
           "integration-tests/gradle"
         ],
         "reasons": {
-          "ambiguous_import": 3867,
-          "invalid_java": 13,
+          "ambiguous_import": 310,
+          "invalid_java": 7,
           "profiles_not_evaluated": 4,
           "unresolved_dependency": 3,
           "unresolved_java_version": 4,
@@ -936,46 +936,43 @@
           "unsafe_name": 20
         },
         "snapshot": "9cf1f7734470db9f0d84ab3367a1bdbe1e940682d0bb60e56e2c2c73729f3e79",
-        "unresolved": 3914
+        "unresolved": 351
       },
       "archive_sha256": "b7748fd00cc20dcc77447235d6d44210a78fee370f109c80db1fb9315b1503f5",
       "commit": "43fd13441dc6637fd669d27ebe12fe000eb956d6",
       "evaluation": {
         "claims": [
           {
-            "check": "supported",
-            "evidence_id": "e_9e4679de75fcad09418d82b03c6c5b8a8fbae16767e70a421a6ec1320db628e1",
-            "fact_id": "f_05d54e372fa288c875bca190a160d2cd59c0599e52745f82216ff06b77c93d68",
-            "file": "android/guava/src/com/google/common/base/Ascii.java",
-            "line": 41,
-            "module": "android/guava",
-            "relation": "declares_class",
+            "check": "unchecked",
+            "evidence_id": "e_b0597464652f1c3aec48b8969c90c91c68b0657455c3c11009a6cfca461f69f5",
+            "fact_id": "f_00159c681b1b127646527a855560cdfa5b0394b7f9c162e5e5d5d96f849ec5e2",
+            "file": "guava-testlib/src/com/google/common/collect/testing/google/MultisetSerializationTester.java",
+            "line": 23,
+            "module": "guava-testlib",
+            "relation": "imports",
             "scope": null,
             "sections": [
-              "badges",
-              "overview",
-              "features",
-              "tree"
+              "architecture"
             ],
-            "subject": "android/guava",
-            "technology": "Java",
-            "value": "com.google.common.base.Ascii"
+            "subject": "guava-testlib",
+            "technology": null,
+            "value": "guava"
           },
           {
-            "check": "supported",
-            "evidence_id": "e_d35f1537c4b2ed19a5d5db1c3f616804e68014072077b15e226c530104bfef85",
-            "fact_id": "f_20c26015ec423ce645b968c355802860c379baf9945b610e2470d2a932c56e19",
-            "file": "android/guava/src/com/google/common/base/Charsets.java",
-            "line": 36,
-            "module": "android/guava",
-            "relation": "declares_class",
+            "check": "unchecked",
+            "evidence_id": "e_10f585f1dd6987668ec0aba6ebc7f96c3e15d9ef19200bba12fe3011fdaaad3a",
+            "fact_id": "f_10489de2e88f7223543a4aaf7c5f0509e3b0b932d8cd383854b0d519c8c30d05",
+            "file": "guava-gwt/src-super/com/google/common/cache/super/com/google/common/cache/LocalCache.java",
+            "line": 25,
+            "module": "guava-gwt",
+            "relation": "imports",
             "scope": null,
             "sections": [
-              "features"
+              "architecture"
             ],
-            "subject": "android/guava",
-            "technology": "Java",
-            "value": "com.google.common.base.Charsets"
+            "subject": "guava-gwt",
+            "technology": null,
+            "value": "guava"
           },
           {
             "check": "supported",
@@ -987,27 +984,14 @@
             "relation": "declares_class",
             "scope": null,
             "sections": [
+              "badges",
+              "overview",
+              "features",
               "tree"
             ],
             "subject": "guava",
             "technology": "Java",
             "value": "com.google.common.base.Ascii"
-          },
-          {
-            "check": "supported",
-            "evidence_id": "e_8b3d599633be5f671538757550cb8b402742b2cfba0e13680b942373199e758d",
-            "fact_id": "f_417fa96742ea08db0e1fb29a2d560a3de071a360771dd176d4a7f5090bbc58b7",
-            "file": "android/guava/src/com/google/common/base/Defaults.java",
-            "line": 31,
-            "module": "android/guava",
-            "relation": "declares_class",
-            "scope": null,
-            "sections": [
-              "features"
-            ],
-            "subject": "android/guava",
-            "technology": "Java",
-            "value": "com.google.common.base.Defaults"
           },
           {
             "check": "supported",
@@ -1027,6 +1011,22 @@
           },
           {
             "check": "supported",
+            "evidence_id": "e_e4ffab4eefd6a2e7a58e9893e7ca75dea8341afbda8a83af9de3511a46a9119a",
+            "fact_id": "f_4bc9ca0019cb9b236eb1a64efc1eeb6c0ae486f4146150c6d0df9981d02e1069",
+            "file": "android/pom.xml",
+            "line": null,
+            "module": "android",
+            "relation": "maven_project",
+            "scope": null,
+            "sections": [
+              "tree"
+            ],
+            "subject": "android",
+            "technology": "Maven",
+            "value": "com.google.guava:guava-parent:999.0.0-HEAD-android-SNAPSHOT"
+          },
+          {
+            "check": "supported",
             "evidence_id": "e_e8564b347b3f64dce35f19eb9ff1c6dfe49f1b93a9d48cadb72397328e328484",
             "fact_id": "f_71775d18c43ecf6ee48abc27b04c5b40338e87d47526b6dd5a163e8ee075c79c",
             "file": "guava-bom/pom.xml",
@@ -1043,36 +1043,36 @@
           },
           {
             "check": "supported",
-            "evidence_id": "e_32c469bcc85208593f83f5888671d31d556eb2722c5388042ebb23c2bfe6f81f",
-            "fact_id": "f_92d35798280da36b1967878addca3f99796110fe03c0832cf01491f06de3e8bb",
-            "file": "android/guava/src/com/google/common/base/Converter.java",
-            "line": 146,
-            "module": "android/guava",
-            "relation": "declares_class",
-            "scope": null,
-            "sections": [
-              "features"
-            ],
-            "subject": "android/guava",
-            "technology": "Java",
-            "value": "com.google.common.base.Converter"
-          },
-          {
-            "check": "supported",
-            "evidence_id": "e_b271954c123cd626a580f0c6d2a5b94eaff61eef51eecdc2d3224c72b546114e",
-            "fact_id": "f_9528a6c7801420caf45a2a185f3ccf35315858371b409eaa2f909ddb0593cc5c",
-            "file": "android/guava/src/com/google/common/base/CharMatcher.java",
+            "evidence_id": "e_201c49ec0a675f651a907098b9c62ab92a63ec2c2df9028419ffdc43d3694129",
+            "fact_id": "f_8be598119bf92293fb4e9b0869a373772b4beb96392dcd040fe9d25fbf472242",
+            "file": "guava/src/com/google/common/base/CharMatcher.java",
             "line": 66,
-            "module": "android/guava",
+            "module": "guava",
             "relation": "declares_class",
             "scope": null,
             "sections": [
               "overview",
               "features"
             ],
-            "subject": "android/guava",
+            "subject": "guava",
             "technology": "Java",
             "value": "com.google.common.base.CharMatcher"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_8f2f1c8580122f33cb467f3cd468123f56e8666dd4d02b250fef94af99b4ccc7",
+            "fact_id": "f_8ef9b97bca5def87383a795e354e7ef3d197a838f247cc0699d3999d7f44faec",
+            "file": "guava/src/com/google/common/base/Converter.java",
+            "line": 146,
+            "module": "guava",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": "guava",
+            "technology": "Java",
+            "value": "com.google.common.base.Converter"
           },
           {
             "check": "supported",
@@ -1105,6 +1105,22 @@
             "subject": "android/guava-testlib",
             "technology": null,
             "value": "android/guava"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_799c4b31396162831072b354437e69893cc3ca17033f05e828b10e313c04af09",
+            "fact_id": "f_aa269eac34b4a2cb995295c29323d288e4bb06918039b907b5be65d4e8ae5e81",
+            "file": "guava/src/com/google/common/base/Charsets.java",
+            "line": 36,
+            "module": "guava",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": "guava",
+            "technology": "Java",
+            "value": "com.google.common.base.Charsets"
           },
           {
             "check": "supported",
@@ -1157,6 +1173,22 @@
           },
           {
             "check": "supported",
+            "evidence_id": "e_41befc27e1573a4e58c1541246360c79382414c816d09de80da1565611f089d5",
+            "fact_id": "f_d48463be19e17ee8d2a429cae00795aa2c2213ac1b570f24ae48b50cd381aa57",
+            "file": "guava/src/com/google/common/base/Defaults.java",
+            "line": 31,
+            "module": "guava",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": "guava",
+            "technology": "Java",
+            "value": "com.google.common.base.Defaults"
+          },
+          {
+            "check": "supported",
             "evidence_id": "e_edf51fcc2ac16773bd4b6b9c14f903e527527bf9456de4a4fe2de351205b837c",
             "fact_id": "f_d83cac62ea2acd7681a578fe50873eb24e44fc00b5f418df9d5b0729329b86de",
             "file": "guava-testlib/pom.xml",
@@ -1190,9 +1222,9 @@
           "headings": 7,
           "long_lines": 0,
           "naturalness": null,
-          "overview_characters": 102
+          "overview_characters": 87
         },
-        "unchecked": 0
+        "unchecked": 2
       },
       "failure": null,
       "key": "guava",
@@ -1217,7 +1249,7 @@
       "scope": ".",
       "sections": {
         "architecture": {
-          "generated": 3,
+          "generated": 5,
           "policy": "FAIL",
           "verification": "unchecked"
         },
@@ -1301,7 +1333,7 @@
     ],
     "planned": 5,
     "scored": 5,
-    "unchecked": 0,
+    "unchecked": 2,
     "unscored": 0
   },
   "version": "oss-1"

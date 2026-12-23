@@ -1,22 +1,22 @@
 {
   "batch": {
-    "analysis_ns": 2321584,
-    "peak_rss_bytes": 39534592
+    "analysis_ns": 2401000,
+    "peak_rss_bytes": 39616512
   },
   "guava": {
-    "analysis_ns": 2354592000,
-    "peak_rss_bytes": 126156800
+    "analysis_ns": 1408825625,
+    "peak_rss_bytes": 113475584
   },
   "json": {
-    "analysis_ns": 71693625,
-    "peak_rss_bytes": 47628288
+    "analysis_ns": 76141708,
+    "peak_rss_bytes": 47742976
   },
   "jsoup": {
-    "analysis_ns": 200456375,
-    "peak_rss_bytes": 51806208
+    "analysis_ns": 208156333,
+    "peak_rss_bytes": 51855360
   },
   "rest": {
-    "analysis_ns": 1649500,
-    "peak_rss_bytes": 39616512
+    "analysis_ns": 1733541,
+    "peak_rss_bytes": 39583744
   }
 }

@@ -58,7 +58,10 @@ XMLとCIの行番号は `null` で、要素の値や実行IDで探します。
 未解決の理由には `invalid_pom`、`unresolved_dependency`、
 `unresolved_endpoint`、`invalid_ci` などがあります。
 
-`usage` は production、test、sample、generated、build、unknown です。
+事実の `usage` は production、test、sample、generated、build、unknown です。
+ファイル目録に限り、[対象外のAndroid Java](architecture.md#android-javaの扱い)を `excluded` とします。
+用途が不明な `unknown` と区別し、対象外ファイルからJavaの事実を作りません。
+旧版の読み込み側は `excluded` を扱えないため、新しい解析器と生成器を組み合わせてください。
 用途の判定はファイルの配置と宣言に基づきます。テスト用Kafkaの宣言は `scope=test`、`usage=test` になります。
 技術名だけを集めるとテスト用途が混入するため、必ず対応する事実で用途を絞ります。
 
