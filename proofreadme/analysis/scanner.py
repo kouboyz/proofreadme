@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from .evidence import Issue, SourceFile, Usage, digest, safe
+from .maven import test_source_roots
 
 MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 64 * 1024 * 1024
@@ -175,7 +176,24 @@ def scan(repo: Path) -> Snapshot:
         walk(root, PurePosixPath("."))
     finally:
         os.close(root)
-    roots = {p.parent for p in paths if p.name in TOOLS}
+    build_roots = {p.parent for p in paths if p.name in TOOLS}
+    test_roots = {
+        PurePosixPath(file).parent: test_source_roots(file, text, issues)
+        for file, text in contents.items()
+        if PurePosixPath(file).name == "pom.xml"
+    }
+
+    def usage(path: PurePosixPath) -> Usage:
+        # A nested build owns its sources. An inferred src/ boundary does not
+        # override an explicit test directory in the enclosing build.
+        if test_roots and path.name not in TOOLS and path.name != "ci.json":
+            owner = next((p for p in path.parents if p in build_roots), None)
+            registered = test_roots.get(owner)
+            if registered and any(p in registered for p in path.parents):
+                return "test"
+        return classify(path)
+
+    roots = build_roots.copy()
     for path in paths:
         if "src" in path.parts:
             roots.add(PurePosixPath(*path.parts[: path.parts.index("src")]))
@@ -183,7 +201,7 @@ def scan(repo: Path) -> Snapshot:
         str(p): SourceFile(
             file=str(p),
             module=module_for(p, roots),
-            usage=classify(p),
+            usage=usage(p),
             language=LANGUAGES.get(p.suffix),
             build_tool=TOOLS.get(p.name),
         )

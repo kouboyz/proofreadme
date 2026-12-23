@@ -1,15 +1,21 @@
 """Resolve only local Maven declarations. Never invoke Maven or read relativePath."""
 
+from __future__ import annotations
+
 import posixpath
 import re
 from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import PurePosixPath
+from typing import TYPE_CHECKING
 from xml.etree.ElementTree import Element
 
-from .evidence import Collector, SourceFile, safe
+from .evidence import Collector, Issue, SourceFile, safe
 from .records import identifier, parse_xml
-from .scanner import Snapshot
+
+if TYPE_CHECKING:
+    from .scanner import Snapshot
 
 NS = "{http://maven.apache.org/POM/4.0.0}"
 COORDINATES = ("groupId", "artifactId", "version")
@@ -34,7 +40,7 @@ class Project:
     gav: str
     properties: dict[str, tuple[str, SourceFile]]
     managed: dict[str, tuple[str, str] | None]
-    parent: "Project | None"
+    parent: Project | None
     depth: int
 
 
@@ -174,6 +180,63 @@ def parse_project(text: str) -> Element:
         if len(xml.findall(key)) > 1:
             raise ValueError("duplicate section")
     return xml
+
+
+def test_directories(xml: Element) -> Iterator[Element | None]:
+    """Local declarations only. None indicates a missing or malformed source list."""
+    yield from xml.findall("build/testSourceDirectory")
+    for plugin in xml.findall("build/plugins/plugin"):
+        if (
+            field(plugin, "groupId") != "org.codehaus.mojo"
+            or field(plugin, "artifactId") != "build-helper-maven-plugin"
+        ):
+            continue
+        shared_read = False
+        for execution in plugin.findall("executions/execution"):
+            if not any(
+                (goal.text or "").strip() == "add-test-source"
+                for goal in execution.findall("goals/goal")
+            ):
+                continue
+            groups = execution.findall("configuration/sources")
+            if not groups:
+                if shared_read:
+                    continue
+                shared_read = True
+                groups = plugin.findall("configuration/sources")
+            if len(groups) != 1:
+                yield None
+            for group in groups:
+                if not len(group) or (group.text or "").strip():
+                    yield None
+                for child in group:
+                    yield child if child.tag == "source" else None
+                    if (child.tail or "").strip():
+                        yield None
+
+
+def test_source_roots(file: str, text: str, issues: list[Issue]) -> set[PurePosixPath]:
+    """Read literal module-local paths without resolving the parent or opening files."""
+    try:
+        xml = parse_project(text)
+    except ValueError:
+        return set()  # projects() reports invalid POMs.
+    roots = set()
+    try:
+        for node in test_directories(xml):
+            value = (
+                (node.text or "").strip() if node is not None and not len(node) else ""
+            )
+            value = re.sub(r"^\$\{(?:project\.)?basedir\}/", "", value)
+            if safe(value) and re.fullmatch(r"[\w.-]+(?:/[\w.-]+)*/?", value):
+                path = PurePosixPath(value)
+                if path.parts and ".." not in path.parts:
+                    roots.add(PurePosixPath(file).parent / path)
+                    continue
+            issues.append(Issue(file=file, reason="unresolved_test_source"))
+    except ValueError:
+        issues.append(Issue(file=file, reason="unresolved_test_source"))
+    return roots
 
 
 def resolve_management(project: Project, out: Collector) -> None:
