@@ -4,11 +4,11 @@ import hashlib
 import os
 import re
 import stat
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from .evidence import Issue, SourceFile, Usage, digest, safe
-from .maven import test_source_roots
+from .evidence import FileUsage, Issue, SourceFile, digest, safe
+from .maven import SourceLayout, source_layouts
 
 MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 64 * 1024 * 1024
@@ -36,9 +36,14 @@ class Snapshot:
     files: dict[str, SourceFile]
     contents: dict[str, str]
     issues: list[Issue]
+    source_layouts: dict[str, SourceLayout] = field(default_factory=dict)
+    excluded_java_modules: set[str] = field(default_factory=set)
 
 
-def classify(path: PurePosixPath) -> Usage:
+def classify(path: PurePosixPath) -> FileUsage:
+    # Keep Android Java in the snapshot and safety checks, outside the type index.
+    if path.suffix == ".java" and path.is_relative_to("android"):
+        return "excluded"
     # Package segments such as org.example are not source sets.
     folders = [piece.lower() for piece in path.parent.parts]
     if "src" in folders:
@@ -177,22 +182,6 @@ def scan(repo: Path) -> Snapshot:
     finally:
         os.close(root)
     build_roots = {p.parent for p in paths if p.name in TOOLS}
-    test_roots = {
-        PurePosixPath(file).parent: test_source_roots(file, text, issues)
-        for file, text in contents.items()
-        if PurePosixPath(file).name == "pom.xml"
-    }
-
-    def usage(path: PurePosixPath) -> Usage:
-        # A nested build owns its sources. An inferred src/ boundary does not
-        # override an explicit test directory in the enclosing build.
-        if test_roots and path.name not in TOOLS and path.name != "ci.json":
-            owner = next((p for p in path.parents if p in build_roots), None)
-            registered = test_roots.get(owner)
-            if registered and any(p in registered for p in path.parents):
-                return "test"
-        return classify(path)
-
     roots = build_roots.copy()
     for path in paths:
         if "src" in path.parts:
@@ -201,7 +190,7 @@ def scan(repo: Path) -> Snapshot:
         str(p): SourceFile(
             file=str(p),
             module=module_for(p, roots),
-            usage=usage(p),
+            usage=classify(p),
             language=LANGUAGES.get(p.suffix),
             build_tool=TOOLS.get(p.name),
         )
@@ -211,7 +200,43 @@ def scan(repo: Path) -> Snapshot:
         name: hashlib.sha256(text.encode()).hexdigest()
         for name, text in contents.items()
     }
-    identity = digest(
+    snapshot = Snapshot("", directories, files, contents, issues)
+    tests, snapshot.source_layouts = source_layouts(snapshot)
+    for path in paths:
+        src = files[str(path)]
+        if path.name in TOOLS or path.name == "ci.json":
+            continue
+        # A nested build owns its sources. An inferred src/ boundary does
+        # not override a test directory registered by the enclosing build.
+        owner = module_for(path, build_roots)
+        relative = path.relative_to(owner)
+        layout = snapshot.source_layouts.get(owner)
+        declared = (
+            src.language == "Java"
+            and layout is not None
+            and layout.directory in relative.parents
+        )
+        if src.usage == "excluded":
+            # A dedicated build or a matching sourceDirectory owns the file.
+            # A loose android/ file alone does not exclude the repository root.
+            if owner != "." or declared:
+                src.module = owner
+                snapshot.excluded_java_modules.add(owner)
+            continue
+        # Package peers must share an owner even when their path-based usages
+        # differ. Assign ownership before applying any test exclusions.
+        if declared:
+            src.module = owner
+        if any(
+            p in group
+            for group in tests.get(owner, ())
+            if group
+            for p in relative.parents
+        ):
+            src.usage = "test"
+        elif declared and src.usage == "unknown":
+            src.usage = "production"
+    snapshot.id = digest(
         [directories, list(files), hashes, [i.model_dump() for i in issues]]
     )
-    return Snapshot(identity, directories, files, contents, issues)
+    return snapshot

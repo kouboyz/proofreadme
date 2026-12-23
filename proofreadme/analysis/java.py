@@ -227,6 +227,8 @@ def declarations(unit: Unit, root: Node, owners: dict) -> None:
             line=line(name),
             technology="Java",
         )
+        if unit.incomplete_scope:
+            continue
         annotations, ambiguous_base = unit.annotations(node)
         body = node.child_by_field_name("body")
         member = replace(

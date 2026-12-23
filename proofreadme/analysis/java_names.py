@@ -137,6 +137,7 @@ class Unit:
     local: set[str]
     types: dict[str, dict[Scope, SourceType]]
     scopes: set[Scope]
+    incomplete_scope: bool = False
     imports: dict[str, str] = field(default_factory=dict)
     stars: set[str] = field(default_factory=set)
     static_stars: set[str] = field(default_factory=set)
@@ -441,9 +442,18 @@ def index_units(
     sources = [
         s
         for s in snapshot.files.values()
-        if s.language == "Java" and s.file in snapshot.contents
+        if s.language == "Java"
+        and s.usage != "excluded"
+        and s.file in snapshot.contents
     ]
     visible = source_scopes(dependencies, {(s.module, s.usage) for s in sources})
+
+    # An explicitly visible excluded dependency could supply a type that would
+    # otherwise appear to resolve uniquely. Preserve public declarations.
+    excluded = {(module, "production") for module in snapshot.excluded_java_modules}
+    incomplete = {
+        scope for scope, targets in visible.items() if not excluded.isdisjoint(targets)
+    }
 
     # Index non-public declarations too, before resolving any wildcard.
     # Store names only so we can release each syntax tree after indexing.
@@ -462,8 +472,18 @@ def index_units(
                 break
         scope = (source.module, source.usage)
         declared = type_declarations(root)
-        unit = Unit(source, out, package, set(declared), types, visible[scope])
-        read_imports(unit, root, references)
+        unit = Unit(
+            source,
+            out,
+            package,
+            set(declared),
+            types,
+            visible[scope],
+            incomplete_scope=scope in incomplete,
+        )
+        if unit.incomplete_scope:
+            out.issue(path, "excluded_java_dependency")
+        read_imports(unit, root, [] if unit.incomplete_scope else references)
         index_types(unit, root)
         units.append(unit)
 

@@ -5,11 +5,18 @@ from collections import defaultdict
 from pathlib import PurePosixPath
 from unicodedata import category
 
-from ..analysis.evidence import Evidence, EvidenceStore, Execution, Fact, safe
+from ..analysis.evidence import (
+    EXTRACTOR_VERSIONS,
+    Evidence,
+    EvidenceStore,
+    Execution,
+    Fact,
+    safe,
+)
 from ..analysis.java import VERBS
-from ..analysis.maven import TECH
+from ..analysis.maven import MAX_PARENT_DEPTH, TECH, source_path
 from ..analysis.records import FLAGS, GOALS, identifier, relative
-from ..analysis.scanner import classify
+from ..analysis.scanner import TOOLS, classify, module_for
 from .contract import (
     BADGES,
     EDGES,
@@ -179,11 +186,98 @@ def check_edges(store: EvidenceStore, refs: dict[str, Evidence]) -> None:
             raise ValueError("dependency target mismatch")
 
 
+def production_roots(
+    store: EvidenceStore, refs: dict[str, Evidence]
+) -> dict[str, PurePosixPath]:
+    """Check the Maven lineage of every effective sourceDirectory."""
+    projects = {
+        f.module: refs[f.evidence_id].file
+        for f in store.facts
+        if f.fact_type == "project" and f.usage == "build"
+    }
+    parents = {
+        f.module: f.object
+        for f in store.facts
+        if f.fact_type == "parent"
+        and f.usage == "build"
+        and f.relation == "inherits"
+        and refs[f.evidence_id].file == projects.get(f.module)
+    }
+    declarations = {
+        f.module: (f.evidence_id, f.object)
+        for f in store.facts
+        if f.fact_type == "source_directory"
+    }
+    roots = {}
+    for f in store.facts:
+        if f.fact_type != "source_directory":
+            continue
+        ref = refs[f.evidence_id]
+        path = source_path(f.object)
+        if not (
+            f.module == f.subject
+            and f.module not in roots
+            and f.usage == "build"
+            and f.relation == "java_sources"
+            and f.scope is None
+            and ref.extractor == "maven"
+            and ref.version == EXTRACTOR_VERSIONS["maven"]
+            and ref.symbol == "sourceDirectory"
+            and ref.line is None
+            and ref.technology is None
+            and str(path) == f.object
+        ):
+            raise ValueError("invalid source directory")
+        origin = f.module
+        for _ in range(MAX_PARENT_DEPTH + 1):
+            if projects.get(origin) != str(
+                PurePosixPath(origin) / "pom.xml"
+            ) or declarations.get(origin) != (f.evidence_id, f.object):
+                break
+            if projects[origin] == ref.file:
+                roots[f.module] = PurePosixPath(f.module) / path
+                break
+            if origin not in parents:
+                break
+            origin = parents[origin]
+        if f.module not in roots:
+            raise ValueError("invalid source origin")
+    return roots
+
+
+def declared_java_files(
+    store: EvidenceStore, roots: dict[str, PurePosixPath]
+) -> set[str]:
+    """Check even non-public package peers that have no published facts."""
+    declared = set()
+    if not roots:
+        return declared
+    builds = set()
+    for src in store.files:
+        path = PurePosixPath(src.file)
+        tool = TOOLS.get(path.name)
+        if src.build_tool != tool:
+            raise ValueError("invalid build tool")
+        if tool:
+            builds.add(path.parent)
+    for src in store.files:
+        if not src.file.endswith(".java"):
+            continue
+        path = PurePosixPath(src.file)
+        owner = module_for(path, builds)
+        if roots.get(owner) in path.parents:
+            if src.module != owner or src.language != "Java":
+                raise ValueError("invalid Java source owner")
+            declared.add(src.file)
+    return declared
+
+
 def check_inputs(store: EvidenceStore) -> None:
     if not identifier(store.repository) or not all(relative(m) for m in store.modules):
         raise ValueError("invalid name")
     refs = {r.id: r for r in store.evidence}
     files = {s.file: s for s in store.files}
+    declared = declared_java_files(store, production_roots(store, refs))
     active = {s.module for s in store.files if s.usage in {"production", "build"}}
     root = next(
         (
@@ -202,11 +296,15 @@ def check_inputs(store: EvidenceStore) -> None:
             continue
         if not in_scope(f) or f.fact_type not in (*BADGES, *EDGES):
             continue
+        path = PurePosixPath(ref.file)
+        usage = classify(path)
+        if usage == "unknown" and ref.extractor == "java" and ref.file in declared:
+            usage = "production"
         if not (
             relative(ref.file)
             and src.module == f.module
-            and PurePosixPath(ref.file).is_relative_to(f.module)
-            and src.usage == classify(PurePosixPath(ref.file))
+            and path.is_relative_to(f.module)
+            and src.usage == usage
             and safe(f.object)
             and safe(f.subject)
             and check_declaration(f, ref, src.usage, active)

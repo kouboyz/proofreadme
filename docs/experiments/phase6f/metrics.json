@@ -1,0 +1,22 @@
+{
+  "batch": {
+    "analysis_ns": 2401000,
+    "peak_rss_bytes": 39616512
+  },
+  "guava": {
+    "analysis_ns": 1408825625,
+    "peak_rss_bytes": 113475584
+  },
+  "json": {
+    "analysis_ns": 76141708,
+    "peak_rss_bytes": 47742976
+  },
+  "jsoup": {
+    "analysis_ns": 208156333,
+    "peak_rss_bytes": 51855360
+  },
+  "rest": {
+    "analysis_ns": 1733541,
+    "peak_rss_bytes": 39583744
+  }
+}

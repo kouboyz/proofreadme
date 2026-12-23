@@ -5,7 +5,7 @@ from __future__ import annotations
 import posixpath
 import re
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
@@ -182,17 +182,29 @@ def parse_project(text: str) -> Element:
     return xml
 
 
-def test_directories(xml: Element) -> Iterator[Element | None]:
-    """Local declarations only. None indicates a missing or malformed source list."""
-    yield from xml.findall("build/testSourceDirectory")
+def local_only(node: Element) -> bool:
+    # Only an explicit false may remove a test exclusion in a descendant.
+    flags = node.findall("inherited")
+    return (
+        len(flags) == 1
+        and not len(flags[0])
+        and (flags[0].text or "").strip().lower() == "false"
+    )
+
+
+def additional_tests(xml: Element, *, inherited: bool) -> Iterator[Element | None]:
+    """None indicates a missing or malformed build-helper source list."""
     for plugin in xml.findall("build/plugins/plugin"):
         if (
-            field(plugin, "groupId") != "org.codehaus.mojo"
+            (inherited and local_only(plugin))
+            or field(plugin, "groupId") != "org.codehaus.mojo"
             or field(plugin, "artifactId") != "build-helper-maven-plugin"
         ):
             continue
         shared_read = False
         for execution in plugin.findall("executions/execution"):
+            if inherited and local_only(execution):
+                continue
             if not any(
                 (goal.text or "").strip() == "add-test-source"
                 for goal in execution.findall("goals/goal")
@@ -215,28 +227,99 @@ def test_directories(xml: Element) -> Iterator[Element | None]:
                         yield None
 
 
-def test_source_roots(file: str, text: str, issues: list[Issue]) -> set[PurePosixPath]:
-    """Read literal module-local paths without resolving the parent or opening files."""
-    try:
-        xml = parse_project(text)
-    except ValueError:
-        return set()  # projects() reports invalid POMs.
+def source_path(value: str) -> PurePosixPath:
+    """Normalize a literal relative to the consuming module, never the host."""
+    value = re.sub(r"^\$\{(?:project\.)?basedir\}/", "", value)
+    if not safe(value) or not re.fullmatch(r"[\w.-]+(?:/[\w.-]+)*/?", value):
+        raise ValueError("invalid source directory")
+    path = PurePosixPath(value)
+    if not path.parts or ".." in path.parts:
+        raise ValueError("invalid source directory")
+    return path
+
+
+def test_source_roots(
+    file: str, nodes: Iterable[Element | None], issues: list[Issue]
+) -> set[PurePosixPath]:
+    """Keep local exclusions even when a parent cannot be resolved."""
     roots = set()
     try:
-        for node in test_directories(xml):
+        for node in nodes:
             value = (
                 (node.text or "").strip() if node is not None and not len(node) else ""
             )
-            value = re.sub(r"^\$\{(?:project\.)?basedir\}/", "", value)
-            if safe(value) and re.fullmatch(r"[\w.-]+(?:/[\w.-]+)*/?", value):
-                path = PurePosixPath(value)
-                if path.parts and ".." not in path.parts:
-                    roots.add(PurePosixPath(file).parent / path)
-                    continue
-            issues.append(Issue(file=file, reason="unresolved_test_source"))
+            try:
+                roots.add(source_path(value))
+            except ValueError:
+                issues.append(Issue(file=file, reason="unresolved_test_source"))
     except ValueError:
         issues.append(Issue(file=file, reason="unresolved_test_source"))
     return roots
+
+
+@dataclass(frozen=True)
+class SourceLayout:
+    origin: SourceFile
+    directory: PurePosixPath
+
+
+type Exclusions = tuple[set[PurePosixPath], ...]
+
+
+def source_layouts(
+    snapshot: Snapshot,
+) -> tuple[dict[str, Exclusions], dict[str, SourceLayout]]:
+    poms = list(project_files(snapshot))
+    # Only verified parent edges confer production scope. Maven extraction
+    # reports coordinate failures separately, even for POMs without sources.
+    models = resolve_projects(poms, [])
+    tests, layouts = {}, {}
+    standard, extras = {}, {}
+    for src, xml in poms:
+        if xml is None:
+            continue
+        module = src.module
+        project = models.get(module)
+        parent = project.parent.source.module if project and project.parent else None
+
+        # testSourceDirectory is a single override. Extra test sources add to it.
+        # Share sets across descendants instead of copying every ancestor path.
+        nodes = xml.findall("build/testSourceDirectory")
+        standard[module] = (
+            test_source_roots(src.file, nodes, snapshot.issues)
+            if nodes
+            else standard.get(parent, set())
+        )
+        local = test_source_roots(
+            src.file, additional_tests(xml, inherited=False), snapshot.issues
+        )
+        inherited = extras.get(parent, ())
+        tests[module] = (standard[module], local, *inherited)
+        # Inherited plugin sources are a subset of the local paths already checked.
+        inheritable = (
+            test_source_roots(src.file, additional_tests(xml, inherited=True), [])
+            if local
+            else set()
+        )
+        extras[module] = (inheritable, *inherited) if inheritable else inherited
+
+        # Keep local exclusions even for unresolved models, but don't add production files.
+        if not project or src.usage != "build":
+            continue
+        if xml.find("build/sourceDirectory") is not None:
+            try:
+                if len(xml.findall("build")) != 1:
+                    raise ValueError("ambiguous build")
+                path = source_path(field(xml, "build/sourceDirectory"))
+            except ValueError:
+                snapshot.issues.append(
+                    Issue(file=src.file, reason="unresolved_source_directory")
+                )
+                continue  # An invalid override masks the inherited directory.
+            layouts[module] = SourceLayout(src, path)
+        elif parent in layouts:
+            layouts[module] = layouts[parent]
+    return tests, layouts
 
 
 def resolve_management(project: Project, out: Collector) -> None:
@@ -294,11 +377,13 @@ def project_files(snapshot: Snapshot) -> Iterator[tuple[SourceFile, Element | No
         yield from reversed(chain)
 
 
-def projects(snapshot: Snapshot, out: Collector) -> dict[str, Project]:
+def resolve_projects(
+    poms: Iterable[tuple[SourceFile, Element | None]], issues: list[Issue]
+) -> dict[str, Project]:
     resolved: dict[str, Project] = {}
-    for source, xml in project_files(snapshot):
+    for source, xml in poms:
         if xml is None:
-            out.issue(source.file, "invalid_pom")
+            issues.append(Issue(file=source.file, reason="invalid_pom"))
             continue
         module = source.module
         parent = None
@@ -315,7 +400,7 @@ def projects(snapshot: Snapshot, out: Collector) -> dict[str, Project]:
                 ):
                     raise ValueError("missing or mismatched parent")
             except ValueError:
-                out.issue(source.file, "unresolved_parent")
+                issues.append(Issue(file=source.file, reason="unresolved_parent"))
                 continue
         props = parent.properties.copy() if parent else {}
         for node in xml.findall("properties/*"):
@@ -326,11 +411,10 @@ def projects(snapshot: Snapshot, out: Collector) -> dict[str, Project]:
         try:
             gav = coordinate(xml, source, props, parent)
         except ValueError:
-            out.issue(source.file, "invalid_pom")
+            issues.append(Issue(file=source.file, reason="invalid_pom"))
             continue
         depth = parent.depth + 1 if parent else 0
         project = Project(source, xml, gav, props, {}, parent, depth)
-        resolve_management(project, out)
         resolved[module] = project
     return resolved
 
@@ -446,13 +530,25 @@ def local_dependencies(
 def extract_maven(
     snapshot: Snapshot, out: Collector
 ) -> tuple[dict[str, str], LocalDependencies]:
-    by_path = projects(snapshot, out)
+    by_path = resolve_projects(project_files(snapshot), out.issues)
     by_ga = defaultdict(list)
     for item in by_path.values():
         if item.source.usage == "build":
             by_ga[item.gav.rsplit(":", 1)[0]].append(item)
     for module, project in by_path.items():
+        resolve_management(project, out)
         src = project.source
+        if layout := snapshot.source_layouts.get(module):
+            out.add(
+                layout.origin,
+                "maven",
+                "sourceDirectory",
+                "source_directory",
+                module,
+                "java_sources",
+                str(layout.directory),
+                module=module,
+            )
         out.add(
             src,
             "maven",

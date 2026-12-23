@@ -158,7 +158,13 @@ def fixed(store: EvidenceStore, pool: Pool) -> Audit:
     for f in active:
         if f.id in accounted:
             continue
-        if f.fact_type in {"parent", "module", "java_version", "dependency"}:
+        if f.fact_type in {
+            "parent",
+            "module",
+            "java_version",
+            "dependency",
+            "source_directory",
+        }:
             reason = "build_metadata"
         elif f.fact_type in (*EDGES, *BADGES):
             reason = "already_represented"
