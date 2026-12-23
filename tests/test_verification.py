@@ -1,57 +1,14 @@
-import hashlib
 import json
 import shutil
 from pathlib import Path
 
 import pytest
+from reactor import SECTIONS, SOURCE, context
 
 from proofreadme.analysis import analyze
 from proofreadme.generation import generate, save
 from proofreadme.publication_report import publication
-from proofreadme.verification import Context, run_verification
-
-SOURCE = Path("fixtures/analysis/reactor/source")
-SECTIONS = ("badges", "overview", "features", "tree", "architecture", "build", "test")
-
-
-def context(source=SOURCE):
-    identity = {
-        "repository": "reactor",
-        "commit": "1" * 40,
-        "profile": "default",
-        "environment": "synthetic",
-        "snapshot": analyze(source, "reactor").snapshot,
-        "modules": [".", "api", "batch", "common"],
-    }
-    return Context.model_validate(
-        {
-            "target": identity,
-            "source": identity,
-            "execution": {
-                "target": identity,
-                "module": "api",
-                "run_id": "web-verify-12",
-                "ci_sha256": hashlib.sha256(
-                    (source / "ci.json").read_bytes()
-                ).hexdigest(),
-            },
-        }
-    )
-
-
-@pytest.fixture
-def syntax(monkeypatch):
-    calls = []
-
-    def check(markdown, diagram):
-        calls.append((markdown, diagram))
-        return {
-            "markdownlint": "passed",
-            "mermaid": "passed" if diagram else "not_applicable",
-        }
-
-    monkeypatch.setattr("proofreadme.verification.checks.check_syntax", check)
-    return calls
+from proofreadme.verification import run_verification
 
 
 @pytest.fixture
