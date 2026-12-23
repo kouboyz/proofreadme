@@ -9,6 +9,7 @@ from pydantic import Field
 from ..analysis.evidence import EXTRACTOR_VERSIONS, EvidenceStore, Execution
 from ..analysis.scanner import Snapshot
 from ..locations import Locations
+from ..maven_locations import source_location
 from ..models import Record
 from ..report import InputError, load
 
@@ -83,12 +84,16 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
     refs = {e.id: e for e in store.evidence}
     if (
         store.snapshot != snapshot.id
+        or store.files != list(snapshot.files.values())
         or {f.evidence_id for f in store.facts} != refs.keys()
     ):
         return False
     positions = Locations(snapshot)
     expected = {}
+    sources = {}
     for module, project in positions.projects.items():
+        if origin := source_location(project):
+            sources[module] = origin
         expected[module, "project"] = ("maven_project", project.gav, "Maven")
         if project.parent:
             expected[module, "parent"] = (
@@ -100,6 +105,21 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
         ref = refs[fact.evidence_id]
         if not positions.contains(fact, ref):
             return False
+        if ref.extractor == "java" and fact.usage != snapshot.files[ref.file].usage:
+            return False
+        if fact.fact_type == "source_directory" and (
+            ref.extractor != "maven"
+            or ref.version != EXTRACTOR_VERSIONS["maven"]
+            or ref.symbol != "sourceDirectory"
+            or ref.line is not None
+            or ref.technology is not None
+            or fact.usage != "build"
+            or fact.scope is not None
+            or fact.subject != fact.module
+            or fact.relation != "java_sources"
+            or (ref.file, fact.object) != sources.pop(fact.module, None)
+        ):
+            return False
         if fact.fact_type in {"project", "parent"} and (
             ref.extractor != "maven"
             or ref.version != EXTRACTOR_VERSIONS["maven"]
@@ -110,4 +130,4 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
             != expected.pop((fact.module, fact.fact_type), None)
         ):
             return False
-    return not expected
+    return not expected and not sources

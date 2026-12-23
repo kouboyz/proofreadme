@@ -12,6 +12,7 @@ from .analysis.maven import (
     parent_module,
     project_files,
     property_key,
+    source_path,
 )
 from .analysis.records import identifier
 from .analysis.scanner import Snapshot
@@ -87,3 +88,26 @@ def project_locations(snapshot: Snapshot) -> dict[str, Declaration]:
             # Invalid POMs cannot support a claim. Other modules remain traceable.
             continue
     return declarations
+
+
+def source_location(project: Declaration) -> tuple[str, str] | None:
+    """Walk the verified declarations back to the nearest literal override."""
+    if project.source.usage != "build":
+        return None
+    current = project
+    while current is not None:
+        nodes = current.xml.findall("build/sourceDirectory")
+        if nodes:
+            if (
+                len(current.xml.findall("build")) != 1
+                or len(nodes) != 1
+                or len(nodes[0])
+            ):
+                return None
+            try:
+                path = source_path((nodes[0].text or "").strip())
+            except ValueError:
+                return None
+            return current.source.file, str(path)
+        current = current.parent
+    return None

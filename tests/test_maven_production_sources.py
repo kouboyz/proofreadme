@@ -1,6 +1,7 @@
 """Resolve production roots only from local Maven models in synthetic source trees."""
 
 import pytest
+from maven_sources import helper, pom, verify, write
 
 from proofreadme.analysis import analyze
 from proofreadme.analysis.evidence import fact_id
@@ -8,7 +9,6 @@ from proofreadme.analysis.scanner import scan
 from proofreadme.generation import generate, save
 from proofreadme.publication_report import publication
 from proofreadme.verification.binding import trace
-from test_maven_test_sources import helper, pom, verify, write
 
 PARENT = """<parent><groupId>example</groupId><artifactId>base</artifactId>
 <version>1</version></parent>"""
@@ -16,11 +16,7 @@ SRC = "<sourceDirectory>src</sourceDirectory>"
 
 
 def parent(root, extra=""):
-    pom(root, "base", SRC + extra)
-    path = root / "base/pom.xml"
-    path.write_text(
-        path.read_text().replace("<build>", "<packaging>pom</packaging><build>")
-    )
+    pom(root, "base", SRC + extra, packaging="pom")
 
 
 def types(store):
@@ -194,3 +190,91 @@ def test_generation_needs_layout_evidence_and_trace_rechecks_the_pom(tmp_path):
     with pytest.raises(ValueError):
         generate(store)
     assert not trace(snapshot, store)
+
+
+def test_inherited_test_roots_win_even_outside_src_and_on_main_paths(tmp_path):
+    parent(
+        tmp_path,
+        "<testSourceDirectory>src/checks</testSourceDirectory>" + helper("benchmark"),
+    )
+    pom(tmp_path, "base/app", parent=PARENT)
+    write(tmp_path, "base/app/src/checks/main/Check.java", "public class Check {}")
+    write(tmp_path, "base/app/benchmark/org/Measure.java", "public class Measure {}")
+    write(tmp_path, "base/app/src/org/Value.java", "public class Value {}")
+    store = analyze(tmp_path)
+    assert not store.unresolved
+    assert types(store) == {"Check": "test", "Measure": "test", "Value": "production"}
+    text = generate(store)[1]["README.md"]
+    assert "Value" in text and "Check" not in text and "Measure" not in text
+
+
+@pytest.mark.parametrize("tag", ["plugin", "execution"])
+def test_child_test_override_and_non_inherited_plugin(tmp_path, tag):
+    plugin = helper("src/internal").replace(
+        f"<{tag}>", f"<{tag}><inherited>false</inherited>"
+    )
+    parent(tmp_path, "<testSourceDirectory>src/checks</testSourceDirectory>" + plugin)
+    pom(
+        tmp_path,
+        "base/app",
+        "<testSourceDirectory>src/probes</testSourceDirectory>",
+        PARENT,
+    )
+    write(tmp_path, "base/src/internal/Local.java", "public class Local {}")
+    write(tmp_path, "base/app/src/checks/Value.java", "public class Value {}")
+    write(tmp_path, "base/app/src/probes/Probe.java", "public class Probe {}")
+    write(tmp_path, "base/app/src/internal/Core.java", "public class Core {}")
+    store = analyze(tmp_path)
+    assert not store.unresolved
+    assert types(store) == {
+        "Value": "production",
+        "Probe": "test",
+        "Local": "test",
+        "Core": "production",
+    }
+
+
+def test_rehashed_test_type_cannot_change_the_trusted_inventory(tmp_path):
+    from proofreadme.analysis import extract
+
+    pom(tmp_path, "core", SRC + helper("src/probes"))
+    name = "core/src/probes/Trial.java"
+    write(tmp_path, name, "public class Trial {}")
+    snapshot = scan(tmp_path)
+    store = extract(snapshot)
+    claim = next(f for f in store.facts if f.object == "Trial")
+    assert claim.usage == "test"
+    next(src for src in store.files if src.file == name).usage = "production"
+    claim.usage = "production"
+    claim.id = fact_id(store.repository, claim, name, "Trial")
+    store.references()
+    assert not trace(snapshot, store)
+    assert snapshot.files[name].usage == "test"
+
+
+def test_declared_source_directory_wins_over_inferred_src_boundary(tmp_path):
+    pom(tmp_path, "core", "<sourceDirectory>code/src</sourceDirectory>")
+    write(tmp_path, "core/code/src/org/Value.java", "public class Value {}")
+    write(tmp_path, "core/code/src/test/java/Check.java", "public class Check {}")
+    store = analyze(tmp_path)
+    assert types(store) == {"Value": "production", "Check": "test"}
+    assert next(f.module for f in store.facts if f.object == "Value") == "core"
+    assert "公開クラス `Value`" in generate(store)[1]["README.md"]
+
+
+def test_inherited_source_must_match_declaration_all_the_way_to_origin(tmp_path):
+    parent(tmp_path)
+    pom(tmp_path, "base/app", parent=PARENT)
+    write(tmp_path, "base/app/src/org/Value.java", "public class Value {}")
+    store = analyze(tmp_path)
+    root = next(
+        f
+        for f in store.facts
+        if f.fact_type == "source_directory" and f.module == "base/app"
+    )
+    root.object = "src/org"
+    root.id = fact_id(store.repository, root, "base/pom.xml", "sourceDirectory")
+    store.references()
+    assert not trace(scan(tmp_path), store)
+    with pytest.raises(ValueError):
+        generate(store)

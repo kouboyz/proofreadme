@@ -31,7 +31,7 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
         snapshot=snapshot.id,
         directories=snapshot.directories,
         modules=sorted(modules),
-        files=list(snapshot.files.values()),
+        files=[src.model_copy() for src in snapshot.files.values()],
         facts=sorted(out.facts.values(), key=lambda f: f.id),
         evidence=sorted(out.evidence.values(), key=lambda e: e.id),
         unresolved=sorted(out.issues, key=lambda i: (i.file, i.line or 0, i.reason)),

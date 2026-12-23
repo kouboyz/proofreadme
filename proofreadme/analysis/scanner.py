@@ -4,11 +4,11 @@ import hashlib
 import os
 import re
 import stat
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from .evidence import Issue, SourceFile, Usage, digest, safe
-from .maven import test_source_roots
+from .maven import SourceLayout, source_layouts
 
 MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 64 * 1024 * 1024
@@ -36,6 +36,7 @@ class Snapshot:
     files: dict[str, SourceFile]
     contents: dict[str, str]
     issues: list[Issue]
+    source_layouts: dict[str, SourceLayout] = field(default_factory=dict)
 
 
 def classify(path: PurePosixPath) -> Usage:
@@ -177,22 +178,6 @@ def scan(repo: Path) -> Snapshot:
     finally:
         os.close(root)
     build_roots = {p.parent for p in paths if p.name in TOOLS}
-    test_roots = {
-        PurePosixPath(file).parent: test_source_roots(file, text, issues)
-        for file, text in contents.items()
-        if PurePosixPath(file).name == "pom.xml"
-    }
-
-    def usage(path: PurePosixPath) -> Usage:
-        # A nested build owns its sources. An inferred src/ boundary does not
-        # override an explicit test directory in the enclosing build.
-        if test_roots and path.name not in TOOLS and path.name != "ci.json":
-            owner = next((p for p in path.parents if p in build_roots), None)
-            registered = test_roots.get(owner)
-            if registered and any(p in registered for p in path.parents):
-                return "test"
-        return classify(path)
-
     roots = build_roots.copy()
     for path in paths:
         if "src" in path.parts:
@@ -201,7 +186,7 @@ def scan(repo: Path) -> Snapshot:
         str(p): SourceFile(
             file=str(p),
             module=module_for(p, roots),
-            usage=usage(p),
+            usage=classify(p),
             language=LANGUAGES.get(p.suffix),
             build_tool=TOOLS.get(p.name),
         )
@@ -211,7 +196,34 @@ def scan(repo: Path) -> Snapshot:
         name: hashlib.sha256(text.encode()).hexdigest()
         for name, text in contents.items()
     }
-    identity = digest(
+    snapshot = Snapshot("", directories, files, contents, issues)
+    tests, snapshot.source_layouts = source_layouts(snapshot)
+    for path in paths:
+        if path.name in TOOLS or path.name == "ci.json":
+            continue
+        # A nested build owns its sources. An inferred src/ boundary does
+        # not override a test directory registered by the enclosing build.
+        owner = module_for(path, build_roots)
+        src = files[str(path)]
+        relative = path.relative_to(owner)
+        if any(
+            p in group
+            for group in tests.get(owner, ())
+            if group
+            for p in relative.parents
+        ):
+            src.usage = "test"
+            continue
+        layout = snapshot.source_layouts.get(owner)
+        if (
+            layout
+            and src.language == "Java"
+            and src.usage == "unknown"
+            and layout.directory in relative.parents
+        ):
+            src.module = owner
+            src.usage = "production"
+    snapshot.id = digest(
         [directories, list(files), hashes, [i.model_dump() for i in issues]]
     )
-    return Snapshot(identity, directories, files, contents, issues)
+    return snapshot
