@@ -81,6 +81,8 @@ def test_method_is_evidence_only_for_the_declaration(tmp_path, monkeypatch, kind
         ("JobRepository storage", "String storage /*, JobRepository storage, */"),
         ("public Step", "public Job"),
         ("JobRepository storage", "String storage"),
+        ("JobRepository storage", "JobRepository storage, String storage"),
+        ("StepBuilder(storage)", "StepBuilder(storage).name(dynamic)"),
         ("StepBuilder(storage)", "StepBuilder(dynamicName)"),
         ("StepBuilder(storage)", 'StepBuilder("schedule", storage)'),
         ("StepBuilder(storage)", "StepBuilder(next(), storage)"),
@@ -88,10 +90,13 @@ def test_method_is_evidence_only_for_the_declaration(tmp_path, monkeypatch, kind
         ("new StepBuilder", "new JobBuilder"),
         ("return new", "// return new"),
         (".build();", ".build(1);"),
-        ("public class", "class StepBuilder {}\npublic class"),
+        ("public class", "class StepBuilder {} public class"),
         (".build();", ".build();\n    }\n    public Step schedule() { return null;"),
         ("public class CalendarConfig {", "public class CalendarConfig<Step> {"),
-        ("public class CalendarConfig {", "public class CalendarConfig { class Nested {"),
+        (
+            "public class CalendarConfig {",
+            "public class CalendarConfig { class Nested {",
+        ),
         ("    @Bean", '    String text = """\n    @Bean'),
     ],
 )
@@ -114,6 +119,19 @@ def test_source_type_using_the_framework_name_is_not_proof(tmp_path, monkeypatch
     assert oss_reference.Reference(tmp_path).check(item, groups) != "supported"
 
 
+def test_duplicate_bean_in_another_class_is_ambiguous_only_in_production(
+    tmp_path, monkeypatch
+):
+    item, groups = fixture(tmp_path, monkeypatch)
+    other = source("step").replace("CalendarConfig", "Backup")
+    path = tmp_path / "src/test/java/Backup.java"
+    path.parent.mkdir(parents=True)
+    path.write_text(other)
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "supported"
+    (tmp_path / "src/main/java/Backup.java").write_text(other)
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"
+
+
 def test_literal_does_not_prove_a_method_or_vice_versa(tmp_path, monkeypatch):
     item, groups = fixture(tmp_path, monkeypatch)
     path = tmp_path / FILE
@@ -127,3 +145,72 @@ def test_literal_does_not_prove_a_method_or_vice_versa(tmp_path, monkeypatch):
         source("step").replace("(storage)", '(name, storage) // "schedule"')
     )
     assert oss_reference.Reference(tmp_path).check(literal, groups) != "supported"
+    path.write_text(
+        source("step")
+        .replace("JobRepository storage,", "/* JobRepository storage,")
+        .replace("(storage)", '("schedule", storage)')
+        .replace("    }\n}", "    } */ String other) { return null; }\n}")
+    )
+    assert oss_reference.Reference(tmp_path).check(literal, groups) != "supported"
+
+
+def test_anonymous_class_is_not_the_anchored_owner(tmp_path, monkeypatch):
+    item, groups = fixture(tmp_path, monkeypatch)
+    java = source("step").replace(
+        "\n\npublic class CalendarConfig {",
+        "\npublic class CalendarConfig {\n    Object inner = new Object() {",
+    )
+    (tmp_path / FILE).write_text(java + "; }")
+    assert oss_reference.Reference(tmp_path).check(item, groups) != "supported"
+
+
+@pytest.mark.parametrize(
+    "folder, declaration",
+    [
+        ("src/integrationTest/java", ""),
+        ("src/main/java", "<testSourceDirectory>src/main/java</testSourceDirectory>"),
+        (
+            "src/main/java",
+            "<testSourceDirectory>${project.basedir}/src/main/java</testSourceDirectory>",
+        ),
+    ],
+)
+def test_reference_excludes_test_layout_even_with_an_external_parent(
+    tmp_path, monkeypatch, folder, declaration
+):
+    item, groups = fixture(tmp_path, monkeypatch)
+    name = FILE.replace("src/main/java", folder)
+    if name != FILE:
+        (tmp_path / name).parent.mkdir(parents=True)
+        (tmp_path / FILE).rename(tmp_path / name)
+    groups[0][3] = name
+    (tmp_path / "pom.xml").write_text(
+        f"<project><parent><artifactId>external</artifactId></parent><build>{declaration}</build></project>"
+    )
+    reference = oss_reference.Reference(tmp_path)
+    assert reference.check(item | {"file": name}, groups) != "supported"
+
+
+def test_legacy_literal_without_builder_import_cannot_shadow_a_local_type(
+    tmp_path, monkeypatch
+):
+    item, groups = fixture(tmp_path, monkeypatch)
+    java = (
+        source("step")
+        .replace("(storage)", '("schedule", storage)')
+        .replace("import org.springframework.batch.core.step.builder.StepBuilder;", "")
+    )
+    (tmp_path / FILE).write_text(java)
+    (tmp_path / FILE).with_name("StepBuilder.java").write_text(
+        "package org.example; class StepBuilder {}"
+    )
+    literal = item | {"relation": "defines_step", "line": 11}
+    assert oss_reference.Reference(tmp_path).check(literal, groups) != "supported"
+
+
+def test_comments_in_a_framework_impostors_package(tmp_path, monkeypatch):
+    item, groups = fixture(tmp_path, monkeypatch)
+    (tmp_path / "JobRepository.java").write_text(
+        "package org.springframework.batch.core.repository /* note */; public class JobRepository {}"
+    )
+    assert oss_reference.Reference(tmp_path).check(item, groups) != "supported"

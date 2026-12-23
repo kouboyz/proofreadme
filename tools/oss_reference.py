@@ -6,6 +6,7 @@ from functools import cached_property
 from pathlib import PurePosixPath
 from xml.etree import ElementTree as ET
 
+from .oss_batch import check_bean
 from .oss_imports import JavaImports
 from .oss_sources import DATA
 
@@ -139,30 +140,6 @@ class Reference:
                 raise ValueError("invalid reference anchor")
         return groups
 
-    def bean(self, item, groups):
-        """The evidence may locate the Bean signature or its Builder literal."""
-        lines = self.java(item["file"])
-        for _, kind, value, path, start in groups:
-            if (
-                kind not in {"job", "step"}
-                or item["relation"] != "defines_" + kind
-                or item["file"] != path
-                or item["value"] != value
-            ):
-                continue
-            end = next(
-                (i for i in range(start, len(lines)) if lines[i].strip() == "}"), None
-            )
-            line = item["line"]
-            if end is None or not line or not start <= line <= end:
-                continue
-            if line == start or (
-                f"{kind.title()}Builder(" in lines[line - 1]
-                and f'"{value}"' in lines[line - 1]
-            ):
-                return True
-        return False
-
     def owner(self, path):
         return next(
             (
@@ -189,13 +166,16 @@ class Reference:
             return "wrong_module"
         if relation == "imports":
             return self.imports.check(item)
+        if item["technology"] == "Spring Batch" or relation in {
+            "declares_job_bean",
+            "declares_step_bean",
+        }:
+            return check_bean(self, item, groups)
         if (
             relation.startswith("declares_")
             and self.declaration(path, line, value, relation.removeprefix("declares_"))
             and item["technology"] == "Java"
         ):
-            return "supported"
-        if item["technology"] == "Spring Batch" and self.bean(item, groups):
             return "supported"
         if (
             relation == "declares"

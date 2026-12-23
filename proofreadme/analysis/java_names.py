@@ -27,14 +27,23 @@ MAPPINGS = {
 MAPPINGS[MVC + "RequestMapping"] = ""
 BEAN = "org.springframework.context.annotation.Bean"
 BATCH = "org.springframework.batch.core."
-BATCH_TYPES = {
-    "Job": BATCH + "Job",
-    "Step": BATCH + "Step",
+BATCH_RESULTS = {
+    "Job": {BATCH + "Job", BATCH + "job.Job"},
+    "Step": {BATCH + "Step", BATCH + "step.Step"},
+}
+BUILDERS = {
     "JobBuilder": BATCH + "job.builder.JobBuilder",
     "StepBuilder": BATCH + "step.builder.StepBuilder",
 }
-SPRING_BEAN_TYPES = {"Bean": BEAN, **BATCH_TYPES}
-BEAN_PACKAGES = {target.rpartition(".")[0] for target in SPRING_BEAN_TYPES.values()}
+JOB_REPOSITORY = BATCH + "repository.JobRepository"
+SPRING_BEAN_TYPES = {
+    **BATCH_RESULTS,
+    **{name: {target} for name, target in BUILDERS.items()},
+    "JobRepository": {JOB_REPOSITORY},
+    "Bean": {BEAN},
+}
+SPRING_NAMES = set().union(*SPRING_BEAN_TYPES.values())
+BEAN_PACKAGES = {target.rpartition(".")[0] for target in SPRING_NAMES}
 REPEAT_STATUS = "org.springframework.batch.repeat.RepeatStatus"
 FRAMEWORK_TYPES = {
     *SPRING_BEAN_TYPES,
@@ -46,7 +55,7 @@ FRAMEWORK_TYPES = {
 
 
 def framework_name(name: str) -> bool:
-    return name in SPRING_BEAN_TYPES.values() or name.startswith((MVC, REST))
+    return name in SPRING_NAMES or name.startswith((MVC, REST))
 
 
 def text(node: Node | None) -> str:
@@ -261,27 +270,30 @@ class Unit:
             return next(iter(self.stars)) + "." + name
         # The supported Spring packages export these names unambiguously.
         # Do not guess about an additional unknown wildcard.
-        target = SPRING_BEAN_TYPES.get(name)
-        if (
-            target
-            and target.rpartition(".")[0] in self.stars
-            and self.stars <= BEAN_PACKAGES
-            and not any(self.declared(pkg + "." + name) for pkg in self.stars)
+        if self.stars <= BEAN_PACKAGES and not any(
+            self.declared(pkg + "." + name) for pkg in self.stars
         ):
-            return target
+            # Both core.* and core.job.* can supply Job (likewise Step).
+            targets = [
+                t
+                for t in SPRING_BEAN_TYPES.get(name, ())
+                if t.rpartition(".")[0] in self.stars
+            ]
+            if len(targets) == 1:
+                return targets[0]
         return ""
 
     def batch_candidate(self, name: str) -> bool:
         """An import or qualified use can signal intent even when shadowed."""
         simple = name.rpartition(".")[2]
-        target = BATCH_TYPES.get(simple)
-        if not target:
+        if simple not in BATCH_RESULTS and simple not in BUILDERS:
             return False
+        targets = SPRING_BEAN_TYPES[simple]
         if "." in name:
-            return name == target
+            return name in targets
         if name in self.imports:
-            return self.imports[name] in {target, ""}
-        return target.rpartition(".")[0] in self.stars
+            return not self.imports[name] or self.imports[name] in targets
+        return any(t.rpartition(".")[0] in self.stars for t in targets)
 
     def qualify(self, name: str) -> str:
         # JLS 6.4.1, 7.5. A member type can shadow even a single import.
@@ -336,7 +348,7 @@ class Unit:
                 and simple == "Bean"
                 and (
                     name == BEAN
-                    or self.imports.get(name) == BEAN
+                    or self.imports.get(name) in {BEAN, ""}
                     or BEAN.rpartition(".")[0] in self.stars
                 )
             ):

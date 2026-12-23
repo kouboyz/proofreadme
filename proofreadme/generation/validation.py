@@ -141,25 +141,31 @@ def check_declaration(f: Fact, ref: Evidence, usage: str, active: set[str]) -> b
             and verb in VERBS
             and bool(re.fullmatch(r"/[\w./{}~-]*", path))
         )
-    return (
-        kind in {"job", "step"}
-        and rel == f"defines_{kind}"
-        and tech == "Spring Batch"
-        and ref.symbol == f.object
-        and bool(re.fullmatch(r"[\w./{}~-]+", f.object))
-    )
+    if kind not in {"job", "step"} or tech != "Spring Batch" or ref.symbol != f.object:
+        return False
+    if rel == f"declares_{kind}_bean":
+        return (
+            ref.line is not None
+            and "." not in f.object
+            and java_qualified_name(f.object)
+            and java_qualified_name(f.subject)
+        )
+    return rel == f"defines_{kind}" and bool(re.fullmatch(r"[\w./{}~-]+", f.object))
 
 
 def check_edges(store: EvidenceStore, refs: dict[str, Evidence]) -> None:
     """Match both ends independently against declarations in this snapshot."""
     owners = defaultdict(list)
+    java_sources = set()
+    methods = set()
     projects = defaultdict(list)
     declarations = set()
     jobs = set()
     for f in store.facts:
         if f.fact_type == "java_type" and f.usage == "production":
             owners[f.object].append(f.module)
-        elif f.fact_type == "job" and f.usage == "production":
+            java_sources.add((f.module, f.object, refs[f.evidence_id].file))
+        elif f.relation == "defines_job" and f.usage == "production":
             jobs.add((refs[f.evidence_id].file, f.object))
         elif f.fact_type == "project" and f.usage == "build":
             projects[f.object].append(f.module)
@@ -175,6 +181,11 @@ def check_edges(store: EvidenceStore, refs: dict[str, Evidence]) -> None:
         if not in_scope(f):
             continue
         ref = refs[f.evidence_id]
+        if f.relation in {"declares_job_bean", "declares_step_bean"}:
+            key = (f.module, f.relation, f.object)
+            if key in methods or (f.module, f.subject, ref.file) not in java_sources:
+                raise ValueError("ambiguous or missing Bean method owner")
+            methods.add(key)
         if f.relation == "has_step" and (ref.file, f.subject) not in jobs:
             raise ValueError("job mismatch")
         if f.fact_type == "static_import" and owners[ref.symbol] != [f.object]:

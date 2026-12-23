@@ -98,14 +98,14 @@ def test_repository_only_builders_cite_method_names(tmp_path, pipeline_syntax):
         "features",
     }
 
-    target = dict(
-        repository="local",
-        commit="3" * 40,
-        snapshot=store.snapshot,
-        modules=["."],
-        profile="default",
-        environment="test",
-    )
+    target = {
+        "repository": "local",
+        "commit": "3" * 40,
+        "snapshot": store.snapshot,
+        "modules": ["."],
+        "profile": "default",
+        "environment": "test",
+    }
     ctx = Context(target=target, source=target, execution=None)
     result = run_verification(root, ctx)
     assert result.report["final"] == "incomplete" and result.files == files
@@ -294,3 +294,90 @@ def test_forged_owner_does_not_pass_generation(tmp_path):
     job.id = fact_id(store.repository, job, FILE, job.object)
     with pytest.raises(ValueError, match="owner"):
         generate(store)
+
+
+def test_literal_on_another_bean_does_not_disambiguate_its_method(tmp_path):
+    explicit = JOB_ONLY.replace("Config", "Other").replace(
+        "(catalog).start", '("legacy", catalog).start'
+    )
+    source(tmp_path, explicit, "Other.java")
+    store = analyze(source(tmp_path, JOB_ONLY))
+    assert list(batch(store)) == [
+        ("job", "defines_job", "demo.Other", "legacy", "production")
+    ]
+    assert [(i.file, i.line, i.reason) for i in store.unresolved] == [
+        (FILE, 11, "ambiguous_batch_method")
+    ]
+    assert "syncOrders" not in generate(store)[1]["README.md"]
+
+
+@pytest.mark.parametrize("explicit", [True, False])
+def test_trace_distinguishes_method_tokens_from_builder_literals(tmp_path, explicit):
+    java = JOB_ONLY
+    if explicit:
+        java = java.replace("(catalog).start", '("syncOrders", catalog).start')
+    store = analyze(source(tmp_path, java))
+    snapshot = scan(tmp_path)
+    assert trace(snapshot, store)
+    job = next(f for f in store.facts if f.fact_type == "job")
+    job.relation = "declares_job_bean" if explicit else "defines_job"
+    job.id = fact_id(store.repository, job, FILE, job.object)
+    store.references()
+    assert not trace(snapshot, store)
+
+
+def test_chained_second_build_is_not_a_direct_return(tmp_path):
+    java = JOB_ONLY.replace(".build()", ".build().build()")
+    store = analyze(source(tmp_path, java))
+    assert not batch(store)
+    assert [i.reason for i in store.unresolved] == ["unresolved_batch_builder"]
+
+
+def test_alias_literal_on_the_signature_line_is_not_a_builder_name(tmp_path):
+    java = JOB_ONLY.replace("@Bean\n    public", '@Bean("syncOrders") public')
+    store = analyze(source(tmp_path, java))
+    job = next(f for f in store.facts if f.fact_type == "job")
+    job.relation = "defines_job"
+    job.id = fact_id(store.repository, job, FILE, job.object)
+    store.references()
+    assert not trace(scan(tmp_path), store)
+
+
+@pytest.mark.parametrize("kind", ["Job", "Step"])
+def test_explicit_names_still_point_to_literals_with_new_return_types(tmp_path, kind):
+    java = CONFIG.replace(
+        f"{kind}Builder(catalog)", f'{kind}Builder("explicitName", catalog)'
+    )
+    if kind == "Job":
+        java = java.replace(
+            ".start(stage).build()", ".start(stage).end().build().build()"
+        )
+    store = analyze(source(tmp_path, java))
+    assert not store.unresolved
+    ref = batch(store)[
+        (
+            kind.lower(),
+            "defines_" + kind.lower(),
+            "demo.Config",
+            "explicitName",
+            "production",
+        )
+    ]
+    assert ref == (FILE, 12 if kind == "Job" else 17, "explicitName", "Spring Batch")
+    assert trace(scan(tmp_path), store)
+    body = generate(store)[1]["README.md"]
+    assert f"- {kind} `explicitName`" in body
+    assert f"- {kind} の Bean 宣言メソッド" not in body
+
+
+def test_same_named_literal_does_not_cover_a_method(tmp_path, monkeypatch):
+    java = JOB_ONLY.replace("(catalog).start", '("syncOrders", catalog).start')
+    root = source(tmp_path / "input", java)
+    groups = [["sync", "job", "syncOrders", FILE, 11]]
+    (tmp_path / "features.json").write_text(json.dumps({"batch": groups}))
+    monkeypatch.setattr(oss_reference, "DATA", tmp_path)
+    store = analyze(root)
+    evaluation = evaluate_preview(root, "batch", store, *generate(store))
+    assert evaluation["extraction"] == evaluation["coverage"] == [0, 1]
+    assert evaluation["features"] == {"sync": "missing_analysis"}
+    assert evaluation["errors"] == [0, 2] and evaluation["unchecked"] == 0

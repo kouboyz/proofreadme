@@ -29,6 +29,8 @@ LABELS = {
     "declares": "HTTP マッピング",
     "defines_job": "Job",
     "defines_step": "Step",
+    "declares_job_bean": "Job の Bean 宣言メソッド",
+    "declares_step_bean": "Step の Bean 宣言メソッド",
     "has_step": "Step",
     "declares_class": "公開クラス",
     "declares_record": "公開レコード",
