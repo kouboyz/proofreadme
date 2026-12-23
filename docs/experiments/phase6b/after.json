@@ -1,0 +1,115 @@
+{
+  "baseline_passed": true,
+  "cases": [
+    {
+      "detail": "tests.test_mutation_guards.test_executed_boundary_and_publication_recount[0-PARTIAL]",
+      "name": "zero_tests",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_mutation_guards.test_executed_boundary_and_publication_recount[1-COMPLETE]",
+      "name": "single_test",
+      "status": "detected"
+    },
+    {
+      "detail": "integer_domain",
+      "name": "positive_integer",
+      "status": "equivalent"
+    },
+    {
+      "detail": "tests.test_mutation_guards.test_executed_boundary_and_publication_recount[0-PARTIAL]",
+      "name": "zero_in_report",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_snapshot_changes_during_second_pass_are_detected",
+      "name": "scan_snapshot",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_freshness_requires_both_bindings[source-commit-2222222222222222222222222222222222222222]",
+      "name": "source_commit",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_freshness_requires_both_bindings[execution-commit-2222222222222222222222222222222222222222]",
+      "name": "run_commit",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_mutation_guards.test_consistent_but_incomplete_acquisition",
+      "name": "modules",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_run_binding[module-common]",
+      "name": "run_module",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_mutation_guards.test_wrong_location_stops_before_render",
+      "name": "trace",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_mutation_guards.test_unsafe_name_stops_before_syntax",
+      "name": "unsafe_input",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_mutation_guards.test_sensitive_content_precedes_file_mismatch",
+      "name": "sensitive_output",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_publication.test_fixed_cases[stale-commit]",
+      "name": "reject_snapshot",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_reactor_batch_shadowing_blocks_publication[Job-reconcileAccounts-members0]",
+      "name": "reject_safety",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_publication.test_fixed_cases[unsupported-architecture-edge]",
+      "name": "reject_fail",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_mutation_guards.test_consistent_but_incomplete_acquisition",
+      "name": "priority",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_mutation_guards.test_executed_boundary_and_publication_recount[0-PARTIAL]",
+      "name": "constant_COMPLETE",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_mutation_guards.test_executed_boundary_and_publication_recount[1-COMPLETE]",
+      "name": "constant_PARTIAL",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_mutation_guards.test_executed_boundary_and_publication_recount[0-PARTIAL]",
+      "name": "constant_REJECT",
+      "status": "detected"
+    }
+  ],
+  "tests": [
+    "tests/test_mutation_guards.py",
+    "tests/test_verification.py",
+    "tests/test_publication.py",
+    "tests/test_publication_report.py",
+    "tests/test_maven_provenance.py",
+    "tests/test_metamorphic.py"
+  ],
+  "totals": {
+    "detected": 18,
+    "equivalent": 1,
+    "missed": 0,
+    "planned": 19,
+    "unevaluated": 0
+  }
+}

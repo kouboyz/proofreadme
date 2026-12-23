@@ -1,0 +1,114 @@
+{
+  "baseline_passed": true,
+  "cases": [
+    {
+      "detail": null,
+      "name": "zero_tests",
+      "status": "missed"
+    },
+    {
+      "detail": null,
+      "name": "single_test",
+      "status": "missed"
+    },
+    {
+      "detail": "integer_domain",
+      "name": "positive_integer",
+      "status": "equivalent"
+    },
+    {
+      "detail": null,
+      "name": "zero_in_report",
+      "status": "missed"
+    },
+    {
+      "detail": "tests.test_verification.test_snapshot_changes_during_second_pass_are_detected",
+      "name": "scan_snapshot",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_freshness_requires_both_bindings[source-commit-2222222222222222222222222222222222222222]",
+      "name": "source_commit",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_freshness_requires_both_bindings[execution-commit-2222222222222222222222222222222222222222]",
+      "name": "run_commit",
+      "status": "detected"
+    },
+    {
+      "detail": null,
+      "name": "modules",
+      "status": "missed"
+    },
+    {
+      "detail": "tests.test_verification.test_run_binding[module-common]",
+      "name": "run_module",
+      "status": "detected"
+    },
+    {
+      "detail": null,
+      "name": "trace",
+      "status": "missed"
+    },
+    {
+      "detail": null,
+      "name": "unsafe_input",
+      "status": "missed"
+    },
+    {
+      "detail": null,
+      "name": "sensitive_output",
+      "status": "missed"
+    },
+    {
+      "detail": "tests.test_publication.test_fixed_cases[stale-commit]",
+      "name": "reject_snapshot",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_reactor_batch_shadowing_blocks_publication[Job-reconcileAccounts-members0]",
+      "name": "reject_safety",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_publication.test_fixed_cases[unsupported-architecture-edge]",
+      "name": "reject_fail",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_publication.test_fixed_cases[contradiction-before-missing]",
+      "name": "priority",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_reactor_batch_shadowing_blocks_publication[Job-reconcileAccounts-members0]",
+      "name": "constant_COMPLETE",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_reactor_batch_shadowing_blocks_publication[Job-reconcileAccounts-members0]",
+      "name": "constant_PARTIAL",
+      "status": "detected"
+    },
+    {
+      "detail": "tests.test_verification.test_cli_roundtrip_and_protected_inputs",
+      "name": "constant_REJECT",
+      "status": "detected"
+    }
+  ],
+  "tests": [
+    "tests/test_verification.py",
+    "tests/test_publication.py",
+    "tests/test_publication_report.py",
+    "tests/test_maven_provenance.py",
+    "tests/test_metamorphic.py"
+  ],
+  "totals": {
+    "detected": 11,
+    "equivalent": 1,
+    "missed": 7,
+    "planned": 19,
+    "unevaluated": 0
+  }
+}
