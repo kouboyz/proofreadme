@@ -1,0 +1,68 @@
+{
+  "before": {
+    "batch": {
+      "analysis_ns": 2516666,
+      "peak_rss_bytes": 39485440
+    },
+    "guava": {
+      "analysis_ns": 1388673541,
+      "peak_rss_bytes": 113410048
+    },
+    "json": {
+      "analysis_ns": 72207916,
+      "peak_rss_bytes": 47693824
+    },
+    "jsoup": {
+      "analysis_ns": 203104166,
+      "peak_rss_bytes": 52051968
+    },
+    "rest": {
+      "analysis_ns": 1921625,
+      "peak_rss_bytes": 39469056
+    }
+  },
+  "after": {
+    "batch": {
+      "analysis_ns": 2436500,
+      "peak_rss_bytes": 39649280
+    },
+    "guava": {
+      "analysis_ns": 1396809750,
+      "peak_rss_bytes": 113311744
+    },
+    "json": {
+      "analysis_ns": 71855708,
+      "peak_rss_bytes": 47628288
+    },
+    "jsoup": {
+      "analysis_ns": 199921250,
+      "peak_rss_bytes": 52035584
+    },
+    "rest": {
+      "analysis_ns": 1762958,
+      "peak_rss_bytes": 39600128
+    }
+  },
+  "repeat": {
+    "batch": {
+      "analysis_ns": 2568834,
+      "peak_rss_bytes": 39649280
+    },
+    "guava": {
+      "analysis_ns": 1544645709,
+      "peak_rss_bytes": 113360896
+    },
+    "json": {
+      "analysis_ns": 78356625,
+      "peak_rss_bytes": 47792128
+    },
+    "jsoup": {
+      "analysis_ns": 223607875,
+      "peak_rss_bytes": 51920896
+    },
+    "rest": {
+      "analysis_ns": 1680792,
+      "peak_rss_bytes": 39534592
+    }
+  }
+}

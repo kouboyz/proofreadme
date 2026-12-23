@@ -22,7 +22,8 @@ Java／Mavenの静的解析結果から、7項目のREADME、ローカルSVGバ�
 既存のCI記録ではコミットと実行環境の対応を確認できず、ビルドとテストの手順を省いています。
 
 [JavaとMavenの根拠の確認](docs/verification.md#javaとmavenの根拠を確認する) では、
-同名の独自アノテーションによるHTTP操作の誤認を防ぎ、親POMから継承したプロパティの宣言をたどります。
+[非標準のソース配置](docs/phase6f.md#追加レビュー後の再評価)でも同名の独自アノテーションによる
+HTTP操作の誤認を防ぎ、親POMから継承したプロパティの宣言をたどります。
 Phase 5eではSpring BatchのJobとStepについて、`@Bean` の戻り値とBuilderの両方が
 Spring Batchの型だと確認できた定義だけを掲載します。
 

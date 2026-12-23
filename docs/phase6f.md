@@ -102,3 +102,18 @@ Javaの構文解析と名前解決から外します。Android側のPOMに基づ
 | JSON-java | 71.70 | 71.69 | 76.14 | 45.48 | 45.42 | 45.53 |
 | jsoup | 197.75 | 200.46 | 208.16 | 49.02 | 49.41 | 49.45 |
 | Guava | 2,325.59 | 2,354.59 | 1,408.83 | 120.00 | 120.31 | 108.22 |
+
+## 追加レビュー後の再評価
+
+[#16の指摘](https://github.com/kouboyz/proofreadme/pull/16#discussion_r5030147109)を
+[合成ケース](../tests/test_maven_production_sources.py)で再現しました。
+`core/code/src/GetMapping.java` と `core/code/src/my/App.java` が同じパッケージにあっても、
+前者だけが `core/code` に属し、Spring MVCのワイルドカードimportから架空の `GET /false` を掲載していました。
+修正後は両方とも `core` に属します。独自アノテーションとの衝突は `unresolved_annotation` として残り、
+見本からAPIとバッジが外れ、公開判定は REJECT です。Springの型を明示的にimportした正例は
+APIを掲載でき、実行証明がないため PARTIAL です。
+
+修正前の `b06930b` と修正後2回の計測で、固定した公開OSS5件の比較JSON、README見本、
+バッジはバイト単位で一致しました。上表は当初の計測値です。
+[追加計測の時間と最大RSS](experiments/phase6f-review-metrics.json) は別に記録しています。
+今回の不具合は公開OSS5件の掲載結果だけでは検出できませんでした。

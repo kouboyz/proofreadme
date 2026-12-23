@@ -280,11 +280,11 @@ def test_inherited_source_must_match_declaration_all_the_way_to_origin(tmp_path)
         generate(store)
 
 
-def shadowed_mapping(root):
+def shadowed_mapping(root, peer="core/code/src/GetMapping.java"):
     pom(root, "core", "<sourceDirectory>code/src</sourceDirectory>")
     write(
         root,
-        "core/code/src/GetMapping.java",
+        peer,
         "package my; @interface GetMapping { String value(); }",
     )
     write(
@@ -352,17 +352,26 @@ def test_declared_root_assigns_owner_independently_of_java_usage(tmp_path):
     assert not store.unresolved and trace(snapshot, store)
 
 
+@pytest.mark.parametrize(
+    ("peer", "build_tool"),
+    [
+        ("core/code/src/GetMapping.java", None),
+        ("core/code/src/main/GetMapping.java", "Gradle"),
+    ],
+)
 def test_saved_inventory_cannot_hide_a_package_annotation_in_an_inferred_module(
-    tmp_path,
+    tmp_path, peer, build_tool
 ):
     from proofreadme.analysis import extract
 
-    shadowed_mapping(tmp_path)
+    shadowed_mapping(tmp_path, peer)
     previous = scan(tmp_path)
     # Reproduce the old module assignment, including the non-public annotation
     # that has no standalone fact for the generation checks to inspect.
-    previous.files["core/code/src/GetMapping.java"].module = "core/code"
+    previous.files[peer].module = "core/code"
     stale = extract(previous)
+    next(s for s in stale.files if s.file == peer).build_tool = build_tool
+    stale.references()
     assert any(f.object == "GET /false" for f in stale.facts)
     with pytest.raises(ValueError):
         generate(stale)

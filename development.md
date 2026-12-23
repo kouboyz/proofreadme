@@ -635,9 +635,12 @@ diff -u docs/experiments/phase6d/guava/README.md "$work/after/guava/README.md"
 
 [判定範囲](docs/architecture.md#mavenの本番ソース配置) · [合成ケース](tests/test_maven_production_sources.py) · [比較と見本](docs/phase6f.md)
 
-#15を起点に、親の相対パスを継承する本番型と、同じ本番ルート内外のテスト用型を合成しました。
+[#15](https://github.com/kouboyz/proofreadme/pull/15)を起点に、親の相対パスを継承する本番型と、同じ本番ルート内外のテスト用型を合成しました。
 修正前は最初の15件中14件が失敗しました。子の上書き、親の不一致、追加のテスト用ルート、
 同名型の衝突、出典の削除やIDを再計算した改変も検査します。
+[追加レビューの再現](docs/phase6f.md#追加レビュー後の再評価)では、宣言されたソースルート直下に
+独自アノテーションを置き、パッケージ配下でのワイルドカードimportと明示的なimportを比較します。
+古い所属が残った目録とビルド種別を変更した目録も検査します。
 [Android Javaの合成テスト](tests/test_android_java_scope.py)では対象外パス、通常版との同名型、
 対象外の依存先、テスト依存、入力の安全検査と旧版の出典の拒否を確認します。通常のpytestには公開OSSを使いません。
 

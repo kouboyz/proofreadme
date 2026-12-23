@@ -16,7 +16,7 @@ from ..analysis.evidence import (
 from ..analysis.java import VERBS
 from ..analysis.maven import MAX_PARENT_DEPTH, TECH, source_path
 from ..analysis.records import FLAGS, GOALS, identifier, relative
-from ..analysis.scanner import classify, module_for
+from ..analysis.scanner import TOOLS, classify, module_for
 from .contract import (
     BADGES,
     EDGES,
@@ -189,7 +189,7 @@ def check_edges(store: EvidenceStore, refs: dict[str, Evidence]) -> None:
 def production_roots(
     store: EvidenceStore, refs: dict[str, Evidence]
 ) -> dict[str, PurePosixPath]:
-    """A sourceDirectory may support unknown Java paths only in its Maven lineage."""
+    """Check the Maven lineage of every effective sourceDirectory."""
     projects = {
         f.module: refs[f.evidence_id].file
         for f in store.facts
@@ -245,13 +245,39 @@ def production_roots(
     return roots
 
 
+def declared_java_files(
+    store: EvidenceStore, roots: dict[str, PurePosixPath]
+) -> set[str]:
+    """Check even non-public package peers that have no published facts."""
+    declared = set()
+    if not roots:
+        return declared
+    builds = set()
+    for src in store.files:
+        path = PurePosixPath(src.file)
+        tool = TOOLS.get(path.name)
+        if src.build_tool != tool:
+            raise ValueError("invalid build tool")
+        if tool:
+            builds.add(path.parent)
+    for src in store.files:
+        if not src.file.endswith(".java"):
+            continue
+        path = PurePosixPath(src.file)
+        owner = module_for(path, builds)
+        if roots.get(owner) in path.parents:
+            if src.module != owner or src.language != "Java":
+                raise ValueError("invalid Java source owner")
+            declared.add(src.file)
+    return declared
+
+
 def check_inputs(store: EvidenceStore) -> None:
     if not identifier(store.repository) or not all(relative(m) for m in store.modules):
         raise ValueError("invalid name")
     refs = {r.id: r for r in store.evidence}
     files = {s.file: s for s in store.files}
-    roots = production_roots(store, refs)
-    builds = {PurePosixPath(s.file).parent for s in store.files if s.build_tool}
+    declared = declared_java_files(store, production_roots(store, refs))
     active = {s.module for s in store.files if s.usage in {"production", "build"}}
     root = next(
         (
@@ -272,13 +298,7 @@ def check_inputs(store: EvidenceStore) -> None:
             continue
         path = PurePosixPath(ref.file)
         usage = classify(path)
-        if (
-            usage == "unknown"
-            and ref.extractor == "java"
-            and src.language == "Java"
-            and roots.get(src.module) in path.parents
-            and module_for(path, builds) == src.module
-        ):
+        if usage == "unknown" and ref.extractor == "java" and ref.file in declared:
             usage = "production"
         if not (
             relative(ref.file)

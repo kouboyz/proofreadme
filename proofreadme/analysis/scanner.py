@@ -211,7 +211,11 @@ def scan(repo: Path) -> Snapshot:
         owner = module_for(path, build_roots)
         relative = path.relative_to(owner)
         layout = snapshot.source_layouts.get(owner)
-        declared = layout is not None and layout.directory in relative.parents
+        declared = (
+            src.language == "Java"
+            and layout is not None
+            and layout.directory in relative.parents
+        )
         if src.usage == "excluded":
             # A dedicated build or a matching sourceDirectory owns the file.
             # A loose android/ file alone does not exclude the repository root.
@@ -219,6 +223,10 @@ def scan(repo: Path) -> Snapshot:
                 src.module = owner
                 snapshot.excluded_java_modules.add(owner)
             continue
+        # Package peers must share an owner even when their path-based usages
+        # differ. Assign ownership before applying any test exclusions.
+        if declared:
+            src.module = owner
         if any(
             p in group
             for group in tests.get(owner, ())
@@ -226,9 +234,7 @@ def scan(repo: Path) -> Snapshot:
             for p in relative.parents
         ):
             src.usage = "test"
-            continue
-        if declared and src.language == "Java" and src.usage == "unknown":
-            src.module = owner
+        elif declared and src.usage == "unknown":
             src.usage = "production"
     snapshot.id = digest(
         [directories, list(files), hashes, [i.model_dump() for i in issues]]
