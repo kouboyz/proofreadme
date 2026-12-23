@@ -539,3 +539,14 @@ cmp reports/before.json docs/experiments/phase6b/before.json
 uv run --offline python -m tools.mutations > reports/after.json
 cmp reports/after.json docs/experiments/phase6b/after.json
 ```
+
+## Phase 6cの故障注入
+
+[誤記の種類と期待する診断](docs/verification.md#phase-6cの故障注入) を先に固定します。
+正常な保存物の再検証と、各故障での拒否理由・該当欄・公開判定・保存物の不変性を検査します。
+2行目は外部の構文検査ツールを導入済みの環境で実行します。
+
+```sh
+uv run --offline pytest tests/test_fault_injection.py
+PROOFREADME_REAL_SYNTAX=1 uv run --offline pytest tests/test_fault_injection.py
+```

@@ -6,6 +6,7 @@ API、バッチ、ライブラリなど、約500のリポジトリに向けて�
 
 **Phase 6aでは[入力を変えたときの掲載内容と公開判定](docs/evaluation.md#phase-6aの入力変更)を検査します。**
 [Phase 6bの変異試験](docs/evaluation.md#phase-6bのミューテーションテスト)では、回帰テスト追加で重要な変異の検出が11/18件から18/18件になりました。
+[Phase 6cの故障注入](docs/verification.md#phase-6cの故障注入)では、監査記録まで合わせた誤記を含む30通りを拒否しました。
 Java／Mavenの静的解析結果から、7項目のREADME、ローカルSVGバッジ、監査記録を作成します。
 [合成10件の判定](docs/experiments/phase5d.json) は全件が部分版でした。
 既存のCI記録ではコミットと実行環境の対応を確認できず、ビルドとテストの手順を省いています。
