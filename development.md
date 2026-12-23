@@ -513,3 +513,14 @@ reactorの一時コピーに独自のJob・Stepと各Builderを加え、変更�
 で記録も比較できます。
 
 [READMEに戻る](README.md)
+
+## Phase 6aのメタモルフィックテスト
+
+[入力ごとの期待差分](docs/evaluation.md#phase-6aの入力変更) を定義してから、
+解析、固定ルール生成、検証、公開判定を通します。HTTPのパスはHypothesisで8例を生成します。
+通常は外部構文検査だけを模擬します。2行目は上記のNode.jsとChromeの用意が必要です。
+
+```sh
+uv run --offline pytest tests/test_metamorphic.py
+PROOFREADME_REAL_SYNTAX=1 uv run --offline pytest tests/test_metamorphic.py
+```
