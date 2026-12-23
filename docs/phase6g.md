@@ -1,0 +1,55 @@
+# Phase 6g　GuavaのJava import参照を独立に照合
+
+[Phase 6f](phase6f.md)で未測定だった2件を、参照元のimport文と参照先の型宣言から確認しました。
+公開OSS5件の見本で**照合できた掲載事実は34件から36件に増え、未測定は2件から0件になりました**。
+5件の見本とバッジは変更前と同一です。代表宣言の掲載は3/13件で、公開判定は全件REJECTのままです。
+
+## Guavaの2件の出典
+
+[アーキテクチャ欄を含む見本](experiments/phase6g/guava/README.md)の各参照を、
+固定コミット `43fd13441dc6637fd669d27ebe12fe000eb956d6` 上で確認しました。
+表の左側のモジュールが右側の型を明示的にimportしています。
+
+| 参照元とimport行 | 完全修飾名 | 通常版 `guava` の型宣言 |
+| --- | --- | --- |
+| `guava-testlib` の [MultisetSerializationTester.java 23行](https://github.com/google/guava/blob/43fd13441dc6637fd669d27ebe12fe000eb956d6/guava-testlib/src/com/google/common/collect/testing/google/MultisetSerializationTester.java#L23) | `com.google.common.collect.Multiset` | [Multiset.java 95行](https://github.com/google/guava/blob/43fd13441dc6637fd669d27ebe12fe000eb956d6/guava/src/com/google/common/collect/Multiset.java#L95) の公開インターフェース |
+| `guava-gwt` の [LocalCache.java 25行](https://github.com/google/guava/blob/43fd13441dc6637fd669d27ebe12fe000eb956d6/guava-gwt/src-super/com/google/common/cache/super/com/google/common/cache/LocalCache.java#L25) | `com.google.common.base.Ticker` | [Ticker.java 31行](https://github.com/google/guava/blob/43fd13441dc6637fd669d27ebe12fe000eb956d6/guava/src/com/google/common/base/Ticker.java#L31) の公開クラス |
+
+`guava-testlib` はテスト支援ライブラリです。参照元はこのライブラリ自身の本番ソースで、
+[親POM](https://github.com/google/guava/blob/43fd13441dc6637fd669d27ebe12fe000eb956d6/pom.xml#L150-L151)が指定する `src` 配下にあります。
+GWT側の参照元は `src-super` 配下です。参照先にはどちらもAndroid版の同名型があります。
+Phase 6fの[対象範囲](architecture.md#android-javaの扱い)を維持し、直下の `android/` 配下のJavaを除きました。
+
+## 固定した5件での比較
+
+[変更前のmain](https://github.com/kouboyz/proofreadme/tree/21774008a6e4c80bdf21139e0acb8f2df206d70b)で
+[Phase 6fの比較結果](experiments/phase6f/comparison.json)と見本を再現してから、
+[独立照合](evaluation.md#phase-6gのjava参照の照合)を追加しました。
+[コミット・範囲・アーカイブ](../fixtures/oss/pins.json)と[代表宣言13件の出典](../fixtures/oss/features.json)を固定し、
+解析・生成・検証・公開判定は変更していません。対象のコード、ビルド、フックの実行、
+外部へのソース送信、CI実行証明の付与はありません。
+
+| 検査用の見本 | 誤記 / 照合事実　変更前 → 後 | 未測定　変更前 → 後 | 代表宣言の掲載 | 停止理由 |
+| --- | ---: | ---: | ---: | --- |
+| [REST](experiments/phase6g/rest/README.md) | 0/3 → 0/3 | 0 → 0 | 1/1 | extraction_gap |
+| [Batch](experiments/phase6g/batch/README.md) | 0/5 → 0/5 | 0 → 0 | 0/2 | extraction_gap |
+| [JSON-java](experiments/phase6g/json/README.md) | 0/6 → 0/6 | 0 → 0 | 1/3 | unsafe_input |
+| [jsoup](experiments/phase6g/jsoup/README.md) | 0/6 → 0/6 | 0 → 0 | 1/3 | unsafe_input |
+| [Guava](experiments/phase6g/guava/README.md) | 0/14 → 0/16 | 2 → 0 | 0/4 | unsafe_input |
+| **合計** | **0/34 → 0/36** | **2 → 0** | **3/13** | **REJECT 5件** |
+
+[変更後の比較JSON](experiments/phase6g/comparison.json)では全5件を採点し、評価不能は0件でした。
+ファイル数、抽出事実2,638件、未解決375件とその理由、7欄の生成・検証結果、公開判定はすべて変更前と一致します。
+Guavaは安全検査で停止し、7欄の検証は未実施です。見本の独立採点は公開判定に使いません。
+
+[変更前の計測](experiments/phase6g-before-metrics.json)と[変更後の計測](experiments/phase6g/metrics.json)には、
+解析時間と解析終了時点までのプロセスの最大RSSを保存しました。独立照合自体の負荷と文章の自然さは未測定です。
+[再現手順](../development.md#phase-6gの再現手順)で計測値を除く2回の出力が一致します。
+
+## 測定範囲と残る課題
+
+- 確認したのは見本に掲載された2件の静的な参照です。コンパイル時のクラスパスや実行時の利用は未測定です。
+  ワイルドカード、static import、複数行の宣言など未対応の表記や、一意性が不明な参照は未測定に残します。
+- Guavaの代表4型のうち3型は掲載順で主要機能の枠から漏れ、1型は未抽出です。
+  次は掲載上限を維持した選定改善と、未抽出の原因の切り分けが必要です。
+  公開に向けては5件の停止理由を個別に検証する課題も残ります。

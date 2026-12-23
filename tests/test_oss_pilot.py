@@ -394,3 +394,57 @@ def test_android_java_exclusion_keeps_the_pinned_inputs_and_unchecked_claims_vis
             for c in claims
             if c["check"] == "unchecked"
         } == {("guava-gwt", "imports", "guava"), ("guava-testlib", "imports", "guava")}
+
+
+def test_phase6g_only_confirms_the_two_pinned_java_imports():
+    from pathlib import Path
+
+    previous, current = (Path("docs/experiments", p) for p in ("phase6f", "phase6g"))
+    expected = json.loads((previous / "comparison.json").read_bytes())
+    actual = json.loads((current / "comparison.json").read_bytes())
+    expected["totals"].update(errors=[0, 36], unchecked=0)
+    (guava,) = [c["evaluation"] for c in expected["cases"] if c["key"] == "guava"]
+    guava.update(errors=[0, 16], unchecked=0)
+    # Independent file and line anchors from the pinned Guava source tree.
+    anchors = {
+        "guava-testlib": (
+            "guava-testlib/src/com/google/common/collect/testing/google/MultisetSerializationTester.java",
+            23,
+            "com.google.common.collect.Multiset",
+            "guava/src/com/google/common/collect/Multiset.java",
+            95,
+            "interface",
+        ),
+        "guava-gwt": (
+            "guava-gwt/src-super/com/google/common/cache/super/com/google/common/cache/LocalCache.java",
+            25,
+            "com.google.common.base.Ticker",
+            "guava/src/com/google/common/base/Ticker.java",
+            31,
+            "class",
+        ),
+    }
+    for claim in guava["claims"]:
+        if claim["check"] != "unchecked":
+            continue
+        origin, line, symbol, target, number, kind = anchors.pop(claim["module"])
+        assert (claim["file"], claim["line"]) == (origin, line)
+        assert claim["subject"] == claim["module"] and claim["value"] == "guava"
+        assert claim["relation"] == "imports" and claim["sections"] == ["architecture"]
+        claim.update(
+            check="supported",
+            symbol=symbol,
+            target={"file": target, "line": number, "kind": kind},
+        )
+    assert not anchors
+    assert actual == expected
+    assert actual["totals"] == summarize(actual["cases"])
+
+    def previews(root):
+        return {
+            path.relative_to(root): path.read_bytes()
+            for path in root.rglob("*")
+            if path.suffix in {".md", ".svg"}
+        }
+
+    assert previews(current) == previews(previous)

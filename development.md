@@ -553,7 +553,7 @@ PROOFREADME_REAL_SYNTAX=1 uv run --offline pytest tests/test_fault_injection.py
 
 初回の比較対象は [#14](https://github.com/kouboyz/proofreadme/pull/14) の
 `a8478a156ebd63f27ff885205f28c565985a228a` です。以下の最終行で初回結果と一致するのはこの版です。
-現在の版での照合は [Phase 6fの手順](#phase-6fの再現手順) を使います。
+現在の版での照合は [Phase 6gの手順](#phase-6gの再現手順) を使います。
 
 [比較と限界](docs/phase6d.md) · [掲載事実の出典](docs/phase6d-sources.md) ·
 [許可した5件の固定版](fixtures/oss/pins.json) · [代表宣言の正解](fixtures/oss/features.json)
@@ -656,7 +656,7 @@ PROOFREADME_REAL_SYNTAX=1 uv run pytest tests/test_maven_test_sources.py tests/t
 [Phase 5dの公開判定](#phase-5dの公開判定)は同じ入力で照合します。
 OSSの実測は[Phase 6d](#phase-6dの先行評価)でハッシュを確認した5アーカイブを使います。
 `work` は取得時のディレクトリです。最初に#15で[Phase 6eの手順](#phase-6eの再現手順)を実施し、
-その後この版で新規出力先に2回記録します。Android Javaを含む中間結果は
+その後、#16のマージ時点 `21774008a6e4c80bdf21139e0acb8f2df206d70b` で新規出力先に2回記録します。Android Javaを含む中間結果は
 `ed4a80175621256568fac2ee4a9602012132e8b9` で同じ手順を使って測定し、
 [別のディレクトリ](docs/experiments/phase6f-with-android)に保存しています。
 
@@ -709,5 +709,40 @@ print(Counter(files[i.file] for i in store.unresolved if i.reason == "ambiguous_
 PY
 done
 ```
+
+## Phase 6gの再現手順
+
+[独立照合の仕様](docs/evaluation.md#phase-6gのjava参照の照合) · [5件の結果と出典](docs/phase6g.md)
+
+実装前の[合成テスト](tests/test_oss_imports.py)で、正しい参照も行番号・向き・完全修飾名の違う参照も
+未測定になることを再現しました。抽出済みの結果を固定し、参照元だけを書き換える検査も行います。
+[保存結果のテスト](tests/test_oss_pilot.py)では2組の出典を固定し、採点以外の差分がないことを確認します。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_oss_imports.py tests/test_oss_pilot.py tests/test_oss_sources.py
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+実測には[Phase 6dの取得手順](#phase-6dの先行評価)の同じ `$work/archives` を使います。
+先に[Phase 6fの手順](#phase-6fの再現手順)で比較元を確認し、Phase 6gでは未使用の出力先に記録します。
+
+```sh
+for run in phase6g phase6g-repeat
+do
+  uv run python -m tools.oss_pilot --archives "$work/archives" \
+    --output-dir "$work/$run" || test "$?" = 1
+done
+diff -r -x metrics.json "$work/phase6g" "$work/phase6g-repeat"
+diff -r -x metrics.json docs/experiments/phase6g "$work/phase6g"
+diff -r -x metrics.json -x comparison.json docs/experiments/phase6f "$work/phase6g"
+diff -u docs/experiments/phase6f/comparison.json "$work/phase6g/comparison.json"
+```
+
+5件ともREJECTのため評価コマンドの終了コードは1です。最初の差分3つは空になります。
+最後の差分はGuavaの参照2件と、Guava・全体の未測定件数と誤記の分母だけです。
+計測値は毎回変わるため別ファイルで比較します。
 
 [READMEに戻る](README.md)

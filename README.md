@@ -4,13 +4,12 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
-**Phase 6fでGuavaの親POMから本番ソースの配置を認識できるようになりました。**
-[直下の `android/` 配下のJava](docs/architecture.md#android-javaの扱い)を対象外としました。
-それ以外では用途未確定だった908件を本番と認識し、テスト用668件の分離を維持しました。
-代表3型は本番として抽出できましたが、主要機能の5枠には入りませんでした。
-公開OSS5件の見本で照合できた34件に誤記はなく、Java参照2件は未測定です。
-代表宣言の掲載は3/13件で、5件とも公開判定は REJECT でした。
-[比較と見本](docs/phase6f.md) · [テスト用途の分離](docs/phase6e.md) · [初回の評価](docs/phase6d.md) · [再解析の注意](docs/evidence-store.md#phase-6fの本番ルート)
+**Phase 6gでGuavaのJava import参照2件を独立に照合しました。**
+参照元のimport文から通常版の `Multiset` と `Ticker` の型宣言まで確認できました。
+公開OSS5件の見本で、未測定は2件から0件になり、照合した掲載事実36件に誤記はありませんでした。
+代表宣言の掲載は3/13件で、5件とも公開判定は REJECT です。
+[比較と出典](docs/phase6g.md) · [本番ソースの認識とAndroid Javaの除外](docs/phase6f.md) ·
+[テスト用途の分離](docs/phase6e.md) · [初回の評価](docs/phase6d.md) · [再解析の注意](docs/evidence-store.md#phase-6fの本番ルート)
 
 Phase 6では[入力変更](docs/evaluation.md#phase-6aの入力変更)と
 [検証・判定の変異](docs/evaluation.md#phase-6bのミューテーションテスト)を試し、
