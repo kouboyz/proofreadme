@@ -214,3 +214,97 @@ def test_comments_in_a_framework_impostors_package(tmp_path, monkeypatch):
         "package org.springframework.batch.core.repository /* note */; public class JobRepository {}"
     )
     assert oss_reference.Reference(tmp_path).check(item, groups) != "supported"
+
+
+@pytest.mark.parametrize(
+    "argument, status",
+    [
+        (" storage ", "supported"),
+        ("/*repo*/storage", "supported"),
+        ("\n // repo\n storage /* catalog */ ", "supported"),
+        ("/* storage */ missing", "wrong_batch_declaration"),
+        ("sto/* not whitespace inside a name */rage", "unchecked"),
+        ("this.storage", "unchecked"),
+        ("storage, other", "unchecked"),
+        ("/* storage */", "unchecked"),
+    ],
+)
+def test_builder_argument_changes_on_frozen_preview(
+    tmp_path, monkeypatch, argument, status
+):
+    from proofreadme.analysis import analyze
+    from proofreadme.generation import generate
+    from tools.oss_pilot import evaluate_preview
+
+    fixture(tmp_path, monkeypatch)
+    store = analyze(tmp_path)
+    audit, files = generate(store)
+    changed = source("step").replace("Builder(storage)", f"Builder({argument})")
+    (tmp_path / FILE).write_text(changed)
+    scores = evaluate_preview(tmp_path, "batch", store, audit, files)
+    (bean,) = [c for c in scores["claims"] if c["relation"] == "declares_step_bean"]
+    assert bean["check"] == status
+    assert scores["unchecked"] == int(status == "unchecked")
+    assert scores["errors"] == [
+        int(status == "wrong_batch_declaration"),
+        len(scores["claims"]) - scores["unchecked"],
+    ]
+    count = int(status == "supported")
+    assert scores["coverage"] == scores["extraction"] == [count, 1]
+    assert scores["features"] == {"calendar": "covered" if count else "unsupported"}
+
+
+@pytest.mark.parametrize(
+    "parent",
+    [
+        "",
+        """<parent><groupId>demo</groupId>
+    <artifactId>base</artifactId><version>1</version><relativePath/></parent>""",
+    ],
+)
+def test_custom_test_root_does_not_compete_with_production(
+    tmp_path, monkeypatch, parent
+):
+    item, groups = fixture(tmp_path, monkeypatch)
+    other = tmp_path / "src/main/java/probes/Backup.java"
+    other.parent.mkdir()
+    other.write_text(
+        source("step")
+        .replace("CalendarConfig", "Backup")
+        .replace("public Step", "protected Step")
+    )
+    pom = tmp_path / "pom.xml"
+
+    def check(directory):
+        pom.write_text(f"""<project>{parent}<build><testSourceDirectory>
+            ${{project.basedir}}/{directory}</testSourceDirectory></build></project>""")
+        return oss_reference.Reference(tmp_path).check(item, groups)
+
+    assert check("src/main/java/probes") == "supported"
+    assert check("src/main/java/probe") == "unchecked"
+    assert check("src/main/java/org") == "test_source"
+
+
+@pytest.mark.parametrize("build", ["build.gradle", "build.gradle.kts", "pom.xml"])
+def test_nested_build_cannot_borrow_outer_bean_ownership(tmp_path, monkeypatch, build):
+    item, groups = fixture(tmp_path, monkeypatch)
+    (tmp_path / "pom.xml").write_text("<project/>")
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "supported"
+    (tmp_path / "src/main/java/org" / build).write_text("invalid")
+    reference = oss_reference.Reference(tmp_path)
+    for module in [".", "src/main/java/org"]:
+        assert reference.check(item | {"module": module}, groups) == "unchecked"
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        "<testSourceDirectory>one</testSourceDirectory><testSourceDirectory>two</testSourceDirectory>",
+        "<sourceDirectory>${unknown}</sourceDirectory>",
+        "<testSourceDirectory>${unknown}</testSourceDirectory>",
+    ],
+)
+def test_unknown_local_layout_does_not_confirm_bean(tmp_path, monkeypatch, build):
+    item, groups = fixture(tmp_path, monkeypatch)
+    (tmp_path / "pom.xml").write_text(f"<project><build>{build}</build></project>")
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"

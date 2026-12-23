@@ -249,6 +249,59 @@ def test_duplicate_method_names_are_not_silently_merged(tmp_path):
     assert [i.reason for i in store.unresolved] == ["ambiguous_batch_method"] * 2
 
 
+@pytest.mark.parametrize("access", ["protected", "private"])
+def test_hidden_bean_blocks_method_label_but_is_never_published(tmp_path, access):
+    other = FILE.replace("Config", "Other")
+    hidden = JOB_ONLY.replace("Config", "Other").replace("public Job", f"{access} Job")
+    alone = analyze(source(tmp_path, hidden, other))
+    assert not batch(alone) and not alone.unresolved
+    assert "syncOrders" not in generate(alone)[1]["README.md"]
+
+    conflict = analyze(source(tmp_path, JOB_ONLY))
+    assert not batch(conflict)
+    assert [(i.file, i.line, i.reason) for i in conflict.unresolved] == [
+        (FILE, 11, "ambiguous_batch_method")
+    ]
+    assert "syncOrders" not in generate(conflict)[1]["README.md"]
+
+    restored = analyze(source(tmp_path, hidden.replace("@Bean", ""), other))
+    assert not restored.unresolved
+    assert list(batch(restored)) == [
+        ("job", "declares_job_bean", "demo.Config", "syncOrders", "production")
+    ]
+    assert "syncOrders" in generate(restored)[1]["README.md"]
+
+
+def test_protected_steps_block_only_the_matching_method_in_scope(tmp_path):
+    source(tmp_path, CONFIG)
+    hidden = (
+        CONFIG.replace("Config", "Other")
+        .replace("public Job", "protected Job")
+        .replace("public Step", "protected Step")
+    )
+    other = FILE.replace("Config", "Other")
+    source(tmp_path, hidden, "sibling/" + other)
+    source(tmp_path, hidden, other.replace("main", "test"))
+    original = analyze(tmp_path)
+    assert not original.unresolved
+    assert {f[3] for f in batch(original)} == {"syncOrders", "loadOrders"}
+
+    # An explicit public builder name remains usable despite a method collision.
+    source(
+        tmp_path, CONFIG.replace("JobBuilder(catalog)", 'JobBuilder("orders", catalog)')
+    )
+    store = analyze(source(tmp_path, hidden, other))
+    assert [(i.file, i.line, i.reason) for i in store.unresolved] == [
+        (FILE, 15, "ambiguous_batch_method")
+    ]
+    assert list(batch(store)) == [
+        ("job", "defines_job", "demo.Config", "orders", "production")
+    ]
+    body = generate(store)[1]["README.md"]
+    assert "- Job `orders`" in body
+    assert "syncOrders" not in body and "loadOrders" not in body
+
+
 def test_test_method_does_not_compete_or_supply_a_badge(tmp_path):
     source(tmp_path, CONFIG, FILE.replace("main", "test"))
     assert "Spring Batch" not in generate(analyze(tmp_path))[1]["README.md"]
