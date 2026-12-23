@@ -223,25 +223,33 @@ class BatchMethods:
             )
 
 
-def spring_batch(unit: Unit, owner: str, method: Node, methods: BatchMethods) -> None:
+def spring_batch(
+    unit: Unit, owner: str, method: Node, methods: BatchMethods, *, eligible: bool
+) -> None:
     result = batch_type(method)
     simple = result.rpartition(".")[2]
     if simple not in {"Job", "Step"}:
         return
-    body = method.child_by_field_name("body")
-    creation = returned_builder(body) if body else None
-    builder = batch_type(creation) if creation else ""
-    if not (unit.batch_candidate(result) or unit.batch_candidate(builder)):
-        return
-
-    # A block-local class can hide the builder, but not the return type.
-    signature = replace(unit, local=unit.local | type_parameters(method))
+    # A Bean can compete for the method label regardless of its visibility,
+    # builder shape or explicit name. Only eligible methods supply facts.
     src = unit.source
     kind = simple.lower()
     name = method.child_by_field_name("name")
     key = (src.module, src.usage, kind, text(name))
-    # Even a Bean with a literal builder name can have the same method name.
-    methods.counts[key] += 1
+    candidate = unit.batch_candidate(result)
+    if candidate:
+        methods.counts[key] += 1
+    if not eligible:
+        return
+
+    body = method.child_by_field_name("body")
+    creation = returned_builder(body) if body else None
+    builder = batch_type(creation) if creation else ""
+    if not (candidate or unit.batch_candidate(builder)):
+        return
+
+    # A block-local class can hide the builder, but not the return type.
+    signature = replace(unit, local=unit.local | type_parameters(method))
     if creation and signature.qualify(result) in BATCH_RESULTS[simple]:
         local = {
             name
@@ -318,11 +326,13 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
             if method.type != "method_declaration":
                 continue
             mods = {m.type for m in modifiers(method)}
-            if "private" in mods or "protected" in mods:
-                continue
-            attrs, ambiguous_method = member.annotations(method)
+            eligible = not mods.intersection({"private", "protected"})
+            attrs, ambiguous_method = member.annotations(method, report=eligible)
+            if BEAN in attrs:
+                spring_batch(member, owner, method, methods, eligible=eligible)
             if (
-                not ambiguous_base
+                eligible
+                and not ambiguous_base
                 and not ambiguous_method
                 and (
                     "public" in mods
@@ -331,8 +341,6 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
                 )
             ):
                 endpoints(member, owner, annotations, method, attrs)
-            if BEAN in attrs:
-                spring_batch(member, owner, method, methods)
 
 
 def extract_java(

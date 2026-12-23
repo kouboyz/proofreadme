@@ -9,13 +9,17 @@ API、バッチ、ライブラリなど、約500のリポジトリに向けて�
 固定した公開OSS5件で、代表宣言の抽出は9/13件から11/13件、主要機能への掲載は3/13件から5/13件に増えました。
 見本の掲載事実37件に誤記・未測定はありません。公開判定は引き続き5件とも REJECT です。
 
-[比較と出典](docs/phase6h.md) · [Batchの変更前](docs/experiments/phase6h-before/batch/README.md) ·
+[比較と出典](docs/phase6h.md) ·
+[Batchの変更前](docs/experiments/phase6h-before/batch/README.md) ·
 [変更後](docs/experiments/phase6h/batch/README.md) ·
-[GuavaのJava import参照](docs/phase6g.md) · [本番ソースの認識とAndroid Javaの除外](docs/phase6f.md) ·
+[GuavaのJava import参照](docs/phase6g.md) ·
+[本番ソースの認識とAndroid Javaの除外](docs/phase6f.md) ·
 [テスト用途の分離](docs/phase6e.md) · [初回の評価](docs/phase6d.md) · [再解析の注意](docs/evidence-store.md#spring-batchの名前と出典)
 
-[追加レビュー](docs/phase6g.md#追加レビューでの再評価)では、Mavenの本番ルート直下にある
+[Java参照の追加レビュー](docs/phase6g.md#追加レビューでの再評価)では、Mavenの本番ルート直下にある
 `org.example` などのパッケージも照合し、同名の公開型が競合する参照を図から除きました。
+[Batchの追加レビュー](docs/phase6h.md#追加レビューでの再評価)では、掲載しないメソッドを含めて
+同名のBeanを確認し、所属が不明な宣言は独立評価で未測定としました。
 修正前の保存物を使う場合は、元ソースから再解析してください。
 
 Phase 6では[入力変更](docs/evaluation.md#phase-6aの入力変更)と

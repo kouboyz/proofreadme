@@ -596,3 +596,9 @@ def test_no_implicit_package_proof_for_reclassified_importer(source):
     store = analyze(source)
     assert any(i.reason == "unresolved_import_source" for i in store.unresolved)
     assert "-->" not in generate(store)[1]["README.md"]
+
+
+def test_import_without_optional_technology_is_still_checked(source):
+    claim = CLAIM.copy()
+    del claim["technology"]
+    assert Reference(source).check(claim, []) == "supported"

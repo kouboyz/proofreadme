@@ -344,7 +344,9 @@ class Unit:
             return ""
         return resolved
 
-    def annotations(self, node: Node) -> tuple[dict[str, Node], bool]:
+    def annotations(
+        self, node: Node, *, report: bool = True
+    ) -> tuple[dict[str, Node], bool]:
         annotations = {}
         unresolved = False
         for mod in modifiers(node):
@@ -353,13 +355,16 @@ class Unit:
             name = qualified_name(mod.child_by_field_name("name"))
             resolved = self.qualify(name)
             simple = name.rpartition(".")[2]
-            if not resolved and (
-                simple in VERBS or simple == "Path" or simple.endswith("Mapping")
+            if (
+                report
+                and not resolved
+                and (simple in VERBS or simple == "Path" or simple.endswith("Mapping"))
             ):
                 unresolved = True
                 self.out.issue(self.source.file, "unresolved_annotation", line(mod))
             elif (
-                not resolved
+                report
+                and not resolved
                 and simple == "Bean"
                 and (
                     name == BEAN

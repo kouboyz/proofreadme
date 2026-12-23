@@ -77,8 +77,8 @@ XMLとCIの行番号は `null` で、要素の値や実行IDで探します。
 | `imports` | importを持つモジュールから型を宣言したモジュールへの参照。実際の呼び出しは未確認 |
 | `declares_class`, `declares_interface`, `declares_record` | 公開型の宣言 |
 | `declares` | HTTPマッピングの宣言 |
-| `defines_job`, `has_step`, `defines_step` | XMLのJobとその配下のStep、SpringのBuilderで明示されたJob・Stepの名前 |
-| `declares_job_bean`, `declares_step_bean` | Spring BatchのJob・Stepを返すBean宣言メソッドの名前 |
+| `defines_job`, `has_step`, `defines_step` | XMLのJobと配下のStep、Builderの明示名 |
+| `declares_job_bean`, `declares_step_bean` | Job・Stepを返すBean宣言メソッド名 |
 | `defines_command`, `recorded` | コマンド定義、実行記録。実行の有無を区別 |
 
 Mavenプロパティやコンパイラプラグインの設定から実行JDKのバージョンは分かりません。
@@ -102,7 +102,9 @@ Javaでは `relation` によって `object`、出典の `symbol` と `line` の�
 | `declares_job_bean`, `declares_step_bean` | Bean宣言メソッド名 | メソッド名の識別子 |
 
 同じ綴りでも関係が違えば事実IDが異なります。Beanの別名や実行時の名前は記録しません。
-同じ表示になるメソッドは `ambiguous_batch_method`、型や引数が確定しない候補は
+同名のBeanと競合した掲載候補に `ambiguous_batch_method` を記録します。
+公開メソッド1件と `protected` メソッド1件の重複なら、公開メソッドの行に1件だけ残します。
+型や引数が確定しない候補は
 `unresolved_batch_builder` に残し、式の内容を保存しません。
 既存の事実と出典IDを維持するため、保存形式とJava抽出器の版は据え置きです。
 新しい関係を扱える生成器を使い、旧版の保存物は元ソースから再解析してください。

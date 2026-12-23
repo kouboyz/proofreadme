@@ -24,31 +24,64 @@ CHAIN = rf"(?:\s*{CALL})*\s*\.build\(\);"
 
 def source_kind(reference, name):
     path = PurePosixPath(name)
+    if path.is_relative_to("android"):
+        return "excluded"
     module = reference.owner(name)
-    kind = reference.imports.source_kind(path, module)
-    if kind != "unchecked":
-        return kind
-    # The pilot includes conventional layouts with an external parent. Check
-    # the local test roots even when the full Maven layout cannot be resolved.
+    boundary = next(
+        (p for p in path.parents if p in reference.imports.boundaries), None
+    )
     relative = path.relative_to(module)
-    if len(relative.parts) != 1 and not relative.is_relative_to("src/main/java"):
+    if boundary is None:
+        # Single-unit synthetic inputs have no build file.
+        if relative.is_relative_to("src/test"):
+            return "test_source"
+        if len(relative.parts) == 1 or relative.is_relative_to("src/main/java"):
+            return "production"
         return "unchecked"
-    pom = str(PurePosixPath(module) / "pom.xml")
-    if pom in reference.files:
-        project = reference.poms.get(pom)
-        if project is None:
-            return "unchecked"
-        tests = project.findall("build/testSourceDirectory")
-        for node in [*tests, *additional_tests(project, False)]:
-            if literal(node) in relative.parents:
-                return "test_source"
+
+    project = reference.poms.get(str(boundary / "pom.xml"))
+    if boundary != PurePosixPath(module) or project is None or project.tag != "project":
+        return "unchecked"
+    if len(project.findall("build")) > 1 or len(project.findall("parent")) > 1:
+        return "unchecked"
+    if reference.imports.layouts.get(module) is not None:
+        return reference.imports.source_kind(path, module)
+
+    # The pinned Batch project has an external parent. Allow the conventional
+    # local tree only when the parent is explicitly external and the local
+    # layout is unambiguous. Never fall back across a nested build.
+    tests = project.findall("build/testSourceDirectory")
+    roots = project.findall("build/sourceDirectory")
+    if len(tests) > 1 or len(roots) > 1:
+        return "unchecked"
+    for node in [*tests, *additional_tests(project, False)]:
+        if literal(node) in relative.parents:
+            return "test_source"
+    if relative.is_relative_to("src/test"):
+        return "test_source"
+    parent = project.find("parent")
+    if (
+        parent is None
+        or parent.findtext("relativePath", "../pom.xml").strip()
+        or not all(v and "$" not in v for v in reference.coordinates(parent))
+        or (roots and literal(roots[0]) != PurePosixPath("src/main/java"))
+        or not relative.is_relative_to("src/main/java")
+    ):
+        return "unchecked"
     return "production"
 
 
 def shadowed(reference, path, targets, signature):
     """Withhold credit for framework impostors or competing method labels."""
     for name, file in reference.files.items():
-        if name == path or not name.endswith(".java") or reference.test_source(name):
+        if name == path or not name.endswith(".java"):
+            continue
+        # An unconventional path alone cannot rule out a source-defined
+        # framework type. Skip only known tests and out-of-scope Android code.
+        if (
+            PurePosixPath(name).is_relative_to("android")
+            or source_kind(reference, name) == "test_source"
+        ):
             continue
         body = "\n".join(code(file.read_text()))
         package = re.search(r"\bpackage\s+([^;]+);", body)
@@ -96,6 +129,14 @@ def supported_layout(reference, path, lines, owner, kind, value, literal):
 def check_bean(reference, item, groups):
     path, line = item["file"], item["line"]
     value = item["value"]
+    try:
+        usage = source_kind(reference, path)
+    except ValueError:
+        return "unchecked"
+    if usage != "production":
+        return "test_source" if usage == "test_source" else "unchecked"
+    if reference.owner(path) != item["module"]:
+        return "wrong_module"
     matches = [
         (kind, start)
         for _, kind, name, file, start in groups
@@ -112,7 +153,7 @@ def check_bean(reference, item, groups):
     ((kind, start),) = matches
     literal = item["relation"] == f"defines_{kind}"
     if (
-        item["technology"] != "Spring Batch"
+        item.get("technology") != "Spring Batch"
         or type(line) is not int
         or item.get("symbol", value if literal else None) != value
         or (literal and line <= start)
@@ -125,10 +166,9 @@ def check_bean(reference, item, groups):
 
     raw = reference.files[path].read_text()
     try:
-        usage = source_kind(reference, path)
-        if usage != "production":
-            return "test_source" if usage == "test_source" else "unchecked"
-        lines = code(raw)
+        # A literal next to an identifier is not whitespace. Preserve a
+        # non-identifier token without retaining any of the literal's value.
+        lines = code(raw, literal_marker='""')
         owner = declaration(lines)
         if not owner or not 2 <= start <= len(lines) or owner[1] >= start:
             return "unchecked"
@@ -168,10 +208,21 @@ def check_bean(reference, item, groups):
         if not re.fullmatch(rf'"{re.escape(value)}"(?:,\s*{IDENTIFIER})?', argument):
             return WRONG
     else:
-        if re.findall(IDENTIFIER, parameters).count(argument) != 1:
+        # code() masks comments with whitespace. Trim only the edges so that
+        # separate tokens (including a split identifier) cannot become one.
+        argument = argument.strip()
+        if not re.fullmatch(IDENTIFIER, argument):
+            return "unchecked"
+        occurrences = re.findall(IDENTIFIER, parameters).count(argument)
+        if not occurrences:
             return WRONG
-        if not re.search(
-            rf"(?:^|,)\s*JobRepository\s+{re.escape(argument)}\s*(?:,|$)", parameters
-        ):
+        formal = re.search(
+            rf"(?:^|,)\s*(?:final\s+)?({IDENTIFIER}(?:\.{IDENTIFIER})*)"
+            rf"\s+{re.escape(argument)}\s*(?:,|$)",
+            parameters,
+        )
+        if occurrences != 1 or not formal:
+            return "unchecked"
+        if formal[1] not in {"JobRepository", REPOSITORY}:
             return WRONG
     return "supported"

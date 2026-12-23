@@ -156,6 +156,11 @@ class Reference:
         if path not in self.files:
             return "missing_path"
         relation, value = item["relation"], item["value"]
+        if item.get("technology") == "Spring Batch" or relation in {
+            "declares_job_bean",
+            "declares_step_bean",
+        }:
+            return check_bean(self, item, groups)
         if (
             relation != "imports"
             and set(item["sections"]) != {"tree"}
@@ -166,11 +171,6 @@ class Reference:
             return "wrong_module"
         if relation == "imports":
             return self.imports.check(item)
-        if item["technology"] == "Spring Batch" or relation in {
-            "declares_job_bean",
-            "declares_step_bean",
-        }:
-            return check_bean(self, item, groups)
         if (
             relation.startswith("declares_")
             and self.declaration(path, line, value, relation.removeprefix("declares_"))

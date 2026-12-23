@@ -227,6 +227,8 @@ def test_comments_in_a_framework_impostors_package(tmp_path, monkeypatch):
         ("this.storage", "unchecked"),
         ("storage, other", "unchecked"),
         ("/* storage */", "unchecked"),
+        ('"not a comment" storage', "unchecked"),
+        ('storage "not a comment"', "unchecked"),
     ],
 )
 def test_builder_argument_changes_on_frozen_preview(
@@ -262,11 +264,12 @@ def test_builder_argument_changes_on_frozen_preview(
     <artifactId>base</artifactId><version>1</version><relativePath/></parent>""",
     ],
 )
+@pytest.mark.parametrize("folder", ["src/main/java/probes", "qa"])
 def test_custom_test_root_does_not_compete_with_production(
-    tmp_path, monkeypatch, parent
+    tmp_path, monkeypatch, parent, folder
 ):
     item, groups = fixture(tmp_path, monkeypatch)
-    other = tmp_path / "src/main/java/probes/Backup.java"
+    other = tmp_path / folder / "Backup.java"
     other.parent.mkdir()
     other.write_text(
         source("step")
@@ -280,8 +283,8 @@ def test_custom_test_root_does_not_compete_with_production(
             ${{project.basedir}}/{directory}</testSourceDirectory></build></project>""")
         return oss_reference.Reference(tmp_path).check(item, groups)
 
-    assert check("src/main/java/probes") == "supported"
-    assert check("src/main/java/probe") == "unchecked"
+    assert check(folder) == "supported"
+    assert check(folder + "s") == "unchecked"
     assert check("src/main/java/org") == "test_source"
 
 
@@ -308,3 +311,52 @@ def test_unknown_local_layout_does_not_confirm_bean(tmp_path, monkeypatch, build
     item, groups = fixture(tmp_path, monkeypatch)
     (tmp_path / "pom.xml").write_text(f"<project><build>{build}</build></project>")
     assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"
+
+
+def test_external_parent_cannot_restore_excluded_android_sources(tmp_path, monkeypatch):
+    item, groups = fixture(tmp_path, monkeypatch)
+    (tmp_path / "android").mkdir()
+    (tmp_path / "src").rename(tmp_path / "android/src")
+    (tmp_path / "android/pom.xml").write_text("""<project><parent>
+        <groupId>demo</groupId><artifactId>base</artifactId><version>1</version>
+        <relativePath/></parent></project>""")
+    name = "android/" + FILE
+    groups[0][3] = name
+    assert (
+        oss_reference.Reference(tmp_path).check(
+            item | {"module": "android", "file": name}, groups
+        )
+        == "unchecked"
+    )
+
+
+def test_unclassified_shadow_cannot_prove_framework_identity(tmp_path, monkeypatch):
+    item, groups = fixture(tmp_path, monkeypatch)
+    (tmp_path / "pom.xml").write_text("<project/>")
+    (tmp_path / "JobRepository.java").write_text(
+        "package org.springframework.batch.core.repository; public class JobRepository {}"
+    )
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"
+
+
+@pytest.mark.parametrize(
+    "formal, status",
+    [
+        ("final JobRepository storage", "supported"),
+        (
+            "org.springframework.batch.core.repository.JobRepository storage",
+            "supported",
+        ),
+        ("String storage", "wrong_batch_declaration"),
+        ("JobRepository storage, String storage", "unchecked"),
+        ("Provider<JobRepository> storage", "unchecked"),
+    ],
+)
+def test_repository_parameter_needs_unambiguous_type(
+    tmp_path, monkeypatch, formal, status
+):
+    item, groups = fixture(tmp_path, monkeypatch)
+    (tmp_path / FILE).write_text(
+        source("step").replace("JobRepository storage", formal)
+    )
+    assert oss_reference.Reference(tmp_path).check(item, groups) == status

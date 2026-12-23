@@ -25,12 +25,13 @@ MASK = re.compile(
 )
 
 
-def code(text):
+def code(text, *, literal_marker=" "):
     def mask(match):
         token = match[0]
         if len(token) == 1 or (token.startswith("/*") and not token.endswith("*/")):
             raise ValueError("incomplete Java token")
-        return " " + "\n" * token.count("\n")
+        marker = " " if token.startswith("/") else literal_marker
+        return marker + "\n" * token.count("\n")
 
     if re.search(r"\\u+[0-9a-fA-F]{4}", text):
         raise ValueError("unsupported Java escape")
