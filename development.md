@@ -524,3 +524,18 @@ reactorの一時コピーに独自のJob・Stepと各Builderを加え、変更�
 uv run --offline pytest tests/test_metamorphic.py
 PROOFREADME_REAL_SYNTAX=1 uv run --offline pytest tests/test_metamorphic.py
 ```
+
+## Phase 6bのミューテーションテスト
+
+[測定条件と結果](docs/evaluation.md#phase-6bのミューテーションテスト) を参照してください。
+無変更の対照を先に実行します。見逃しか評価不能があれば終了コード1なので、追加前のみ1を期待します。
+作業ツリーの実装は変更しません。1回のpytestにつき上限90秒です。
+
+```sh
+mkdir -p reports
+uv run --offline pytest tests/test_mutations.py tests/test_mutation_guards.py
+uv run --offline python -m tools.mutations --original > reports/before.json || test "$?" = 1
+cmp reports/before.json docs/experiments/phase6b/before.json
+uv run --offline python -m tools.mutations > reports/after.json
+cmp reports/after.json docs/experiments/phase6b/after.json
+```
