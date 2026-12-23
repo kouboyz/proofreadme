@@ -380,7 +380,8 @@ macOSの既定位置以外のChromeは `PUPPETEER_EXECUTABLE_PATH` で絶対パ�
 
 ```sh
 export UV_OFFLINE=1
-uv run pytest tests/test_verification.py tests/test_syntax.py
+uv run pytest tests/test_verification.py tests/test_syntax.py \
+  tests/test_java_annotations.py tests/test_maven_provenance.py
 uv run python -m proofreadme verify-readme \
   --repo fixtures/analysis/reactor/source \
   --context fixtures/verification/reactor.json \
@@ -389,9 +390,37 @@ uv run python -m proofreadme verify-readme \
   --repo fixtures/analysis/reactor/source \
   --context fixtures/verification/reactor.json \
   --from-dir reports/verified-reactor --output reports/verification-saved.json
+uv run python - <<'PY'
+import json
+from pathlib import Path
+first, saved = [
+    json.loads(Path("reports", name).read_text())
+    for name in ("verification.json", "verification-saved.json")
+]
+assert first["final"] == saved["final"] == "incomplete"
+assert first["sections"] == saved["sections"]
+assert first["output_digest"] == saved["output_digest"]
+PY
 ```
 
 `--save-dir` は新規専用ディレクトリです。`--from-dir` では保存済みのファイルを変更しません。
 上記の例では、実行条件が未確認のビルド・テストを省いて再検査した結果が `incomplete` になります。
 保存済みの検査は1回なので、両者の `sections` と `output_digest` を照合します。
 検査完了は0、停止時は診断を残して1、取得記録や出力先の入力エラーは2です。
+
+### 名前解決と根拠の回帰テスト
+
+合成データの一時コピーを使い、元の入力と手書きの正解は変更しません。
+以下のテストは外部の構文検査だけを模擬します。実際の構文検査は上記のCLIで確認します。
+
+```sh
+uv run --offline pytest tests/test_java_annotations.py \
+  tests/test_maven_provenance.py \
+  tests/test_verification.py::test_reactor_local_mapping_never_reaches_verified_readme
+```
+
+- reactorの同じパッケージに独自の `GetMapping` を加えると、ワイルドカードimportでは
+  `GET /accounts/{id}` が消え、再解析後も `extraction_gap` が残り停止します。
+  明示的なimportに戻すと、実行記録付きの検証で同じ経路を掲載し `verified` になります。
+- 親で定義した `child.artifactId` を子から参照した場合、正しい座標を追跡できます。
+  子の上書き、兄弟間の独立性、未解決、循環、別の要素の値で作り直した不正な出典も検査します。

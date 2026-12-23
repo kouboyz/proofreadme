@@ -6,6 +6,8 @@ API、バッチ、ライブラリなど、約500のリポジトリに向けて�
 
 **Phase 5bで7項目の自動検証と再生成を追加しました。**
 [検証手順](development.md#phase-5bの自動検証) では実行条件の根拠がない手順を省き、構文と根拠を再検査します。
+[JavaとMavenの根拠の確認](docs/verification.md#javaとmavenの根拠を確認する) では、
+同名の独自アノテーションによるHTTP操作の誤認を防ぎ、親POMから継承したプロパティの宣言をたどります。
 Java／Mavenの静的解析結果から7項目のREADME、ローカルSVGバッジ、掲載と除外の記録を作成します。
 合成10件でAI選定を試すと最重要機能の掲載は増えましたが、予約取消などの欠落と試行間の変動がありました。
 [生成されたREADMEの見本](docs/examples/reactor/README.md) と [掲載規則](docs/generation.md)

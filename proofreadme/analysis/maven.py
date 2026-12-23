@@ -320,7 +320,69 @@ def java_version(project: Project, out: Collector) -> None:
     )
 
 
-def extract_maven(snapshot: Snapshot, out: Collector) -> dict[str, str]:
+@dataclass(frozen=True)
+class LocalDependency:
+    target: str
+    ga: str
+    scope: str
+    optional: bool
+    exclusions: frozenset[str]
+
+
+type LocalDependencies = dict[str, list[LocalDependency]]
+
+
+def local_dependencies(
+    project: Project, by_ga: dict[str, list[Project]], out: Collector
+) -> list[LocalDependency]:
+    """Find possible Java name conflicts without publishing inherited edges."""
+    result = []
+    seen = set()
+    origin = project
+    while origin:
+        declared = {}
+        for node in origin.xml.findall("dependencies/dependency"):
+            try:
+                # Re-evaluate inherited declarations in the child's property
+                # and management context. A nearer declaration overrides the GA.
+                ga = dependency_key(node, project)
+                if ga in seen or ga not in by_ga:
+                    continue
+                previous = declared.setdefault(ga, None)
+                version, scope = dependency_values(node, ga, project)
+            except ValueError:
+                if origin is not project:
+                    out.issue(project.source.file, "unresolved_dependency")
+                continue
+            # Only explicit, unambiguous constraints can hide a possible type.
+            try:
+                optional = field(node, "optional").lower() == "true"
+                exclusions = frozenset(
+                    dependency_key(item, project)
+                    for item in node.findall("exclusions/exclusion")
+                )
+            except ValueError:
+                optional, exclusions = False, frozenset()
+            declared[ga] = (version, scope, optional, exclusions)
+            if previous is not None and previous != declared[ga]:
+                # A sibling declaration is not an override. Keep both possible
+                # paths for Java conflict detection, regardless of XML order.
+                out.issue(project.source.file, "unresolved_dependency")
+            for target in by_ga[ga]:
+                if target.gav == f"{ga}:{version}" and target is not project:
+                    result.append(
+                        LocalDependency(
+                            target.source.module, ga, scope, optional, exclusions
+                        )
+                    )
+        seen.update(declared)
+        origin = origin.parent
+    return result
+
+
+def extract_maven(
+    snapshot: Snapshot, out: Collector
+) -> tuple[dict[str, str], LocalDependencies]:
     by_path = projects(snapshot, out)
     by_ga = defaultdict(list)
     for item in by_path.values():
@@ -409,8 +471,9 @@ def extract_maven(snapshot: Snapshot, out: Collector) -> dict[str, str]:
                     usage=usage,
                     scope=scope,
                 )
-    return {
-        path: p.gav.split(":")[1]
-        for path, p in by_path.items()
-        if p.source.usage == "build"
+    builds = {path: p for path, p in by_path.items() if p.source.usage == "build"}
+    artifacts = {path: p.gav.split(":")[1] for path, p in builds.items()}
+    dependencies = {
+        path: local_dependencies(p, by_ga, out) for path, p in builds.items()
     }
+    return artifacts, dependencies

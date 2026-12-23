@@ -2,98 +2,36 @@
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import replace
 
 import tree_sitter_java
 from tree_sitter import Language, Node, Parser
 
-from .evidence import Collector, SourceFile, safe
+from .evidence import Collector, safe
+from .java_names import (
+    BEAN,
+    MAPPINGS,
+    MVC,
+    REST,
+    TYPES,
+    VERBS,
+    Unit,
+    children,
+    index_units,
+    line,
+    modifiers,
+    text,
+    type_declarations,
+)
+from .maven import LocalDependencies
 from .scanner import Snapshot
 
 JAVA = Language(tree_sitter_java.language())
-TYPES = {
-    "class_declaration": "class",
-    "interface_declaration": "interface",
-    "record_declaration": "record",
-}
-REST = "jakarta.ws.rs."
-MVC = "org.springframework.web.bind.annotation."
 BATCH = "org.springframework.batch.core."
-VERBS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
-MAPPINGS = {
-    MVC + v.title() + "Mapping": v for v in ("GET", "POST", "PUT", "PATCH", "DELETE")
-}
-MAPPINGS[MVC + "RequestMapping"] = ""
 BUILDERS = {
     BATCH + "job.builder.JobBuilder": "job",
     BATCH + "step.builder.StepBuilder": "step",
 }
-
-
-def text(node: Node | None) -> str:
-    return node.text.decode() if node is not None else ""
-
-
-def children(node: Node | None) -> list[Node]:
-    return [c for c in node.named_children if not c.is_extra] if node else []
-
-
-def qualified_name(node: Node) -> str:
-    # Extract identifiers, never comments/whitespace inside a scoped name.
-    pending = [node]
-    names = []
-    while pending:
-        part = pending.pop()
-        if part.type == "identifier":
-            names.append(text(part))
-        else:
-            pending.extend(reversed(children(part)))
-    return ".".join(names)
-
-
-def modifiers(node: Node) -> list[Node]:
-    for child in node.named_children:
-        if child.type == "modifiers":
-            return child.children
-    return []
-
-
-def line(node: Node) -> int:
-    return node.start_point.row + 1
-
-
-@dataclass
-class Unit:
-    source: SourceFile
-    imports: dict[str, str]
-    stars: set[str]
-    out: Collector
-
-    def qualify(self, name: str) -> str:
-        if "." in name:
-            return name
-        if name in self.imports:
-            return self.imports[name]
-        if len(self.stars) == 1:
-            return next(iter(self.stars)) + "." + name
-        return ""
-
-    def annotations(self, node: Node) -> tuple[dict[str, Node], bool]:
-        annotations = {}
-        unresolved = False
-        for mod in modifiers(node):
-            if mod.type not in {"annotation", "marker_annotation"}:
-                continue
-            name = qualified_name(mod.child_by_field_name("name"))
-            resolved = self.qualify(name)
-            if not resolved and (
-                name in VERBS or name == "Path" or name.endswith("Mapping")
-            ):
-                unresolved = True
-                self.out.issue(self.source.file, "unresolved_annotation", line(mod))
-            if resolved:
-                annotations[resolved] = mod
-        return annotations, unresolved
 
 
 def literal(node: Node | None) -> str | None:
@@ -230,14 +168,14 @@ def spring_batch(unit: Unit, owner: str, method: Node) -> None:
     unit.out.issue(unit.source.file, "unresolved_batch_builder", line(method))
 
 
-def declarations(unit: Unit, root: Node, package: str, owners: dict) -> None:
+def declarations(unit: Unit, root: Node, owners: dict) -> None:
     for node in children(root):
         if node.type not in TYPES or not any(
             m.type == "public" for m in modifiers(node)
         ):
             continue
         name = node.child_by_field_name("name")
-        owner = package + text(name)
+        owner = unit.package + text(name)
         src = unit.source
         if not safe(owner):
             unit.out.issue(src.file, "unsafe_value", line(name))
@@ -256,13 +194,18 @@ def declarations(unit: Unit, root: Node, package: str, owners: dict) -> None:
             technology="Java",
         )
         annotations, ambiguous_base = unit.annotations(node)
-        for method in children(node.child_by_field_name("body")):
+        body = node.child_by_field_name("body")
+        member = replace(
+            unit,
+            local=unit.local | type_declarations(body).keys() | unit.inherited(owner),
+        )
+        for method in children(body):
             if method.type != "method_declaration":
                 continue
             mods = {m.type for m in modifiers(method)}
             if "private" in mods or "protected" in mods:
                 continue
-            attrs, ambiguous_method = unit.annotations(method)
+            attrs, ambiguous_method = member.annotations(method)
             if (
                 not ambiguous_base
                 and not ambiguous_method
@@ -272,41 +215,20 @@ def declarations(unit: Unit, root: Node, package: str, owners: dict) -> None:
                     or any(k in MAPPINGS for k in attrs)
                 )
             ):
-                endpoints(unit, owner, annotations, method, attrs)
-            if "org.springframework.context.annotation.Bean" in attrs:
-                spring_batch(unit, owner, method)
+                endpoints(member, owner, annotations, method, attrs)
+            if BEAN in attrs:
+                spring_batch(member, owner, method)
 
 
-def extract_java(snapshot: Snapshot, out: Collector) -> None:
+def extract_java(
+    snapshot: Snapshot, out: Collector, dependencies: LocalDependencies
+) -> None:
     parser = Parser(JAVA)
     owners = defaultdict(list)
-    references = []
-    for path, content in snapshot.contents.items():
-        source = snapshot.files[path]
-        if source.language != "Java":
-            continue
-        root = parser.parse(content.encode()).root_node
-        if root.has_error:
-            out.issue(path, "invalid_java")
-            continue
-        unit = Unit(source, {}, set(), out)
-        package = ""
-        for node in children(root):
-            if node.type == "package_declaration":
-                package = qualified_name(children(node)[-1]) + "."
-            if node.type != "import_declaration":
-                continue
-            parts = children(node)
-            name = qualified_name(parts[0])
-            if any(n.type == "static" for n in node.children):
-                continue
-            if parts[-1].type == "asterisk":
-                unit.stars.add(name)
-                continue
-            simple = name.rpartition(".")[2]
-            unit.imports[simple] = "" if simple in unit.imports else name
-            references.append((source, name, line(parts[0])))
-        declarations(unit, root, package, owners)
+    units, references = index_units(snapshot, out, parser, dependencies)
+    for unit in units:
+        root = parser.parse(snapshot.contents[unit.source.file].encode()).root_node
+        declarations(unit, root, owners)
     for src, name, number in references:
         targets = owners.get(name, [])
         if len(targets) > 1:
