@@ -9,6 +9,9 @@ Java／Mavenの静的解析結果から、7項目のREADME、ローカルSVGバ�
 [合成10件の判定](docs/experiments/phase5d.json) は全件が部分版でした。
 既存のCI記録ではコミットと実行環境の対応を確認できず、ビルドとテストの手順を省いています。
 
+[JavaとMavenの根拠の確認](docs/verification.md#javaとmavenの根拠を確認する) では、
+同名の独自アノテーションによるHTTP操作の誤認を防ぎ、親POMから継承したプロパティの宣言をたどります。
+
 [生成例](docs/examples/reactor/README.md) はPhase 3の出力です。
 [Phase 5の検証](docs/verification.md) で掲載対象が変わる理由と
 [公開判定の条件](docs/publication-policy.md) を確認できます。

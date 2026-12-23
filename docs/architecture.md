@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1 | [scanner.py](../proofreadme/analysis/scanner.py) | 配下の相対パス、言語、ビルド定義、モジュール、用途を列挙し、解析対象の本文を一度だけ読み、スナップショットを作成 |
 | 2 | [maven.py](../proofreadme/analysis/maven.py) | ローカルPOMを索引化し、親と集約の関係、プロパティ、依存宣言、座標から特定できたモジュール間依存を記録 |
-| 3 | [java.py](../proofreadme/analysis/java.py) | ファイルごとに構文木を作成し、公開型、HTTPマッピング、Batch定義を収集。本番の公開型の索引と明示的なimportを照合 |
+| 3 | [java_names.py](../proofreadme/analysis/java_names.py) と [java.py](../proofreadme/analysis/java.py) | 宣言とimportを先に索引化。同じスナップショットから公開型、HTTPマッピング、Batch定義を収集し、本番の公開型と明示的なimportを照合 |
 | 4 | [records.py](../proofreadme/analysis/records.py) | Jakarta BatchのXMLと合成CI記録を検査し、定義と実行実績を区別 |
 | 5 | [evidence.py](../proofreadme/analysis/evidence.py) | 事実と出典に別々のIDを付けて重複と参照を検査。[CLI](../proofreadme/__main__.py)がJSONを保存 |
 | 6 | [analysis_report.py](../proofreadme/analysis_report.py) | 評価時だけ独立した正解を読み、同じスナップショットで出典・意味・機能を照合 |
@@ -45,8 +45,27 @@ PydanticでJSONを検査し、CLIは標準のargparseを使います。
   同一パッケージ、ワイルドカード、static import、本文中の完全修飾名からのモジュール参照は対象外です。
   外部型すべての存在を判定する機能はありません。
 - **HTTP**　Jakarta RESTのクラスとメソッドのPath、HTTPメソッド、SpringのRequestMappingとGet/Post/Put/Patch/DeleteMappingを読みます。単一の文字列リテラルと特定可能なHTTPメソッドが対象です。動的なパスや複数の値は未解決とします。サーバーのベースURL、認証、実際に有効な経路は確定しません。
+  [Javaの名前解決規則](https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.4.1)
+  に従い、同一パッケージの別ファイルの宣言はワイルドカードimportより優先し、
+  単一型の明示的なimportはその別ファイルの宣言より優先します。
+  クラス内の型と、ソースからたどれる継承元のメンバー型もメソッドの判定に使います。
+  フレームワークと同じ完全修飾名の型が対象ソースにある場合も所属を確定しません。
+  名前の衝突を調べるために使った非公開型やネスト型は、公開型の事実に追加しません。
 - **Batch**　Jakarta名前空間の `META-INF/batch-jobs/*.xml` と、SpringのBeanから直接返されるJobBuilder・StepBuilderのリテラル名を対象とします。XMLの包含関係は記録します。SpringのBean間配線、スケジュール、出力形式、データフローは推測しません。
 - **CI**　ルートの合成記録1件だけを扱います。コマンドの形、実行結果、モジュール、作業場所、成果物、テスト実行数を保存します。実環境やコミットとの照合、成果物の検証は後続の課題です。
+
+### Javaの同名型を探す範囲
+
+本番の解析ではテスト専用の宣言と依存を除きます。同じモジュールに加え、
+ローカルPOMで特定できる依存先も名前の衝突の確認に使います。
+親の依存は子のプロパティと依存管理で解決し、子の直接指定を優先します。
+ローカルのcompile依存をたどる際は、明示された `optional=true` と
+groupId・artifactIdで特定できる `exclusions` を考慮します。
+間接的に参照する型を調べても、依存の事実や図の矢印は直接の宣言だけから作ります。
+
+外部のクラスパスや生成コードを含むコンパイラの型検査、Mavenの完全な依存解決は行いません。
+複数のワイルドカードimportや、外部型のstatic importで候補を絞れない場合は、
+実際には有効なHTTPマッピングも保留することがあります。
 
 ## 信頼境界と運用
 

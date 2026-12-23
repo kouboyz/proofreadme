@@ -9,7 +9,7 @@ from pydantic import Field, model_validator
 from .analysis import extract
 from .analysis.evidence import Claim, EvidenceStore
 from .analysis.scanner import Snapshot, scan
-from .locations import locations
+from .locations import Locations
 from .models import Identifier, Record, Text, require_unique
 from .report import InputError, load
 from .scoring import metric
@@ -80,7 +80,7 @@ def match_facts(
     """Return the independently matched facts and the physically traced IDs."""
     expected = {key(f, f.file, f.symbol): f for f in gold.facts}
     evidence = {e.id: e for e in store.evidence}
-    positions = {}
+    positions = Locations(snapshot)
     matched = set()
     answers = {}
     traced = set()
@@ -89,12 +89,8 @@ def match_facts(
         if (
             not ref
             or store.snapshot != snapshot.id
-            or ref.file not in snapshot.contents
+            or not positions.contains(fact, ref)
         ):
-            continue
-        if ref.file not in positions:
-            positions[ref.file] = locations(ref.file, snapshot.contents[ref.file])
-        if (ref.line, ref.symbol) not in positions[ref.file]:
             continue
         traced.add(fact.id)
         answer = expected.get(key(fact, ref.file, ref.symbol))

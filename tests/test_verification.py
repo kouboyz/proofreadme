@@ -471,3 +471,26 @@ def test_cli_bad_report_path_fails_before_writing_bundle(
         main()
     assert exc.value.code == 2
     assert not folder.exists() and not syntax
+
+
+def test_reactor_local_mapping_never_reaches_verified_readme(syntax, tmp_path):
+    source = shutil.copytree(SOURCE, tmp_path / "input")
+    web = source / "api/src/main/java/demo/web"
+    path = web / "Accounts.java"
+    original = path.read_text()
+    path.write_text(original.replace("annotation.GetMapping;", "annotation.*;"))
+    (web / "Local.java").write_text(
+        "package demo.web; @interface GetMapping { String path(); }"
+    )
+
+    result = run_verification(source, context(source))
+    assert result.report["final"] == "blocked"
+    assert [a["issues"] for a in result.report["attempts"]] == [["extraction_gap"]] * 2
+    assert not result.files
+    assert len(syntax) == 2
+    assert all("/accounts/{id}" not in markdown for markdown, _ in syntax)
+
+    path.write_text(original)
+    result = run_verification(source, context(source))
+    assert result.report["final"] == "verified"
+    assert "GET /accounts/{id}" in result.files["README.md"]

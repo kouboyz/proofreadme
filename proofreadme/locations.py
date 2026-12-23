@@ -4,8 +4,11 @@ import json
 
 from tree_sitter import Parser
 
+from .analysis.evidence import Evidence, Fact
 from .analysis.java import JAVA
 from .analysis.records import parse_xml
+from .analysis.scanner import Snapshot
+from .maven_locations import project_locations
 
 
 def locations(file: str, content: str) -> set[tuple[int | None, str]]:
@@ -61,3 +64,29 @@ def locations(file: str, content: str) -> set[tuple[int | None, str]]:
         data = json.loads(content)
         return {(None, data.get("run_id", "argv"))}
     return set()
+
+
+class Locations:
+    """Check a physical locator in one snapshot, independent of claim scoring."""
+
+    def __init__(self, snapshot: Snapshot):
+        self.contents = snapshot.contents
+        self.projects = project_locations(snapshot)
+        self.positions = {}
+
+    def contains(self, fact: Fact, ref: Evidence) -> bool:
+        if ref.file not in self.contents:
+            return False
+        if fact.fact_type in {"project", "parent"}:
+            declaration = self.projects.get(fact.module)
+            if not declaration or ref.file != declaration.source.file:
+                return False
+            target = declaration if fact.fact_type == "project" else declaration.parent
+            return (
+                target is not None
+                and ref.line is None
+                and ref.symbol == target.gav.split(":")[1]
+            )
+        if ref.file not in self.positions:
+            self.positions[ref.file] = locations(ref.file, self.contents[ref.file])
+        return (ref.line, ref.symbol) in self.positions[ref.file]
