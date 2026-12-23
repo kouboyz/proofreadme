@@ -7,6 +7,7 @@ import pytest
 
 from proofreadme.analysis import analyze
 from proofreadme.generation import generate, save
+from proofreadme.publication_report import publication
 from proofreadme.verification import Context, run_verification
 
 SOURCE = Path("fixtures/analysis/reactor/source")
@@ -494,3 +495,133 @@ def test_reactor_local_mapping_never_reaches_verified_readme(syntax, tmp_path):
     result = run_verification(source, context(source))
     assert result.report["final"] == "verified"
     assert "GET /accounts/{id}" in result.files["README.md"]
+
+
+def assert_batch_gap(source, syntax, name):
+    result = run_verification(source, context(source))
+    verdict = publication(result)
+    assert verdict["input"]["snapshotMatches"] and verdict["input"]["hasExecutedTests"]
+    assert verdict["decision"] == "REJECT"
+    assert result.report["final"] == "blocked" and not result.files
+    assert [a["issues"] for a in result.report["attempts"]] == [["extraction_gap"]] * 2
+    assert len(syntax) == 2 and all(name not in markdown for markdown, _ in syntax)
+    store = analyze(source, "reactor")
+    assert [i.reason for i in store.unresolved] == ["unresolved_batch_builder"]
+    assert {f.object for f in store.facts if f.fact_type in {"job", "step"}} == {
+        "reconcileAccounts",
+        "checkAccount",
+    } - {name}
+
+
+@pytest.mark.parametrize(
+    "kind, name, members",
+    [
+        (
+            "Job",
+            "reconcileAccounts",
+            """static class Job {}
+            static class JobBuilder {
+                JobBuilder(String name, JobRepository repository) {}
+                JobBuilder start(Step step) { return this; }
+                Job build() { return new Job(); }
+            }""",
+        ),
+        (
+            "Step",
+            "checkAccount",
+            """static class Step {}
+            static class StepBuilder {
+                StepBuilder(String name, JobRepository repository) {}
+                StepBuilder tasklet(org.springframework.batch.core.step.tasklet.Tasklet t,
+                                    PlatformTransactionManager tx) { return this; }
+                Step build() { return new Step(); }
+            }""",
+        ),
+    ],
+)
+def test_reactor_batch_shadowing_blocks_publication(
+    syntax, tmp_path, kind, name, members
+):
+    source = shutil.copytree(SOURCE, tmp_path / "input")
+    path = source / "batch/src/main/java/demo/jobs/Reconcile.java"
+    batch = "org.springframework.batch.core"
+    java = path.read_text().replace(", Step check)", f", {batch}.Step check)")
+    java = java.rstrip()[:-1] + members + "\n}"
+    path.write_text(java)
+
+    assert_batch_gap(source, syntax, name)
+
+    # Keep the nested types. Qualify both references in the affected method.
+    path.write_text(
+        java.replace(f"public {kind} ", f"public {batch}.{kind} ").replace(
+            f"new {kind}Builder(", f"new {batch}.{kind.lower()}.builder.{kind}Builder("
+        )
+    )
+    verified = run_verification(source, context(source))
+    assert verified.report["final"] == "verified"
+    assert publication(verified)["decision"] == "COMPLETE"
+    assert name in verified.files["README.md"]
+
+
+def test_reactor_batch_package_peer_and_static_import(syntax, tmp_path):
+    source = shutil.copytree(SOURCE, tmp_path / "input")
+    path = source / "batch/src/main/java/demo/jobs/Reconcile.java"
+    java = (
+        path.read_text()
+        .replace("core.Job;", "core.*;")
+        .replace(
+            "import org.springframework.batch.core.Step;",
+            "import static org.springframework.batch.repeat.RepeatStatus.*;",
+        )
+        .replace("return RepeatStatus.FINISHED;", "return FINISHED;")
+    )
+    path.write_text(java)
+    peer = source / "common/src/main/java/demo/jobs/Job.java"
+    peer.parent.mkdir()
+    peer.write_text("package demo.jobs; public class Job {}")
+    assert_batch_gap(source, syntax, "reconcileAccounts")
+
+    # Single-type imports win over a package peer in another compilation unit.
+    path.write_text(
+        java.replace("core.*;", "core.*; import org.springframework.batch.core.Job;")
+    )
+    verified = run_verification(source, context(source))
+    assert publication(verified)["decision"] == "COMPLETE"
+    assert "reconcileAccounts" in verified.files["README.md"]
+    assert "checkAccount" in verified.files["README.md"]
+
+
+@pytest.mark.parametrize("shadow", ["base", "org"])
+def test_reactor_batch_inherited_wildcard(syntax, tmp_path, shadow):
+    source = shutil.copytree(SOURCE, tmp_path / "input")
+    path = source / "batch/src/main/java/demo/jobs/Reconcile.java"
+    java = path.read_text().replace(
+        "package demo.jobs;", "package demo.jobs; import static demo.jobs.Alias.*;"
+    )
+    job = "public static class Job {}"
+    builder = """public static class JobBuilder {
+        JobBuilder(String name, JobRepository repository) {}
+        JobBuilder start(Step step) { return this; }
+        Job build() { return new Job(); }
+    }"""
+    if shadow == "base":
+        java = java.replace("class Reconcile", "class Reconcile extends Base")
+        members = "public static class Base {" + job + builder + "}"
+    else:
+        java = java.replace(
+            "public Job ", "public org.springframework.batch.core.Job "
+        ).replace(
+            "new JobBuilder(",
+            "new org.springframework.batch.core.job.builder.JobBuilder(",
+        )
+        members = f"""public static class org {{
+            public static class springframework {{ public static class batch {{
+                public static class core {{ {job}
+                    public static class job {{ public static class builder {{ {builder} }} }}
+                }}
+            }} }}
+        }}"""
+    path.write_text(
+        java + "class Alias extends Parent {} class Parent {" + members + "}"
+    )
+    assert_batch_gap(source, syntax, "reconcileAccounts")

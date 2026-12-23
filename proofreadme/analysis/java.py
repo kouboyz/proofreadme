@@ -9,6 +9,7 @@ from tree_sitter import Language, Node, Parser
 
 from .evidence import Collector, safe
 from .java_names import (
+    BATCH_TYPES,
     BEAN,
     MAPPINGS,
     MVC,
@@ -20,18 +21,15 @@ from .java_names import (
     index_units,
     line,
     modifiers,
+    qualified_name,
     text,
     type_declarations,
+    type_parameters,
 )
 from .maven import LocalDependencies
 from .scanner import Snapshot
 
 JAVA = Language(tree_sitter_java.language())
-BATCH = "org.springframework.batch.core."
-BUILDERS = {
-    BATCH + "job.builder.JobBuilder": "job",
-    BATCH + "step.builder.StepBuilder": "step",
-}
 
 
 def literal(node: Node | None) -> str | None:
@@ -132,39 +130,75 @@ def endpoints(
     )
 
 
-def spring_batch(unit: Unit, owner: str, method: Node) -> None:
+def batch_type(node: Node) -> str:
+    # Do not collapse arrays or generic containers to their element type.
+    if node.child_by_field_name("dimensions"):
+        return ""
+    typ = node.child_by_field_name("type")
+    if typ and typ.type in {"type_identifier", "scoped_type_identifier"}:
+        return qualified_name(typ)
+    return ""
+
+
+def returned_builder(body: Node) -> Node | None:
     # Only direct return new ...Builder("name", ...)...build() chains.
-    body = method.child_by_field_name("body")
     returns = [n for n in children(body) if n.type == "return_statement"]
-    expected = unit.qualify(text(method.child_by_field_name("type")))
-    if expected not in {BATCH + "Job", BATCH + "Step"}:
+    if len(returns) != 1 or len(children(returns[0])) != 1:
+        return None
+    node = children(returns[0])[0]
+    if (
+        node.type != "method_invocation"
+        or text(node.child_by_field_name("name")) != "build"
+    ):
+        return None
+    while node and node.type == "method_invocation":
+        node = node.child_by_field_name("object")
+    if node and node.type == "object_creation_expression":
+        return node
+    return None
+
+
+def spring_batch(unit: Unit, owner: str, method: Node) -> None:
+    result = batch_type(method)
+    simple = result.rpartition(".")[2]
+    if simple not in {"Job", "Step"}:
         return
-    if len(returns) == 1 and len(children(returns[0])) == 1:
-        node = children(returns[0])[0]
+    body = method.child_by_field_name("body")
+    creation = returned_builder(body) if body else None
+    builder = batch_type(creation) if creation else ""
+    if not (unit.batch_candidate(result) or unit.batch_candidate(builder)):
+        return
+
+    # A block-local class can hide the builder, but not the return type.
+    signature = replace(unit, local=unit.local | type_parameters(method))
+    if creation and signature.qualify(result) == BATCH_TYPES[simple]:
+        local = {
+            name
+            for name, node in type_declarations(body).items()
+            if node.start_byte < creation.start_byte
+        }
+        block = replace(signature, local=signature.local | local)
+        args = children(creation.child_by_field_name("arguments"))
+        value = literal(args[0]) if args else None
+        # receiver.new Builder(...) constructs an inner class of the receiver.
         if (
-            node.type == "method_invocation"
-            and text(node.child_by_field_name("name")) == "build"
+            value
+            and not any(child.type == "." for child in creation.children)
+            and block.qualify(builder) == BATCH_TYPES[simple + "Builder"]
         ):
-            while node and node.type == "method_invocation":
-                node = node.child_by_field_name("object")
-            if node and node.type == "object_creation_expression":
-                builder = unit.qualify(text(node.child_by_field_name("type")))
-                kind = BUILDERS.get(builder)
-                args = children(node.child_by_field_name("arguments"))
-                value = literal(args[0]) if args else None
-                if kind and expected == BATCH + kind.title() and value:
-                    unit.out.add(
-                        unit.source,
-                        "java",
-                        value,
-                        kind,
-                        owner,
-                        "defines_" + kind,
-                        value,
-                        line=line(args[0]),
-                        technology="Spring Batch",
-                    )
-                    return
+            kind = simple.lower()
+            unit.out.add(
+                unit.source,
+                "java",
+                value,
+                kind,
+                owner,
+                "defines_" + kind,
+                value,
+                line=line(args[0]),
+                technology="Spring Batch",
+            )
+            return
     unit.out.issue(unit.source.file, "unresolved_batch_builder", line(method))
 
 
@@ -197,7 +231,10 @@ def declarations(unit: Unit, root: Node, owners: dict) -> None:
         body = node.child_by_field_name("body")
         member = replace(
             unit,
-            local=unit.local | type_declarations(body).keys() | unit.inherited(owner),
+            local=unit.local
+            | type_declarations(body).keys()
+            | type_parameters(node)
+            | unit.inherited(owner).names,
         )
         for method in children(body):
             if method.type != "method_declaration":

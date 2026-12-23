@@ -489,4 +489,27 @@ uv run ruff format --check .
 `--dataset` は既定で `fixtures` を指し、既存5件と追加5件の一覧、取得記録、合成ソースを読みます。
 検証ケースごとの期待値や採点結果を判定器に渡しません。
 
+## Phase 5eのSpring Batchの名前解決
+
+戻り値とBuilderの片方ずつの衝突、通常のBean、HTTPとMavenの回帰、
+READMEの検証から公開判定までを次のコマンドで確認します。
+
+```sh
+uv run --offline pytest tests/test_java_batch.py tests/test_java_annotations.py \
+  tests/test_maven_provenance.py tests/test_verification.py \
+  tests/test_publication.py tests/test_publication_report.py
+```
+
+reactorの一時コピーに独自のJob・Stepと各Builderを加え、変更後のスナップショットを
+取得記録と合成の実行証明に使います。実行ID、モジュールとCI記録のハッシュも照合します。
+衝突時は2回の検査とも該当名をREADMEに載せず、理由は `extraction_gap` だけで、
+公開判定は `REJECT` です。完全修飾名で両方の型を指定すると `COMPLETE` になります。
+依存先モジュールの同一パッケージにある別ファイルの型には、明示的なimportが優先します。
+
+外部の構文検査を模擬するテストに加え、[固定ベンチマーク](#phase-35の再現手順)、
+[Phase 5cの630件の再生](#phase-5cの再現手順)、
+[Phase 5dの実際の構文検査と判定](#phase-5dの公開判定) を同じ入力で繰り返します。
+各モデルの再生後に `cmp "$out/recording.json" "docs/experiments/phase5c-$model.json"`
+で記録も比較できます。
+
 [READMEに戻る](README.md)
