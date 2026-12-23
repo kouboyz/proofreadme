@@ -11,6 +11,10 @@ API、バッチ、ライブラリなど、約500のリポジトリに向けて�
 [比較と出典](docs/phase6g.md) · [本番ソースの認識とAndroid Javaの除外](docs/phase6f.md) ·
 [テスト用途の分離](docs/phase6e.md) · [初回の評価](docs/phase6d.md) · [再解析の注意](docs/evidence-store.md#phase-6fの本番ルート)
 
+[追加レビュー](docs/phase6g.md#追加レビューでの再評価)では、Mavenの本番ルート直下にある
+`org.example` などのパッケージも照合し、同名の公開型が競合する参照を図から除きました。
+修正前の保存物を使う場合は、元ソースから再解析してください。
+
 Phase 6では[入力変更](docs/evaluation.md#phase-6aの入力変更)と
 [検証・判定の変異](docs/evaluation.md#phase-6bのミューテーションテスト)を試し、
 回帰テストの追加で重要な変異の検出が11/18件から18/18件になりました。

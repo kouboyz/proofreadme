@@ -503,3 +503,96 @@ def test_excluded_duplicate_does_not_hide_unique_production_import(
         Reference(tmp_path).check({**CLAIM, "symbol": "org.example.Value"}, [])
         == "supported"
     )
+
+
+@pytest.mark.parametrize("package", ["org.example", "org.test", "test.client", "it"])
+def test_flat_root_importer_uses_declared_package_and_test_override(source, package):
+    from proofreadme.analysis import analyze
+    from proofreadme.generation import generate
+
+    (source / SOURCE).unlink()
+    folder = "src/" + package.replace(".", "/")
+    origin = f"client/{folder}/Caller.java"
+    write(source, origin, CALLER.replace("package app", f"package {package}"))
+    build = "<sourceDirectory>src</sourceDirectory>"
+    project(source, "client", build)
+    claim = {**CLAIM, "file": origin}
+    assert Reference(source).check(claim, []) == "supported"
+    assert "-->" in generate(analyze(source))[1]["README.md"]
+
+    project(
+        source, "client", build + f"<testSourceDirectory>{folder}</testSourceDirectory>"
+    )
+    assert Reference(source).check(claim, []) == "test_source"
+    assert "-->" not in generate(analyze(source))[1]["README.md"]
+
+
+def test_uncertain_package_under_flat_root_cannot_prove_uniqueness(source):
+    project(source, "other", "<sourceDirectory>src</sourceDirectory>")
+    write(
+        source,
+        "other/src/org/example/Value.java",
+        "package org.\nexample;\npublic class Value {}",
+    )
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        "public enum Value { A }",
+        "public @interface Value {}",
+        "public class Value {",
+    ],
+)
+def test_unpublishable_competitor_cannot_make_core_unique(source, other):
+    from proofreadme.analysis import analyze
+    from proofreadme.generation import generate
+
+    project(source, "other", "<sourceDirectory>src</sourceDirectory>")
+    for module in ("core", "other"):
+        body = other if module == "other" else "public class Value {}"
+        write(
+            source,
+            f"{module}/src/org/example/Value.java",
+            "package org.example;\n" + body,
+        )
+    write(source, SOURCE, CALLER.replace("lib", "org.example"))
+    assert (
+        Reference(source).check({**CLAIM, "symbol": "org.example.Value"}, [])
+        == "unchecked"
+    )
+    store = analyze(source)
+    assert not any(f.relation == "imports" for f in store.facts)
+    assert any(
+        i.reason == "ambiguous_import" and i.file == SOURCE for i in store.unresolved
+    )
+    assert "-->" not in generate(store)[1]["README.md"]
+
+
+def test_no_implicit_package_proof_for_reclassified_importer(source):
+    from proofreadme.analysis import analyze
+    from proofreadme.analysis.evidence import fact_id
+    from proofreadme.generation import generate
+
+    project(source, "client", "<sourceDirectory>src</sourceDirectory>")
+    (source / SOURCE).unlink()
+    name = "client/src/sample/app/Caller.java"
+    write(source, name, CALLER.replace("public class", "class"))
+    store = analyze(source)
+    edge = next(f for f in store.facts if f.relation == "imports")
+    assert edge.usage == "sample"
+    next(s for s in store.files if s.file == name).usage = edge.usage = "production"
+    edge.id = fact_id(store.repository, edge, name, "lib.Value")
+    with pytest.raises(ValueError):
+        generate(store)
+
+    # A real package-private unit has no public type witness in saved evidence.
+    write(
+        source,
+        name,
+        CALLER.replace("app", "sample.app").replace("public class", "class"),
+    )
+    store = analyze(source)
+    assert any(i.reason == "unresolved_import_source" for i in store.unresolved)
+    assert "-->" not in generate(store)[1]["README.md"]

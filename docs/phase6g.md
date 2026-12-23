@@ -16,7 +16,8 @@
 | `guava-gwt` の [LocalCache.java 25行](https://github.com/google/guava/blob/43fd13441dc6637fd669d27ebe12fe000eb956d6/guava-gwt/src-super/com/google/common/cache/super/com/google/common/cache/LocalCache.java#L25) | `com.google.common.base.Ticker` | [Ticker.java 31行](https://github.com/google/guava/blob/43fd13441dc6637fd669d27ebe12fe000eb956d6/guava/src/com/google/common/base/Ticker.java#L31) の公開クラス |
 
 `guava-testlib` はテスト支援ライブラリです。参照元はこのライブラリ自身の本番ソースで、
-[親POM](https://github.com/google/guava/blob/43fd13441dc6637fd669d27ebe12fe000eb956d6/pom.xml#L150-L151)が指定する `src` 配下にあります。
+[親POM](https://github.com/google/guava/blob/43fd13441dc6637fd669d27ebe12fe000eb956d6/pom.xml#L150-L151)
+が指定する `src` 配下にあります。
 GWT側の参照元は `src-super` 配下です。参照先にはどちらもAndroid版の同名型があります。
 Phase 6fの[対象範囲](architecture.md#android-javaの扱い)を維持し、直下の `android/` 配下のJavaを除きました。
 
@@ -26,7 +27,7 @@ Phase 6fの[対象範囲](architecture.md#android-javaの扱い)を維持し、�
 [Phase 6fの比較結果](experiments/phase6f/comparison.json)と見本を再現してから、
 [独立照合](evaluation.md#phase-6gのjava参照の照合)を追加しました。
 [コミット・範囲・アーカイブ](../fixtures/oss/pins.json)と[代表宣言13件の出典](../fixtures/oss/features.json)を固定し、
-解析・生成・検証・公開判定は変更していません。対象のコード、ビルド、フックの実行、
+当初の比較では解析・生成・検証・公開判定を固定しました。対象のコード、ビルド、フックの実行、
 外部へのソース送信、CI実行証明の付与はありません。
 
 | 検査用の見本 | 誤記 / 照合事実　変更前 → 後 | 未測定　変更前 → 後 | 代表宣言の掲載 | 停止理由 |
@@ -45,6 +46,20 @@ Guavaは安全検査で停止し、7欄の検証は未実施です。見本の�
 [変更前の計測](experiments/phase6g-before-metrics.json)と[変更後の計測](experiments/phase6g/metrics.json)には、
 解析時間と解析終了時点までのプロセスの最大RSSを保存しました。独立照合自体の負荷と文章の自然さは未測定です。
 [再現手順](../development.md#phase-6gの再現手順)で計測値を除く2回の出力が一致します。
+
+## 追加レビューでの再評価
+
+本番ルートを `src` としたとき、`other/src/org/example/Value.java` の `example` が
+サンプル扱いになり、`core` にもある `org.example.Value` への参照を一意と誤認しました。
+[合成テスト](../tests/test_oss_imports.py)では、競合の追加で図の参照を保留し、
+修正前の参照を独立に採点すると `unchecked` になることを確認しました。
+`core` 側だけを削除すると `other` への参照が残り、古い向きは `wrong_target` になります。
+解析器はJava構文木、評価器は元のソースの字句とPOMから、それぞれパッケージの範囲を確認します。
+
+修正前の `c0c812f` と修正後で固定5件を各2回測定しました。
+Guavaの2組の出典に競合はなく、時間・最大RSSを除き比較JSON、README、バッジは一致しました。
+誤記0/36件、未測定・評価不能とも0件、代表宣言の掲載3/13件、REJECT 5件です。
+旧版の保存物だけでは分類を訂正できないため、元ソースから再解析してください。
 
 ## 測定範囲と残る課題
 
