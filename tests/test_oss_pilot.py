@@ -292,3 +292,49 @@ def test_maven_test_source_fix_compared_to_same_five_pinned_cases():
 
         assert len(maven_edges(current)) == 3
         assert maven_edges(current) == maven_edges(previous)
+
+
+def test_maven_production_roots_change_recognition_without_changing_pilot_rules():
+    from pathlib import Path
+
+    before, after = [
+        json.loads(Path("docs/experiments", phase, "comparison.json").read_bytes())
+        for phase in ("phase6e", "phase6f")
+    ]
+    assert after == {**before, "cases": after["cases"]}
+    assert after["totals"] == summarize(after["cases"])
+    assert [row["key"] for row in after["cases"]] == list(PINS)
+    for old, new in zip(before["cases"], after["cases"], strict=True):
+        if new["key"] != "guava":
+            assert new == old
+            continue
+        # Same archive, snapshot, scope, seven sections, verification and decision.
+        assert new == {
+            **old,
+            "analysis": new["analysis"],
+            "evaluation": new["evaluation"],
+        }
+        assert new["analysis"] == {
+            **old["analysis"],
+            "facts": 2464,
+            "unresolved": 3914,
+            "reasons": {**old["analysis"]["reasons"], "ambiguous_import": 3867},
+        }
+        previous, current = old["evaluation"], new["evaluation"]
+        for name in ("collection", "cache", "concurrency"):
+            assert previous["features"][name] == "wrong_usage"
+            assert current["features"][name] == "missing_selection"
+        assert current["features"]["precondition"] == "missing_analysis"
+        assert current["coverage"] == [0, 4] and current["errors"] == [0, 14]
+        assert all(
+            c["check"] == "supported" and "/benchmark/" not in c["file"]
+            for c in current["claims"]
+        )
+        features = [c for c in current["claims"] if "features" in c["sections"]]
+        assert len(features) == 5
+        assert all(c["file"].startswith("android/guava/src/") for c in features)
+        edges = [
+            [c for c in row["claims"] if "architecture" in c["sections"]]
+            for row in (previous, current)
+        ]
+        assert edges[0] == edges[1] and len(edges[1]) == 3

@@ -69,6 +69,7 @@ XMLとCIの行番号は `null` で、要素の値や実行IDで探します。
 | `maven_project`, `aggregates`, `inherits` | 自身の座標、集約元から子、子から継承元。集約と継承は個別に判定 |
 | `java_release`, `java_source`, `java_target` | Mavenのコンパイラ設定 |
 | `java_version` | MavenプロパティのJavaバージョン設定 |
+| `java_sources` | モジュールに適用する本番ルート。宣言元POMと正規化した相対パスを記録 |
 | `declares_dependency`, `depends_on` | 依存宣言の座標と、同じ座標をスキャン内で一意に特定できたモジュールへの依存 |
 | `imports` | importを持つモジュールから型を宣言したモジュールへの参照。実際の呼び出しは未確認 |
 | `declares_class`, `declares_interface`, `declares_record` | 公開型の宣言 |
@@ -145,3 +146,17 @@ Mavenが直接追加した[テスト用ディレクトリ](architecture.md#追�
 旧版の解析結果だけを `generate` に渡しても新しいフラグは反映されないため、
 対象のソースから再度 `analyze` してください。保存済み生成物の検証ではソースを再解析し、
 旧版の監査記録だけを添えた場合も選定の差を拒否します。
+
+## Phase 6fの本番ルート
+
+`build/sourceDirectory` をローカルに解決できたモジュールごとに `source_directory` を記録します。
+`usage=build`、`relation=java_sources` とし、`module` と `subject` は適用先、`object` は
+そのモジュールからの正規化した相対パスです。出典は宣言元POMの `sourceDirectory` です。
+複数の子が同じ根拠を参照できます。ルート自体は監査記録に `build_metadata` として残り、
+READMEの機能や技術には採用しません。
+
+生成時は目録上のモジュール、親子関係、経路上の同じルートの根拠、パスの範囲を照合します。
+ソース付きの検証では目録を照合し、XMLから親子関係と最寄りの宣言を読み直して、
+欠落や付け替えを検出します。目録の用途とJavaの事実の用途も一致する必要があります。
+入力のスナップショットが同じでも、用途、事実ID、掲載判断が変わり得ます。
+旧版の保存データは元ソースから再解析してください。[対象範囲](architecture.md#mavenの本番ソース配置)
