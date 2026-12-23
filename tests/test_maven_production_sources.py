@@ -278,3 +278,92 @@ def test_inherited_source_must_match_declaration_all_the_way_to_origin(tmp_path)
     assert not trace(scan(tmp_path), store)
     with pytest.raises(ValueError):
         generate(store)
+
+
+def shadowed_mapping(root):
+    pom(root, "core", "<sourceDirectory>code/src</sourceDirectory>")
+    write(
+        root,
+        "core/code/src/GetMapping.java",
+        "package my; @interface GetMapping { String value(); }",
+    )
+    write(
+        root,
+        "core/code/src/my/App.java",
+        """package my;
+import org.springframework.web.bind.annotation.*;
+public class App {
+    @GetMapping("/false") public void handle() {}
+}""",
+    )
+
+
+@pytest.mark.usefixtures("pipeline_syntax")
+def test_declared_root_keeps_package_annotation_visible_to_wildcard_import(tmp_path):
+    shadowed_mapping(tmp_path)
+    store = analyze(tmp_path)
+    assert not any(f.fact_type == "endpoint" for f in store.facts)
+    assert store.modules == ["core"]
+    assert [(i.file, i.line, i.reason) for i in store.unresolved] == [
+        ("core/code/src/my/App.java", 4, "unresolved_annotation")
+    ]
+    preview = generate(store)[1]
+    assert "/false" not in preview["README.md"]
+    assert "badges/spring-mvc.svg" not in preview
+    result = verify(tmp_path, store)
+    assert result.report["issues"] == ["extraction_gap"]
+    assert publication(result)["decision"] == "REJECT" and not result.files
+
+    # A single-type import takes precedence over a package peer in another unit.
+    app = tmp_path / "core/code/src/my/App.java"
+    app.write_text(app.read_text().replace("annotation.*;", "annotation.GetMapping;"))
+    explicit = analyze(tmp_path)
+    assert not explicit.unresolved
+    result = verify(tmp_path, explicit)
+    assert publication(result)["decision"] == "PARTIAL"
+    assert "GET /false" in result.files["README.md"]
+
+
+def test_declared_root_assigns_owner_independently_of_java_usage(tmp_path):
+    directory = "<sourceDirectory>code/src</sourceDirectory>"
+    pom(tmp_path, "base", directory, packaging="pom")
+    pom(tmp_path, "base/core", helper("code/src/probes"), PARENT)
+    folder = "base/core/code/src"
+    pom(tmp_path, f"{folder}/nested")
+    expected = {
+        "Direct.java": "production",
+        "main/java/Main.java": "production",
+        "org/Value.java": "production",
+        "test/Check.java": "test",
+        "probes/Probe.java": "test",
+        "examples/Sample.java": "sample",
+        "generated/Auto.java": "generated",
+    }
+    for path in expected:
+        name = path.split("/")[-1].removesuffix(".java")
+        write(tmp_path, f"{folder}/{path}", f"public class {name} {{}}")
+    write(tmp_path, f"{folder}/nested/Other.java", "public class Other {}")
+    snapshot = scan(tmp_path)
+    for path, usage in expected.items():
+        source = snapshot.files[f"{folder}/{path}"]
+        assert (source.module, source.usage) == ("base/core", usage)
+    assert snapshot.files[f"{folder}/nested/Other.java"].module == f"{folder}/nested"
+    store = analyze(tmp_path)
+    assert not store.unresolved and trace(snapshot, store)
+
+
+def test_saved_inventory_cannot_hide_a_package_annotation_in_an_inferred_module(
+    tmp_path,
+):
+    from proofreadme.analysis import extract
+
+    shadowed_mapping(tmp_path)
+    previous = scan(tmp_path)
+    # Reproduce the old module assignment, including the non-public annotation
+    # that has no standalone fact for the generation checks to inspect.
+    previous.files["core/code/src/GetMapping.java"].module = "core/code"
+    stale = extract(previous)
+    assert any(f.object == "GET /false" for f in stale.facts)
+    with pytest.raises(ValueError):
+        generate(stale)
+    assert not trace(scan(tmp_path), stale)
