@@ -22,7 +22,7 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 
 各Phaseは独立して検査できるPRに分けます。件数は展開の目安です。実リポジトリの読み取りや書き込みは、対象と権限が決まってから行います。
 
-## Phase 1〜4の開発環境
+## Phase 1〜5の開発環境
 
 Python 3.13とuvを使い、Pydanticでデータ形式を検査します。
 テストにはpytestとHypothesis、静的検査と整形にはRuffを使います。PDD Kitの導入は見送ります。
@@ -32,7 +32,9 @@ Python 3.13とuvを使い、Pydanticでデータ形式を検査します。
 
 uvを用意してリポジトリのルートで次のコマンドを実行します。`.python-version` でPython 3.13を指定しています。
 初回の `uv sync --locked` でPythonと依存パッケージを取得し、`uv.lock` に従って開発用の仮想環境を作成します。
-以降は同じシェルでuvの通信を無効にします。JDK、Maven、モデル、APIキー、実リポジトリは不要です。
+以降は同じシェルでuvの通信を無効にします。
+Phase 5の実際の構文検査には別途Node.jsとChromeを使います。自動テストは外部ツールを模擬します。
+JDK、Maven、モデル、APIキー、実リポジトリは不要です。
 
 ```sh
 uv sync --locked
@@ -370,8 +372,6 @@ Mac Studioで対象一覧、静的解析、生成、検証、SQLiteによる進�
 
 キャッシュにはコミット、共通ビルド設定、抽出器・辞書・判定規則・テンプレート・モデル・プロンプトの版を反映します。親設定の変更時は対象モジュールを再計算し、自動生成部分だけの変更による再実行の連鎖を防ぎます。
 
-[READMEに戻る](README.md)
-
 ## Phase 5bの自動検証
 
 [検査内容と失敗時の処理](docs/verification.md) を参照してください。
@@ -443,3 +443,50 @@ do
   cmp "$out/comparison.json" "$out.json"
 done
 ```
+
+## Phase 5dの公開判定
+
+[公開判定の仕様](docs/publication-policy.md) と [合成10件の結果](docs/experiments/phase5d.json)
+を参照してください。`verify-readme` にも `publication.input` と `publication.decision` が入ります。
+
+純粋関数と判定入力のテストはPythonだけで実行できます。固定12件と不正入力を検査し、
+独立した表で全17,496通りを1件ずつ照合して、P1〜P3の成立を確認します。
+期待する内訳は `COMPLETE` が1件、`PARTIAL` が255件、`REJECT` が17,240件です。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_publication.py tests/test_publication_report.py
+uv run python - <<'PY'
+import json
+from pathlib import Path
+cases = json.loads(Path("fixtures/publication-cases.json").read_text())
+Path("reports").mkdir(exist_ok=True)
+Path("reports/input.json").write_text(json.dumps(cases[0]["input"]))
+PY
+uv run python -m proofreadme decide-publication --input reports/input.json
+```
+
+`decide-publication` は1件分の判定入力を取ります。入力を検証した結果を `valid`、
+判定を `decision` に返します。入力自体の出所や検査済みであることは保証しません。
+`COMPLETE` は終了コード0、部分版と不合格は1です。重複キーや不正な型、64 KiBを超える入力も拒否します。
+
+[構文検査ツール](#markdownと図の検査) を導入後、合成10件の生成から判定までを繰り返します。
+
+```sh
+uv run python -m proofreadme evaluate-publication \
+  --output reports/publication.json
+uv run python -m proofreadme evaluate-publication \
+  --output reports/publication-repeat.json
+cmp reports/publication.json reports/publication-repeat.json
+cmp reports/publication.json docs/experiments/phase5d.json
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+`evaluate-publication` は全件判定して不合格がなければ0、1件でも不合格なら1です。
+部分版は公開候補に含めません。一覧の異常や入出力エラーは2です。
+`--dataset` は既定で `fixtures` を指し、既存5件と追加5件の一覧、取得記録、合成ソースを読みます。
+検証ケースごとの期待値や採点結果を判定器に渡しません。
+
+[READMEに戻る](README.md)
