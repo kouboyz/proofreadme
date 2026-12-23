@@ -1,18 +1,15 @@
 """Independent, source-aware evaluation of Phase 2 facts."""
 
-import json
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import Field, model_validator
-from tree_sitter import Parser
 
 from .analysis import extract
 from .analysis.evidence import Claim, EvidenceStore
-from .analysis.java import JAVA
-from .analysis.records import parse_xml
 from .analysis.scanner import Snapshot, scan
+from .locations import Locations
 from .models import Identifier, Record, Text, require_unique
 from .report import InputError, load
 from .scoring import metric
@@ -77,68 +74,13 @@ def measures(
     }
 
 
-def locations(file: str, content: str) -> set[tuple[int | None, str]]:
-    """Check physical locators independently of fact extraction and human IDs."""
-    if file.endswith(".java"):
-        result = set()
-        nodes = [Parser(JAVA).parse(content.encode()).root_node]
-        while nodes:
-            node = nodes.pop()
-            if node.type in {
-                "class_declaration",
-                "interface_declaration",
-                "record_declaration",
-                "method_declaration",
-            }:
-                name = node.child_by_field_name("name")
-                if name:
-                    result.add((name.start_point.row + 1, name.text.decode()))
-            elif node.type == "string_literal":
-                result.add((node.start_point.row + 1, node.text.decode()[1:-1]))
-            elif node.type == "import_declaration":
-                parts = []
-                stack = list(reversed(node.named_children))
-                while stack:
-                    piece = stack.pop()
-                    if piece.type == "identifier":
-                        parts.append(piece)
-                    elif not piece.is_extra:
-                        stack.extend(reversed(piece.named_children))
-                if parts:
-                    result.add(
-                        (
-                            parts[0].start_point.row + 1,
-                            ".".join(p.text.decode() for p in parts),
-                        )
-                    )
-                continue
-            nodes.extend(node.named_children)
-        return result
-    if file.endswith(".xml"):
-        xml = parse_xml(content)
-        return {
-            (None, symbol)
-            for n in xml.iter()
-            for symbol in (
-                n.tag.rsplit("}", 1)[-1],
-                (n.text or "").strip(),
-                n.get("id", ""),
-            )
-            if symbol
-        }
-    if file == "ci.json":
-        data = json.loads(content)
-        return {(None, data.get("run_id", "argv"))}
-    return set()
-
-
 def match_facts(
     gold: Gold, store: EvidenceStore, snapshot: Snapshot
 ) -> tuple[dict[str, Expected], set[str]]:
     """Return the independently matched facts and the physically traced IDs."""
     expected = {key(f, f.file, f.symbol): f for f in gold.facts}
     evidence = {e.id: e for e in store.evidence}
-    positions = {}
+    positions = Locations(snapshot)
     matched = set()
     answers = {}
     traced = set()
@@ -147,12 +89,8 @@ def match_facts(
         if (
             not ref
             or store.snapshot != snapshot.id
-            or ref.file not in snapshot.contents
+            or not positions.contains(fact, ref)
         ):
-            continue
-        if ref.file not in positions:
-            positions[ref.file] = locations(ref.file, snapshot.contents[ref.file])
-        if (ref.line, ref.symbol) not in positions[ref.file]:
             continue
         traced.add(fact.id)
         answer = expected.get(key(fact, ref.file, ref.symbol))

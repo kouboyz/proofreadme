@@ -74,6 +74,17 @@ def main() -> int:
     generate_parser.add_argument(
         "--output-dir", type=Path, required=True, help="生成物専用のディレクトリ"
     )
+    verify = commands.add_parser(
+        "verify-readme", help="7項目と根拠・構文・変更範囲を検査"
+    )
+    verify.add_argument("--repo", type=Path, required=True)
+    verify.add_argument(
+        "--context", type=Path, required=True, help="対象・取得記録・実行条件のJSON"
+    )
+    verify.add_argument("--output", **output)
+    artifacts = verify.add_mutually_exclusive_group()
+    artifacts.add_argument("--from-dir", type=Path, help="既存の生成物を検査")
+    artifacts.add_argument("--save-dir", type=Path, help="検査済みの生成物を新規保存")
     experiment = commands.add_parser(
         "compare-selection", help="合成10件で4方式を3回比較"
     )
@@ -137,6 +148,44 @@ def main() -> int:
             )
             if args.action == "compare-selection":
                 return int(partial)
+        elif args.action == "verify-readme":
+            from .generation import save
+            from .verification import Context, run_verification
+
+            bundle = args.from_dir or args.save_dir
+            protected = args.repo
+            check_report_path(parser, args.output, bundle)
+            if (
+                overlaps(args.context, protected)
+                or (
+                    args.output
+                    and (
+                        args.output.is_symlink()
+                        or (args.output.exists() and not args.output.is_file())
+                        or overlaps(args.output, protected)
+                        or overlaps(args.output, args.context)
+                    )
+                )
+                or (
+                    bundle
+                    and (
+                        overlaps(bundle, protected)
+                        or overlaps(protected, bundle)
+                        or overlaps(args.context, bundle)
+                    )
+                )
+                or (args.save_dir and args.save_dir.exists())
+            ):
+                parser.error(
+                    "取得記録、ソース、生成物、レポートは別々に指定してください"
+                )
+            verified = run_verification(
+                args.repo, load(args.context, Context), from_dir=args.from_dir
+            )
+            result = verified.report
+            partial = result["final"] == "blocked"
+            if args.save_dir and not partial:
+                save(args.save_dir, verified.audit, verified.files, verified.store)
         elif args.action == "analyze":
             from .analysis import analyze
 

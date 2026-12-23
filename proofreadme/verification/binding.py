@@ -1,0 +1,96 @@
+"""Check the trusted acquisition and CI records against a fresh source scan."""
+
+import hashlib
+from typing import Annotated
+
+from pydantic import Field
+
+from ..analysis.evidence import EXTRACTOR_VERSIONS, EvidenceStore, Execution
+from ..analysis.scanner import Snapshot
+from ..locations import Locations
+from ..models import Record
+
+Digest = Annotated[str, Field(pattern="^[0-9a-f]{64}$")]
+Name = Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$")]
+
+
+class Target(Record):
+    repository: Name
+    commit: str = Field(pattern="^[0-9a-f]{40}([0-9a-f]{24})?$")
+    snapshot: Digest
+    modules: list[str]
+    profile: Name
+    environment: Name
+
+
+class Run(Record):
+    target: Target
+    module: str
+    run_id: Name
+    ci_sha256: Digest
+
+
+class Context(Record):
+    """Supplied outside the source tree. No implicit default for an absent run."""
+
+    target: Target
+    source: Target
+    execution: Run | None
+
+
+def matches(ctx: Context, snapshot: Snapshot, store: EvidenceStore) -> bool:
+    target, run = ctx.target, ctx.execution
+    if (
+        target != ctx.source
+        or target.repository != store.repository
+        or target.snapshot != snapshot.id
+        or store.snapshot != snapshot.id
+        or target.modules != store.modules
+    ):
+        return False
+    if run is None:
+        return True
+    executions = [
+        (f.module, f.object) for f in store.facts if isinstance(f.command, Execution)
+    ]
+    return (
+        target == run.target
+        and executions == [(run.module, run.run_id)]
+        and "ci.json" in snapshot.contents
+        and run.ci_sha256
+        == hashlib.sha256(snapshot.contents["ci.json"].encode()).hexdigest()
+    )
+
+
+def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
+    refs = {e.id: e for e in store.evidence}
+    if (
+        store.snapshot != snapshot.id
+        or {f.evidence_id for f in store.facts} != refs.keys()
+    ):
+        return False
+    positions = Locations(snapshot)
+    expected = {}
+    for module, project in positions.projects.items():
+        expected[module, "project"] = ("maven_project", project.gav, "Maven")
+        if project.parent:
+            expected[module, "parent"] = (
+                "inherits",
+                project.parent.source.module,
+                None,
+            )
+    for fact in store.facts:
+        ref = refs[fact.evidence_id]
+        if not positions.contains(fact, ref):
+            return False
+        if fact.fact_type in {"project", "parent"} and (
+            ref.extractor != "maven"
+            or ref.version != EXTRACTOR_VERSIONS["maven"]
+            or fact.subject != fact.module
+            or fact.usage != positions.projects[fact.module].source.usage
+            or fact.scope is not None
+            or (fact.relation, fact.object, ref.technology)
+            != expected.pop((fact.module, fact.fact_type), None)
+        ):
+            return False
+    return not expected

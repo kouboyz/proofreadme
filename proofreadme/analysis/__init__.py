@@ -14,8 +14,8 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
         raise ValueError("invalid repository label")
     out = Collector(repository, snapshot.id, snapshot.issues)
     modules = {src.module for src in snapshot.files.values()}
-    projects = extract_maven(snapshot, out)
-    extract_java(snapshot, out)
+    projects, dependencies = extract_maven(snapshot, out)
+    extract_java(snapshot, out, dependencies)
     active = {
         f.module for f in snapshot.files.values() if f.usage in {"build", "production"}
     }

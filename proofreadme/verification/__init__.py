@@ -1,0 +1,132 @@
+"""Bounded generation and verification. No policy decisions or target writes."""
+
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from ..analysis import extract
+from ..analysis.evidence import EvidenceStore, digest
+from ..analysis.scanner import scan
+from ..generation import Audit, render
+from ..generation.ai import Model, choose
+from ..generation.selection import prepare
+from ..generation.validation import check_inputs
+from .binding import Context, matches, trace
+from .bundle import read_bundle
+from .checks import Checks, check_bundle, check_execution, selection
+
+UNSAFE = {
+    "symlink",
+    "unsafe_file",
+    "unsafe_name",
+    "unsafe_value",
+    "unsafe_ci",
+    "changed_file",
+}
+CONFLICT = {"ci_goal_mismatch", "ci_module_mismatch", "unsupported_ci_location"}
+
+
+@dataclass
+class Result:
+    report: dict
+    files: dict[str, str]
+    audit: Audit | None
+    store: EvidenceStore | None
+
+
+def run_verification(
+    repo: Path,
+    context: Context,
+    *,
+    model: Model | None = None,
+    from_dir: Path | None = None,
+) -> Result:
+    """Reanalyse and regenerate once at most. A saved bundle is read-only."""
+    if model is not None and from_dir is not None:
+        raise ValueError("cannot resample during verification")
+    attempts = []
+    failures = []
+    fallback = False
+    omit_run = False
+    choice = None
+    audit = None
+    store = None
+    files = {}
+    final = "blocked"
+    for index in range(2):
+        checks = Checks()
+        try:
+            snapshot = scan(repo)
+            store = extract(snapshot, context.target.repository)
+            checks.snapshot_matches = matches(context, snapshot, store)
+            reasons = {i.reason for i in store.unresolved}
+            if not checks.snapshot_matches:
+                checks.fail("snapshot_mismatch")
+            elif reasons & UNSAFE:
+                checks.fail("unsafe_input")
+            elif reasons & CONFLICT or not trace(snapshot, store):
+                checks.fail("evidence_conflict")
+            else:
+                check_inputs(store)
+                if from_dir is not None:
+                    audit, files = read_bundle(from_dir, store)
+                    omit_run = context.execution is None and any(
+                        e.reason == "unverified_run" for e in audit.excluded
+                    )
+                else:
+                    if model is not None and index == 0:
+                        choice = choose(
+                            store, prepare(store), "both", model, 11, failures
+                        )
+                        fallback = choice.policy_version == "rules-1"
+                    audit = selection(store, choice, omit_run)
+                    files = render(store, audit)
+                check_bundle(store, audit, files, checks, omit_run=omit_run)
+                check_execution(
+                    store,
+                    checks,
+                    attested=context.execution is not None,
+                    omit_run=omit_run,
+                )
+                if reasons:
+                    checks.issues.append("extraction_gap")
+        except (ValueError, OSError, RecursionError):
+            checks.fail("invalid_input_or_bundle")
+        attempts.append(asdict(checks))
+        if not checks.issues:
+            final = (
+                "incomplete" if "missing" in checks.sections.values() else "verified"
+            )
+            break
+        if from_dir is not None or set(checks.issues) - {
+            "unattested_run",
+            "extraction_gap",
+        }:
+            break
+        omit_run = "unattested_run" in checks.issues
+
+    accepted = final != "blocked"
+    report = {
+        "version": "1",
+        "context_digest": digest(context.model_dump()),
+        "policy_version": audit.policy_version if accepted and audit else None,
+        "output_digest": digest([files, audit.model_dump()])
+        if accepted and audit
+        else None,
+        "attempts": attempts,
+        **attempts[-1],
+        "final": final,
+        "excluded": [e.model_dump() for e in audit.excluded]
+        if accepted and audit
+        else [],
+        "ai": {
+            "failures": failures,
+            "retries": len(failures) - int(fallback),
+            "fallback": fallback,
+        },
+    }
+    return Result(
+        report,
+        files if accepted else {},
+        audit if accepted else None,
+        store if accepted else None,
+    )
