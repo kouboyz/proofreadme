@@ -273,3 +273,44 @@ def test_model_requests_do_not_depend_on_gold_or_prior_scores(tmp_path):
     assert after["cases"][0]["primary_covered"] == []
     assert len(requests) == 20 and requests[:10] == requests[10:]
     assert "privateValue" not in json.dumps(requests)
+
+
+def test_verify_selection_checks_saved_comparison(tmp_path):
+    root = tmp_path / "run"
+    expected = experiment(DATASET, root, model=Reverse())
+    saved = root / "comparison.json"
+
+    def verify(code):
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "proofreadme",
+                "verify-selection",
+                "--from-dir",
+                root,
+            ],
+            capture_output=True,
+            check=False,
+        )
+        assert result.returncode == code
+        return json.loads(result.stdout)
+
+    assert verify(0) == expected
+    original = saved.read_bytes()
+    saved.unlink()
+
+    def expect_error(error):
+        for row in verify(1).values():
+            assert row["comparison_error"] == error
+            assert all(row["replayed"])
+            assert not row["eligible"]
+
+    expect_error("missing_output")
+    saved.write_bytes(original + b" ")
+    expect_error("render_mismatch")
+    saved.unlink()
+    copy = tmp_path / "copy"
+    copy.write_bytes(original)
+    saved.symlink_to(copy)
+    expect_error("missing_output")

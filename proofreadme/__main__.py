@@ -128,7 +128,8 @@ def main() -> int:
                 check_report_path(parser, args.output, bundle)
                 result = recheck(protected, bundle)
             partial = any(
-                not all(row["replayed"])
+                "comparison_error" in row
+                or not all(row["replayed"])
                 or row["totals"]["unscored"]
                 or row["totals"]["final_failures"]
                 or not row["checks"]["comparable"]

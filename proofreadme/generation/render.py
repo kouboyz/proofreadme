@@ -75,6 +75,13 @@ def overview(facts: list[Fact], store: EvidenceStore) -> str:
         and description(f) in labels
         for f in store.facts
     )
+    if (
+        len(facts) == 2
+        and labels[0] == labels[1]
+        and first.relation == facts[1].relation == "has_step"
+        and first.subject != facts[1].subject
+    ):
+        labels = [f"Job `{f.subject}` の {description(f)}" for f in facts]
     prefix = module_prefix(first, "で") if ambiguous else ""
     if len(facts) == 2 and first.fact_type == facts[1].fact_type == "endpoint":
         return (

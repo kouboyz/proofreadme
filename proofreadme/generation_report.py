@@ -43,7 +43,7 @@ def score_generation(
 
 
 def ambiguous_overview_steps(store: EvidenceStore) -> set[str]:
-    """The overview names XML steps without the parent Job shown in features."""
+    """Withhold credit for namesake steps even when a pair displays both Jobs."""
     steps = [f for f in store.facts if f.relation == "has_step" and in_scope(f)]
     parents = defaultdict(set)
     for step in steps:
@@ -164,7 +164,8 @@ def check_files(directory: Path, files: dict[str, str]) -> None:
         path = directory / name
         if path.is_symlink() or not path.is_file():
             raise InputError("missing_output")
-        if path.read_bytes() != content.encode():
+        expected = content.encode()
+        if path.stat().st_size != len(expected) or path.read_bytes() != expected:
             raise InputError("render_mismatch")
 
 

@@ -200,7 +200,7 @@ def replay(mode: str, trial: Trial, verify: Path | None = None):
     return produce
 
 
-def recheck(dataset: Path, root: Path) -> dict:
+def _recompute(dataset: Path, root: Path) -> dict:
     """Never trust saved selections, facts, prose or scores as scoring inputs."""
     if root.is_symlink() or (root / "recording.json").is_symlink():
         raise InputError("unsafe_output")
@@ -237,6 +237,19 @@ def recheck(dataset: Path, root: Path) -> dict:
             if recording.provider_check != "ok":
                 row["checks"]["comparable"] = False
                 row["eligible"] = False
+    return results
+
+
+def recheck(dataset: Path, root: Path) -> dict:
+    """Compare the saved summary only after replaying every individual trial."""
+    results = _recompute(dataset, root)
+    try:
+        check_files(root, {"comparison.json": json_text(results)})
+    except (InputError, OSError) as exc:
+        reason = str(exc) if isinstance(exc, InputError) else "unreadable_output"
+        for row in results.values():
+            row["comparison_error"] = reason
+            row["eligible"] = False
     return results
 
 
@@ -310,6 +323,6 @@ def experiment(
     (output / "recording.json").write_text(
         json_text(record.model_dump()), encoding="utf-8"
     )
-    results = recheck(dataset, output)
+    results = _recompute(dataset, output)
     (output / "comparison.json").write_text(json_text(results), encoding="utf-8")
     return results

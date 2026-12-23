@@ -358,6 +358,7 @@ def test_overview_cannot_distinguish_xml_steps_without_their_jobs(tmp_path):
     assert text == other_text
     assert "Step `readInvoices` を定義しています。" in text
     assert credit == other_credit == []
+    assert score(export, validate)[1] == []
     assert score((".", "exportInvoices"), export)[1] == ["export"]
     assert score(("exportInvoices", "writeInvoices"))[1] == ["export"]
 
@@ -467,3 +468,27 @@ def test_cli_saved_inputs_reproducible_and_failures_retained(dataset, tmp_path):
     assert len(result["cases"]) == result["overall"]["unscored"] == 2
     assert result["overall"]["failures"] == {"render_mismatch": 1, "missing_output": 1}
     assert result["overall"]["overview_format"]["rate"] is None
+
+
+def test_overview_distinguishes_a_pair_of_namesake_steps():
+    from proofreadme.analysis import analyze
+    from proofreadme.generation import select
+
+    store = analyze(FIXTURES / "benchmark/analysis/batch-many/source", "batch-many")
+    audit = select(store)
+    by_job = {
+        f.subject: Citation(fact_id=f.id, evidence_id=f.evidence_id)
+        for f in store.facts
+        if f.relation == "has_step" and f.object == "readInvoices"
+    }
+    for a, b in [
+        ("exportInvoices", "validateInvoices"),
+        ("validateInvoices", "exportInvoices"),
+    ]:
+        audit.sections.overview = [by_job[a], by_job[b]]
+        text = (
+            render(store, audit)["README.md"].split("## 概要\n\n")[1].split("\n\n")[0]
+        )
+        assert text.replace("\n", " ") == (
+            f"Job `{a}` の Step `readInvoices` と Job `{b}` の Step `readInvoices` を定義しています。"
+        )
