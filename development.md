@@ -553,7 +553,7 @@ PROOFREADME_REAL_SYNTAX=1 uv run --offline pytest tests/test_fault_injection.py
 
 初回の比較対象は [#14](https://github.com/kouboyz/proofreadme/pull/14) の
 `a8478a156ebd63f27ff885205f28c565985a228a` です。以下の最終行で初回結果と一致するのはこの版です。
-現在の版での照合は [Phase 6gの手順](#phase-6gの再現手順) を使います。
+現在の版での照合は [Phase 6hの手順](#phase-6hの再現手順) を使います。
 
 [比較と限界](docs/phase6d.md) · [掲載事実の出典](docs/phase6d-sources.md) ·
 [許可した5件の固定版](fixtures/oss/pins.json) · [代表宣言の正解](fixtures/oss/features.json)
@@ -712,6 +712,9 @@ done
 
 ## Phase 6gの再現手順
 
+この節の実測は [#17](https://github.com/kouboyz/proofreadme/pull/17) の
+`c0c812fbf51231f24f901e9efb19b86744545ec3` で再現します。
+
 [独立照合の仕様](docs/evaluation.md#phase-6gのjava参照の照合) · [5件の結果と出典](docs/phase6g.md)
 
 実装前の[合成テスト](tests/test_oss_imports.py)で、正しい参照も行番号・向き・完全修飾名の違う参照も
@@ -744,5 +747,68 @@ diff -u docs/experiments/phase6f/comparison.json "$work/phase6g/comparison.json"
 5件ともREJECTのため評価コマンドの終了コードは1です。最初の差分3つは空になります。
 最後の差分はGuavaの参照2件と、Guava・全体の未測定件数と誤記の分母だけです。
 計測値は毎回変わるため別ファイルで比較します。
+
+## Phase 6hの再現手順
+
+[Spring Batchの抽出規則](docs/architecture.md#spring-batchの宣言) ·
+[抽出と掲載の採点](docs/evaluation.md#phase-6hの抽出と掲載) · [変更前後の結果](docs/phase6h.md)
+
+通常のテストでは[合成Java](tests/test_batch_methods.py)、[独立照合の合成例](tests/test_oss_batch.py)、
+[保存結果](tests/test_oss_pilot.py)を使います。実構文検査には[ローカルの検査ツール](#markdownと図の検査)が必要です。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_batch_methods.py tests/test_java_batch.py \
+  tests/test_oss_batch.py tests/test_oss_pilot.py
+PROOFREADME_REAL_SYNTAX=1 uv run pytest tests/test_batch_methods.py
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+回帰検証では、Phase 1〜3の繰り返しと再採点、[固定基準](#phase-35の再現手順)、
+[Phase 4](#モデルを呼ばずに再生する)と[5c](#phase-5cの再現手順)の保存記録再生、
+[保存物の検証](#phase-5bの自動検証)、[公開判定](#phase-5dの公開判定)、
+[名前解決](#phase-5eのspring-batchの名前解決)、[変異の比較](#phase-6bのミューテーションテスト)を実施します。
+実構文検査はPhase 6a、6c、6e、6fでも繰り返します。
+
+```sh
+PROOFREADME_REAL_SYNTAX=1 uv run pytest tests/test_metamorphic.py tests/test_fault_injection.py \
+  tests/test_maven_test_sources.py tests/test_maven_production_sources.py tests/test_android_java_scope.py
+```
+
+実測では[Phase 6dの取得手順](#phase-6dの先行評価)でハッシュを確認した同じ `$work/archives` を使います。
+Phase 6hのルートで、#17のコードを含むGit履歴と新規出力先を用意します。
+比較元はProofreadmeのPythonパッケージだけを別ディレクトリに展開します。
+両方に現行の `tools` と同じ構文検査ツールを使い、未掲載の抽出結果も同じ条件で照合します。
+
+```sh
+base=c0c812fbf51231f24f901e9efb19b86744545ec3
+out=$(mktemp -d "$work/phase6h.XXXXXXXX")
+mkdir -p "$out/base/reports"
+git archive "$base" proofreadme | tar -x -C "$out/base"
+ln -s "$PWD/reports/tools" "$out/base/reports/tools"
+for version in phase6h-before phase6h
+do
+  code="$PWD"
+  if test "$version" = phase6h-before
+  then
+    code="$out/base:$PWD"
+  fi
+  for run in first repeat
+  do
+    PYTHONPATH="$code" uv run python -P -m tools.oss_pilot \
+      --archives "$work/archives" --output-dir "$out/$version-$run" || test "$?" = 1
+  done
+  diff -r -x metrics.json "$out/$version-first" "$out/$version-repeat"
+  diff -r -x metrics.json "docs/experiments/$version" "$out/$version-first"
+done
+diff -r -x metrics.json -x comparison.json -x batch "$out/phase6h-before-first" "$out/phase6h-first"
+diff -u "$out/phase6h-before-first/batch/README.md" "$out/phase6h-first/batch/README.md"
+```
+
+5件ともREJECTなので評価コマンドの終了コードは1です。各回の `unscored` は0件です。
+最後の `diff -u` だけが差分を表示し、終了コード1になります。
+比較JSONではBatchと合計だけが変わります。解析時間と最大RSSは `metrics.json` に分けています。
 
 [READMEに戻る](README.md)

@@ -1,0 +1,1376 @@
+{
+  "cases": [
+    {
+      "analysis": {
+        "bytes": 130919,
+        "facts": 5,
+        "files": 15,
+        "indexed": 6,
+        "modules": [
+          "."
+        ],
+        "reasons": {
+          "unresolved_parent": 1
+        },
+        "snapshot": "cbbf85d39f9cbc43906fe148f551b56247b80d322deba388e114371b63d0f9d7",
+        "unresolved": 1
+      },
+      "archive_sha256": "8e40dd631de7197860e56259aeda704eb5fd7058b379fc88211a3f57eb69d5bb",
+      "commit": "331517b6d0d187f470523a4386d3ad915cdd5408",
+      "evaluation": {
+        "claims": [
+          {
+            "check": "supported",
+            "evidence_id": "e_7786a3d457f23adb646849f08259fe03e1af4b1f4396fcbea5f1d2cb58db6a87",
+            "fact_id": "f_82a5251792a2488a938a9f1679c40f410cce977b94d12bf8c4a7fd83ce491e7b",
+            "file": "src/main/java/com/example/restservice/RestServiceApplication.java",
+            "line": 7,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "com.example.restservice.RestServiceApplication"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_a032ac1a4c5ae7be592f6420c3c32e45ee9a0afe134121a115cdc9ca19d2645c",
+            "fact_id": "f_a5270f2ae263d1f2aafbca35b06bdf19285e1d8749a036dbe0f9aa500d0de428",
+            "file": "src/main/java/com/example/restservice/GreetingController.java",
+            "line": 16,
+            "module": ".",
+            "relation": "declares",
+            "scope": null,
+            "sections": [
+              "badges",
+              "overview",
+              "features"
+            ],
+            "subject": "com.example.restservice.GreetingController",
+            "technology": "Spring MVC",
+            "value": "GET /greeting"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_6a538c808bd4a1196d8e2a5c983b759671a891bcced30f2cc28db71d716c89e7",
+            "fact_id": "f_ef9f0145cd361ec8a4764d011f961f2851acb8f22c349160035b79ab0c90db07",
+            "file": "src/main/java/com/example/restservice/Greeting.java",
+            "line": 3,
+            "module": ".",
+            "relation": "declares_record",
+            "scope": null,
+            "sections": [
+              "badges",
+              "overview",
+              "features",
+              "tree"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "com.example.restservice.Greeting"
+          }
+        ],
+        "coverage": [
+          1,
+          1
+        ],
+        "errors": [
+          0,
+          3
+        ],
+        "extraction": [
+          1,
+          1
+        ],
+        "features": {
+          "greeting": "covered"
+        },
+        "readability": {
+          "headings": 7,
+          "long_lines": 0,
+          "naturalness": null,
+          "overview_characters": 76
+        },
+        "unchecked": 0
+      },
+      "failure": null,
+      "key": "rest",
+      "publication": {
+        "decision": "REJECT",
+        "input": {
+          "hasExecutedTests": false,
+          "safetyPassed": false,
+          "sections": {
+            "architecture": "MISSING",
+            "badges": "PASS",
+            "build": "MISSING",
+            "features": "PASS",
+            "overview": "PASS",
+            "test": "MISSING",
+            "tree": "PASS"
+          },
+          "snapshotMatches": true
+        }
+      },
+      "repo": "spring-guides/gs-rest-service",
+      "scope": "complete",
+      "sections": {
+        "architecture": {
+          "generated": 0,
+          "policy": "MISSING",
+          "verification": "missing"
+        },
+        "badges": {
+          "generated": 2,
+          "policy": "PASS",
+          "verification": "verified"
+        },
+        "build": {
+          "generated": 0,
+          "policy": "MISSING",
+          "verification": "missing"
+        },
+        "features": {
+          "generated": 3,
+          "policy": "PASS",
+          "verification": "verified"
+        },
+        "overview": {
+          "generated": 2,
+          "policy": "PASS",
+          "verification": "verified"
+        },
+        "test": {
+          "generated": 0,
+          "policy": "MISSING",
+          "verification": "missing"
+        },
+        "tree": {
+          "generated": 1,
+          "policy": "PASS",
+          "verification": "verified"
+        }
+      },
+      "verification": {
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [
+              "extraction_gap"
+            ],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          },
+          {
+            "executed_tests": false,
+            "issues": [
+              "extraction_gap"
+            ],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          }
+        ],
+        "context_digest": "a1e02adaa4fadc8da38d6781076ef451a5309b509d560b8455191b27d4424e55",
+        "final": "blocked",
+        "issues": [
+          "extraction_gap"
+        ]
+      }
+    },
+    {
+      "analysis": {
+        "bytes": 131632,
+        "facts": 5,
+        "files": 20,
+        "indexed": 8,
+        "modules": [
+          "."
+        ],
+        "reasons": {
+          "unresolved_batch_builder": 2,
+          "unresolved_parent": 1
+        },
+        "snapshot": "1530789fe4ae35fd16f32bbcdf850ced562e6db4a4d9806009ee2924486a8721",
+        "unresolved": 3
+      },
+      "archive_sha256": "e1a4b7201a772b1d08661a29b4d41660c24403f9635913f269fdbf336ac01797",
+      "commit": "03103917548789dd6837fefed9362fa9f6dc0e4c",
+      "evaluation": {
+        "claims": [
+          {
+            "check": "supported",
+            "evidence_id": "e_3e167a4e1736405b460528f49684fc9ed8765504a34f625d3e61db830cf98f37",
+            "fact_id": "f_13f7a8a91b6c5b8c50e0a74e415f72ef99ebaee64da7ae2dd1c9363186dcab55",
+            "file": "src/main/java/com/example/batchprocessing/JobCompletionNotificationListener.java",
+            "line": 14,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "com.example.batchprocessing.JobCompletionNotificationListener"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_8e852fb2f735417581f2ff9ea5a2c295292fbc91eabb5fa555e6da38c28b82d4",
+            "fact_id": "f_3a3f0bbe4355da73ec7194ae46c64e2bfadf3722fbc5b045ec250ba6aae572ed",
+            "file": "src/main/java/com/example/batchprocessing/BatchProcessingApplication.java",
+            "line": 7,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "overview",
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "com.example.batchprocessing.BatchProcessingApplication"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_30459265b629580ab12a3123eb13d11deae0e2efcf65807785c2a58b189d306d",
+            "fact_id": "f_5f36afe36c71482433b205358376e9b5afd3105552f0e2a9155657435c93b4f7",
+            "file": "src/main/java/com/example/batchprocessing/Person.java",
+            "line": 3,
+            "module": ".",
+            "relation": "declares_record",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "com.example.batchprocessing.Person"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_08481ddf23be80332debb13552cbefac7864d78c18e86281058c309e6d4661d7",
+            "fact_id": "f_8bbb5b407257f7b317588e133540fc417146092ca8465f6cdb58c5076720476f",
+            "file": "src/main/java/com/example/batchprocessing/BatchConfiguration.java",
+            "line": 20,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "badges",
+              "overview",
+              "features",
+              "tree"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "com.example.batchprocessing.BatchConfiguration"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_18bc683cb8bfa893baff6a96729b3bf8d2104f8ee8ba979a7f6f1fc6dc519578",
+            "fact_id": "f_fa254721c30dcfc7ffb3065a514ef1333a4fd90def4316df37f741722dd3c2ca",
+            "file": "src/main/java/com/example/batchprocessing/PersonItemProcessor.java",
+            "line": 8,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "com.example.batchprocessing.PersonItemProcessor"
+          }
+        ],
+        "coverage": [
+          0,
+          2
+        ],
+        "errors": [
+          0,
+          5
+        ],
+        "extraction": [
+          0,
+          2
+        ],
+        "features": {
+          "import-job": "missing_analysis",
+          "import-step": "missing_analysis"
+        },
+        "readability": {
+          "headings": 7,
+          "long_lines": 0,
+          "naturalness": null,
+          "overview_characters": 125
+        },
+        "unchecked": 0
+      },
+      "failure": null,
+      "key": "batch",
+      "publication": {
+        "decision": "REJECT",
+        "input": {
+          "hasExecutedTests": false,
+          "safetyPassed": false,
+          "sections": {
+            "architecture": "MISSING",
+            "badges": "PASS",
+            "build": "MISSING",
+            "features": "PASS",
+            "overview": "PASS",
+            "test": "MISSING",
+            "tree": "PASS"
+          },
+          "snapshotMatches": true
+        }
+      },
+      "repo": "spring-guides/gs-batch-processing",
+      "scope": "complete",
+      "sections": {
+        "architecture": {
+          "generated": 0,
+          "policy": "MISSING",
+          "verification": "missing"
+        },
+        "badges": {
+          "generated": 1,
+          "policy": "PASS",
+          "verification": "verified"
+        },
+        "build": {
+          "generated": 0,
+          "policy": "MISSING",
+          "verification": "missing"
+        },
+        "features": {
+          "generated": 5,
+          "policy": "PASS",
+          "verification": "verified"
+        },
+        "overview": {
+          "generated": 2,
+          "policy": "PASS",
+          "verification": "verified"
+        },
+        "test": {
+          "generated": 0,
+          "policy": "MISSING",
+          "verification": "missing"
+        },
+        "tree": {
+          "generated": 1,
+          "policy": "PASS",
+          "verification": "verified"
+        }
+      },
+      "verification": {
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [
+              "extraction_gap"
+            ],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          },
+          {
+            "executed_tests": false,
+            "issues": [
+              "extraction_gap"
+            ],
+            "safety_passed": true,
+            "sections": {
+              "architecture": "missing",
+              "badges": "verified",
+              "build": "missing",
+              "features": "verified",
+              "overview": "verified",
+              "test": "missing",
+              "tree": "verified"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "passed",
+              "mermaid": "not_applicable"
+            }
+          }
+        ],
+        "context_digest": "8a4827f75b2b095796eb23e6e395bb044bbe38f7b9e9180a991797ea547e3f10",
+        "final": "blocked",
+        "issues": [
+          "extraction_gap"
+        ]
+      }
+    },
+    {
+      "analysis": {
+        "bytes": 1459845,
+        "facts": 81,
+        "files": 116,
+        "indexed": 83,
+        "modules": [
+          "."
+        ],
+        "reasons": {
+          "profiles_not_evaluated": 1,
+          "unsafe_name": 6
+        },
+        "snapshot": "ff3c4988fa0408e8d68a64d007ab733bb6e47840bee5e8ee8def578b6edb85fe",
+        "unresolved": 7
+      },
+      "archive_sha256": "b76942bef9646e5aeb47569e78ce8f331aa55163711f7b3b7b13bd662a365d69",
+      "commit": "d7dd3e85a89dd5542f9017486d48dc50ef48ed45",
+      "evaluation": {
+        "claims": [
+          {
+            "check": "supported",
+            "evidence_id": "e_f9e7e7d12cff21b7b96af904a9b7df83733e594a47d357275d84e0abccc8ecc7",
+            "fact_id": "f_2e48491aa26b3f6b7e529ca4aa1259fed758109f7759e357669c96d668633be5",
+            "file": "src/main/java/org/json/Cookie.java",
+            "line": 16,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "overview",
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "org.json.Cookie"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_fac4378b5cf35af5ae445b2ff413dc99a711f8afc6aec86587f0659e477813ff",
+            "fact_id": "f_8d7753d14cb4c57456ec7f7bf6c06d8304bb16f7a4565c7eae22c05e56c71a4b",
+            "file": "src/main/java/org/json/CookieList.java",
+            "line": 12,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "org.json.CookieList"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_0f71efaaaaa6a58197d8eb9ccc5c8756746de98f0b2a4f40158747717b62d3bd",
+            "fact_id": "f_d062f95e1f3b12f79a82f3b9ef270a7fa6e21b46419e38401f88c341501a68c2",
+            "file": "pom.xml",
+            "line": null,
+            "module": ".",
+            "relation": "maven_project",
+            "scope": null,
+            "sections": [
+              "badges",
+              "tree"
+            ],
+            "subject": ".",
+            "technology": "Maven",
+            "value": "org.json:json:20261213"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_3455555874ece0fcad9d7ac64a13067a222435191b76a9b093f0133c5aa3da48",
+            "fact_id": "f_e713e63db56a9692a350b36a8109a29b63da500c8b62b5567da1c73f971ac728",
+            "file": "src/main/java/org/json/CDL.java",
+            "line": 26,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "badges",
+              "overview",
+              "features",
+              "tree"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "org.json.CDL"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_3ed5dc0f3449dcebaae640fb7e697197f00c8dfae63106e76e38611eeeadc3ba",
+            "fact_id": "f_e71f2239f978d2539ae0d8349c647a07082e61a43beb35b0bd66f2450d9a3360",
+            "file": "src/main/java/org/json/JSONArray.java",
+            "line": 63,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "org.json.JSONArray"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_1a14f4a504519f0f53962358dbd9838074c0d5e591912050d90bf95cb9246ba0",
+            "fact_id": "f_e95044265445e4efe2581114afb8451a8a8038cbaf47b522c82d5bd75830f2ed",
+            "file": "src/main/java/org/json/HTTP.java",
+            "line": 14,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "org.json.HTTP"
+          }
+        ],
+        "coverage": [
+          1,
+          3
+        ],
+        "errors": [
+          0,
+          6
+        ],
+        "extraction": [
+          2,
+          3
+        ],
+        "features": {
+          "array": "covered",
+          "object": "missing_selection",
+          "tokenizer": "missing_analysis"
+        },
+        "readability": {
+          "headings": 7,
+          "long_lines": 0,
+          "naturalness": null,
+          "overview_characters": 52
+        },
+        "unchecked": 0
+      },
+      "failure": null,
+      "key": "json",
+      "publication": {
+        "decision": "REJECT",
+        "input": {
+          "hasExecutedTests": false,
+          "safetyPassed": false,
+          "sections": {
+            "architecture": "FAIL",
+            "badges": "FAIL",
+            "build": "FAIL",
+            "features": "FAIL",
+            "overview": "FAIL",
+            "test": "FAIL",
+            "tree": "FAIL"
+          },
+          "snapshotMatches": true
+        }
+      },
+      "repo": "stleary/JSON-java",
+      "scope": ".",
+      "sections": {
+        "architecture": {
+          "generated": 0,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "badges": {
+          "generated": 2,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "build": {
+          "generated": 0,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "features": {
+          "generated": 5,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "overview": {
+          "generated": 2,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "test": {
+          "generated": 0,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "tree": {
+          "generated": 2,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        }
+      },
+      "verification": {
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [
+              "unsafe_input"
+            ],
+            "safety_passed": false,
+            "sections": {
+              "architecture": "unchecked",
+              "badges": "unchecked",
+              "build": "unchecked",
+              "features": "unchecked",
+              "overview": "unchecked",
+              "test": "unchecked",
+              "tree": "unchecked"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "unchecked",
+              "mermaid": "unchecked"
+            }
+          }
+        ],
+        "context_digest": "0a18bf49f03f71389d7ba8b6984cb967feb632080c82f1ea9a07f7c82e80c7fc",
+        "final": "blocked",
+        "issues": [
+          "unsafe_input"
+        ]
+      }
+    },
+    {
+      "analysis": {
+        "bytes": 3450332,
+        "facts": 163,
+        "files": 330,
+        "indexed": 208,
+        "modules": [
+          "."
+        ],
+        "reasons": {
+          "profiles_not_evaluated": 1,
+          "unresolved_dependency": 2,
+          "unresolved_management": 1,
+          "unsafe_name": 9
+        },
+        "snapshot": "7450f15a055e1b8b9d5b8d4411b240bed7d770e1d5a8ae26c3096104a2f034e5",
+        "unresolved": 13
+      },
+      "archive_sha256": "3551327922014d281312c824bdc4dbe22a0ffcb5baf69bda270f78e9b2da7404",
+      "commit": "d90d57521d931db7bf7ee464a4c0a1a9293db088",
+      "evaluation": {
+        "claims": [
+          {
+            "check": "supported",
+            "evidence_id": "e_ef8cf6369c598a286011b4f57d12a4c2d545d8bd907f9b9fa84ce981ca7404cf",
+            "fact_id": "f_204764b6265d88c591b29feb3896ea4052b1b833ee077d0354ffc6d954304490",
+            "file": "pom.xml",
+            "line": null,
+            "module": ".",
+            "relation": "maven_project",
+            "scope": null,
+            "sections": [
+              "badges",
+              "tree"
+            ],
+            "subject": ".",
+            "technology": "Maven",
+            "value": "org.jsoup:jsoup:1.24.2-SNAPSHOT"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_97fc8d97da94290a5c59468036f0cac66f41d44c7f3d41e2127c79c2c41adb5c",
+            "fact_id": "f_20fdd1e1d55eb497a0f5c661f17eb01a8f1b76cb791ff96fe1efa3431b661554",
+            "file": "src/main/java/org/jsoup/HttpStatusException.java",
+            "line": 8,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "overview",
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "org.jsoup.HttpStatusException"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_2b6cec207efa3f9792d43fd0861aefc6b6cb45e15a1f150d4644130d9c3b518a",
+            "fact_id": "f_73379168ecc57bcdbb90b5817575ce69995d748bed04c335673c11360d099f3c",
+            "file": "src/main/java/org/jsoup/Connection.java",
+            "line": 48,
+            "module": ".",
+            "relation": "declares_interface",
+            "scope": null,
+            "sections": [
+              "badges",
+              "overview",
+              "features",
+              "tree"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "org.jsoup.Connection"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_9e64fa5e278de7944f8267e00b83cd8d324b9f531bec52b7d1f4973b0c2c4854",
+            "fact_id": "f_a226387bcd6a2f9e48065c6d1675bf9dc7786f94fa263e5a36d7871f213f78ed",
+            "file": "src/main/java/org/jsoup/SerializationException.java",
+            "line": 7,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "org.jsoup.SerializationException"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_fd45680b415713c181e23da72cfcc1aad8b99e6a6c89815ecd8e8164822350f5",
+            "fact_id": "f_b2dbffa5ef8c1728b5360ff61282f17bc95946a177a0f23f3e9fdc3afad16705",
+            "file": "src/main/java/org/jsoup/Jsoup.java",
+            "line": 25,
+            "module": ".",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "org.jsoup.Jsoup"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_373dc50ed90122fa20aa375fc49a4cb1aafb53866f70f82918315e809e536206",
+            "fact_id": "f_f046919d4b6644973c07eb6b68fa0527b5afa36f46f97c17f93f0937b3ccf9d5",
+            "file": "src/main/java/org/jsoup/Progress.java",
+            "line": 5,
+            "module": ".",
+            "relation": "declares_interface",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": ".",
+            "technology": "Java",
+            "value": "org.jsoup.Progress"
+          }
+        ],
+        "coverage": [
+          1,
+          3
+        ],
+        "errors": [
+          0,
+          6
+        ],
+        "extraction": [
+          3,
+          3
+        ],
+        "features": {
+          "document": "missing_selection",
+          "element": "missing_selection",
+          "entry": "covered"
+        },
+        "readability": {
+          "headings": 7,
+          "long_lines": 0,
+          "naturalness": null,
+          "overview_characters": 79
+        },
+        "unchecked": 0
+      },
+      "failure": null,
+      "key": "jsoup",
+      "publication": {
+        "decision": "REJECT",
+        "input": {
+          "hasExecutedTests": false,
+          "safetyPassed": false,
+          "sections": {
+            "architecture": "FAIL",
+            "badges": "FAIL",
+            "build": "FAIL",
+            "features": "FAIL",
+            "overview": "FAIL",
+            "test": "FAIL",
+            "tree": "FAIL"
+          },
+          "snapshotMatches": true
+        }
+      },
+      "repo": "jhy/jsoup",
+      "scope": ".",
+      "sections": {
+        "architecture": {
+          "generated": 0,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "badges": {
+          "generated": 2,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "build": {
+          "generated": 0,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "features": {
+          "generated": 5,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "overview": {
+          "generated": 2,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "test": {
+          "generated": 0,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "tree": {
+          "generated": 2,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        }
+      },
+      "verification": {
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [
+              "unsafe_input"
+            ],
+            "safety_passed": false,
+            "sections": {
+              "architecture": "unchecked",
+              "badges": "unchecked",
+              "build": "unchecked",
+              "features": "unchecked",
+              "overview": "unchecked",
+              "test": "unchecked",
+              "tree": "unchecked"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "unchecked",
+              "mermaid": "unchecked"
+            }
+          }
+        ],
+        "context_digest": "e2e83f9f6a05c8372d32abca8412540ce74eeff7d4250a02a7fcf8ae25c83d25",
+        "final": "blocked",
+        "issues": [
+          "unsafe_input"
+        ]
+      }
+    },
+    {
+      "analysis": {
+        "bytes": 36604397,
+        "facts": 2384,
+        "files": 3276,
+        "indexed": 3187,
+        "modules": [
+          ".",
+          "android",
+          "android/guava",
+          "android/guava-bom",
+          "android/guava-testlib",
+          "android/guava-tests",
+          "futures/failureaccess",
+          "futures/listenablefuture1",
+          "futures/listenablefuture9999",
+          "guava",
+          "guava-bom",
+          "guava-gwt",
+          "guava-testlib",
+          "guava-tests",
+          "integration-tests/gradle"
+        ],
+        "reasons": {
+          "ambiguous_import": 310,
+          "invalid_java": 7,
+          "profiles_not_evaluated": 4,
+          "unresolved_dependency": 3,
+          "unresolved_java_version": 4,
+          "unresolved_parent": 3,
+          "unsafe_name": 20
+        },
+        "snapshot": "9cf1f7734470db9f0d84ab3367a1bdbe1e940682d0bb60e56e2c2c73729f3e79",
+        "unresolved": 351
+      },
+      "archive_sha256": "b7748fd00cc20dcc77447235d6d44210a78fee370f109c80db1fb9315b1503f5",
+      "commit": "43fd13441dc6637fd669d27ebe12fe000eb956d6",
+      "evaluation": {
+        "claims": [
+          {
+            "check": "supported",
+            "evidence_id": "e_b0597464652f1c3aec48b8969c90c91c68b0657455c3c11009a6cfca461f69f5",
+            "fact_id": "f_00159c681b1b127646527a855560cdfa5b0394b7f9c162e5e5d5d96f849ec5e2",
+            "file": "guava-testlib/src/com/google/common/collect/testing/google/MultisetSerializationTester.java",
+            "line": 23,
+            "module": "guava-testlib",
+            "relation": "imports",
+            "scope": null,
+            "sections": [
+              "architecture"
+            ],
+            "subject": "guava-testlib",
+            "symbol": "com.google.common.collect.Multiset",
+            "target": {
+              "file": "guava/src/com/google/common/collect/Multiset.java",
+              "kind": "interface",
+              "line": 95
+            },
+            "technology": null,
+            "value": "guava"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_10f585f1dd6987668ec0aba6ebc7f96c3e15d9ef19200bba12fe3011fdaaad3a",
+            "fact_id": "f_10489de2e88f7223543a4aaf7c5f0509e3b0b932d8cd383854b0d519c8c30d05",
+            "file": "guava-gwt/src-super/com/google/common/cache/super/com/google/common/cache/LocalCache.java",
+            "line": 25,
+            "module": "guava-gwt",
+            "relation": "imports",
+            "scope": null,
+            "sections": [
+              "architecture"
+            ],
+            "subject": "guava-gwt",
+            "symbol": "com.google.common.base.Ticker",
+            "target": {
+              "file": "guava/src/com/google/common/base/Ticker.java",
+              "kind": "class",
+              "line": 31
+            },
+            "technology": null,
+            "value": "guava"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_cac3e55f04dd49a164a9d60384104a7f9971bd3796cafdf70811d1f4727c55ca",
+            "fact_id": "f_280c33cb64af3e3845bd2f7268c9aeec42bd33e4d31199d3949f0d303f04c80c",
+            "file": "guava/src/com/google/common/base/Ascii.java",
+            "line": 41,
+            "module": "guava",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "badges",
+              "overview",
+              "features",
+              "tree"
+            ],
+            "subject": "guava",
+            "technology": "Java",
+            "value": "com.google.common.base.Ascii"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_ab8d1febd1a4a0790968a18ee28b79abd633118153a684baee65172df1292bd2",
+            "fact_id": "f_43caee22ae56caddfcb6c1e5c79a8a7ca59f110c0636bbf93d15ab690c1b5ee1",
+            "file": "guava-tests/pom.xml",
+            "line": null,
+            "module": "guava-tests",
+            "relation": "maven_project",
+            "scope": null,
+            "sections": [
+              "tree"
+            ],
+            "subject": "guava-tests",
+            "technology": "Maven",
+            "value": "com.google.guava:guava-tests:999.0.0-HEAD-jre-SNAPSHOT"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_e4ffab4eefd6a2e7a58e9893e7ca75dea8341afbda8a83af9de3511a46a9119a",
+            "fact_id": "f_4bc9ca0019cb9b236eb1a64efc1eeb6c0ae486f4146150c6d0df9981d02e1069",
+            "file": "android/pom.xml",
+            "line": null,
+            "module": "android",
+            "relation": "maven_project",
+            "scope": null,
+            "sections": [
+              "tree"
+            ],
+            "subject": "android",
+            "technology": "Maven",
+            "value": "com.google.guava:guava-parent:999.0.0-HEAD-android-SNAPSHOT"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_e8564b347b3f64dce35f19eb9ff1c6dfe49f1b93a9d48cadb72397328e328484",
+            "fact_id": "f_71775d18c43ecf6ee48abc27b04c5b40338e87d47526b6dd5a163e8ee075c79c",
+            "file": "guava-bom/pom.xml",
+            "line": null,
+            "module": "guava-bom",
+            "relation": "maven_project",
+            "scope": null,
+            "sections": [
+              "tree"
+            ],
+            "subject": "guava-bom",
+            "technology": "Maven",
+            "value": "com.google.guava:guava-bom:999.0.0-HEAD-jre-SNAPSHOT"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_201c49ec0a675f651a907098b9c62ab92a63ec2c2df9028419ffdc43d3694129",
+            "fact_id": "f_8be598119bf92293fb4e9b0869a373772b4beb96392dcd040fe9d25fbf472242",
+            "file": "guava/src/com/google/common/base/CharMatcher.java",
+            "line": 66,
+            "module": "guava",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "overview",
+              "features"
+            ],
+            "subject": "guava",
+            "technology": "Java",
+            "value": "com.google.common.base.CharMatcher"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_8f2f1c8580122f33cb467f3cd468123f56e8666dd4d02b250fef94af99b4ccc7",
+            "fact_id": "f_8ef9b97bca5def87383a795e354e7ef3d197a838f247cc0699d3999d7f44faec",
+            "file": "guava/src/com/google/common/base/Converter.java",
+            "line": 146,
+            "module": "guava",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": "guava",
+            "technology": "Java",
+            "value": "com.google.common.base.Converter"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_448e87b87c7d75e443c521a3b726ea40482505e177e6b0aa614debfcf623e462",
+            "fact_id": "f_a322adbca31518da017a4419f9fd47362dc317d4249b07ea8a288ca3974a9d28",
+            "file": "guava-gwt/pom.xml",
+            "line": null,
+            "module": "guava-gwt",
+            "relation": "depends_on",
+            "scope": "compile",
+            "sections": [
+              "architecture"
+            ],
+            "subject": "guava-gwt",
+            "technology": null,
+            "value": "guava"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_5536148f4cbd291bc8c732413e519bff34404ae9b11b5fec3d5e4e118cb7a352",
+            "fact_id": "f_a65ce0ef0c9abf0e259e160dd7217e59bfcfe670d8c0a1439d3d34419b4d109d",
+            "file": "android/guava-testlib/pom.xml",
+            "line": null,
+            "module": "android/guava-testlib",
+            "relation": "depends_on",
+            "scope": "compile",
+            "sections": [
+              "architecture"
+            ],
+            "subject": "android/guava-testlib",
+            "technology": null,
+            "value": "android/guava"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_799c4b31396162831072b354437e69893cc3ca17033f05e828b10e313c04af09",
+            "fact_id": "f_aa269eac34b4a2cb995295c29323d288e4bb06918039b907b5be65d4e8ae5e81",
+            "file": "guava/src/com/google/common/base/Charsets.java",
+            "line": 36,
+            "module": "guava",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": "guava",
+            "technology": "Java",
+            "value": "com.google.common.base.Charsets"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_c0a9c8fceb481e81651bc14fa292dd7a4adb9ab8525b0bd7eb17fda68af90e29",
+            "fact_id": "f_af3a453dafb6724f8b8ebe4e06a34547dc4186e42b75aed92aec05a89d72d997",
+            "file": "guava-testlib/src/com/google/common/collect/testing/AbstractCollectionTestSuiteBuilder.java",
+            "line": 51,
+            "module": "guava-testlib",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "tree"
+            ],
+            "subject": "guava-testlib",
+            "technology": "Java",
+            "value": "com.google.common.collect.testing.AbstractCollectionTestSuiteBuilder"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_6742fbbf4269ab632e2e3c3f927d1a7b529aabc24b03568753c403f99d20753b",
+            "fact_id": "f_bba6156ea25483e3d11e91a2cc3e834243eb7365cf3ef3562c0952cce49df374",
+            "file": "pom.xml",
+            "line": null,
+            "module": ".",
+            "relation": "maven_project",
+            "scope": null,
+            "sections": [
+              "badges",
+              "tree"
+            ],
+            "subject": ".",
+            "technology": "Maven",
+            "value": "com.google.guava:guava-parent:999.0.0-HEAD-jre-SNAPSHOT"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_3fc12040bf0542c9d1be17a47985d0d107f67dbb181dfaf46c6f8bd54f7eef23",
+            "fact_id": "f_c8d913469239f2abb6e7c9fd1863eaa88ebeaae999acb9fced72f253cfd45dca",
+            "file": "guava-gwt/src/com/google/common/ForceGuavaCompilationEntryPoint.java",
+            "line": 26,
+            "module": "guava-gwt",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "tree"
+            ],
+            "subject": "guava-gwt",
+            "technology": "Java",
+            "value": "com.google.common.ForceGuavaCompilationEntryPoint"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_41befc27e1573a4e58c1541246360c79382414c816d09de80da1565611f089d5",
+            "fact_id": "f_d48463be19e17ee8d2a429cae00795aa2c2213ac1b570f24ae48b50cd381aa57",
+            "file": "guava/src/com/google/common/base/Defaults.java",
+            "line": 31,
+            "module": "guava",
+            "relation": "declares_class",
+            "scope": null,
+            "sections": [
+              "features"
+            ],
+            "subject": "guava",
+            "technology": "Java",
+            "value": "com.google.common.base.Defaults"
+          },
+          {
+            "check": "supported",
+            "evidence_id": "e_edf51fcc2ac16773bd4b6b9c14f903e527527bf9456de4a4fe2de351205b837c",
+            "fact_id": "f_d83cac62ea2acd7681a578fe50873eb24e44fc00b5f418df9d5b0729329b86de",
+            "file": "guava-testlib/pom.xml",
+            "line": null,
+            "module": "guava-testlib",
+            "relation": "depends_on",
+            "scope": "compile",
+            "sections": [
+              "architecture"
+            ],
+            "subject": "guava-testlib",
+            "technology": null,
+            "value": "guava"
+          }
+        ],
+        "coverage": [
+          0,
+          4
+        ],
+        "errors": [
+          0,
+          16
+        ],
+        "extraction": [
+          3,
+          4
+        ],
+        "features": {
+          "cache": "missing_selection",
+          "collection": "missing_selection",
+          "concurrency": "missing_selection",
+          "precondition": "missing_analysis"
+        },
+        "readability": {
+          "headings": 7,
+          "long_lines": 0,
+          "naturalness": null,
+          "overview_characters": 87
+        },
+        "unchecked": 0
+      },
+      "failure": null,
+      "key": "guava",
+      "publication": {
+        "decision": "REJECT",
+        "input": {
+          "hasExecutedTests": false,
+          "safetyPassed": false,
+          "sections": {
+            "architecture": "FAIL",
+            "badges": "FAIL",
+            "build": "FAIL",
+            "features": "FAIL",
+            "overview": "FAIL",
+            "test": "FAIL",
+            "tree": "FAIL"
+          },
+          "snapshotMatches": true
+        }
+      },
+      "repo": "google/guava",
+      "scope": ".",
+      "sections": {
+        "architecture": {
+          "generated": 5,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "badges": {
+          "generated": 2,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "build": {
+          "generated": 0,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "features": {
+          "generated": 5,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "overview": {
+          "generated": 2,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "test": {
+          "generated": 0,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        },
+        "tree": {
+          "generated": 7,
+          "policy": "FAIL",
+          "verification": "unchecked"
+        }
+      },
+      "verification": {
+        "attempts": [
+          {
+            "executed_tests": false,
+            "issues": [
+              "unsafe_input"
+            ],
+            "safety_passed": false,
+            "sections": {
+              "architecture": "unchecked",
+              "badges": "unchecked",
+              "build": "unchecked",
+              "features": "unchecked",
+              "overview": "unchecked",
+              "test": "unchecked",
+              "tree": "unchecked"
+            },
+            "snapshot_matches": true,
+            "syntax": {
+              "markdownlint": "unchecked",
+              "mermaid": "unchecked"
+            }
+          }
+        ],
+        "context_digest": "7ddd930b47027c09c97d834822f35a59a39f4a78a02022e22a4882efa0455c42",
+        "final": "blocked",
+        "issues": [
+          "unsafe_input"
+        ]
+      }
+    }
+  ],
+  "execution": null,
+  "policy": "v0",
+  "selection": "rules-1",
+  "totals": {
+    "COMPLETE": 0,
+    "PARTIAL": 0,
+    "REJECT": 5,
+    "coverage": [
+      3,
+      13
+    ],
+    "errors": [
+      0,
+      36
+    ],
+    "extraction": [
+      9,
+      13
+    ],
+    "planned": 5,
+    "scored": 5,
+    "unchecked": 0,
+    "unscored": 0
+  },
+  "version": "oss-1"
+}

@@ -448,3 +448,95 @@ def test_phase6g_only_confirms_the_two_pinned_java_imports():
         }
 
     assert previews(current) == previews(previous)
+
+
+def test_phase6h_changes_only_the_two_batch_declarations():
+    from pathlib import Path
+
+    previous, control, current = (
+        Path("docs/experiments", phase)
+        for phase in ("phase6g", "phase6h-before", "phase6h")
+    )
+    old, before, after = [
+        json.loads((folder / "comparison.json").read_bytes())
+        for folder in (previous, control, current)
+    ]
+    # Independent counts from the 13 fixed source anchors. The control reruns
+    # Phase 6g under the same evaluator, including unselected declarations.
+    expected = {
+        "rest": [1, 1],
+        "batch": [0, 2],
+        "json": [2, 3],
+        "jsoup": [3, 3],
+        "guava": [3, 4],
+    }
+    for case in old["cases"]:
+        case["evaluation"]["extraction"] = expected[case["key"]]
+    old["totals"]["extraction"] = [9, 13]
+    assert old == before
+    assert before["totals"] == summarize(before["cases"])
+    assert (
+        after["totals"]
+        == summarize(after["cases"])
+        == {
+            **before["totals"],
+            "errors": [0, 37],
+            "extraction": [11, 13],
+            "coverage": [5, 13],
+        }
+    )
+    assert after == {**before, "cases": after["cases"], "totals": after["totals"]}
+
+    def bundle(folder, key):
+        return {
+            p.relative_to(folder): p.read_bytes()
+            for p in (folder / key).rglob("*")
+            if p.is_file()
+        }
+
+    for a, b in zip(before["cases"], after["cases"], strict=True):
+        key = a["key"]
+        assert bundle(previous, key) == bundle(control, key)
+        if key != "batch":
+            assert a == b
+            assert bundle(control, key) == bundle(current, key)
+            continue
+        assert b == {
+            **a,
+            "analysis": {
+                **a["analysis"],
+                "facts": 7,
+                "reasons": {"unresolved_parent": 1},
+                "unresolved": 1,
+            },
+            "evaluation": b["evaluation"],
+            "sections": {
+                **a["sections"],
+                "badges": {**a["sections"]["badges"], "generated": 2},
+            },
+        }
+        assert b["publication"]["decision"] == "REJECT"
+        assert b["verification"]["issues"] == ["extraction_gap"]
+        scores = b["evaluation"]
+        assert scores["extraction"] == scores["coverage"] == [2, 2]
+        assert scores["features"] == {"import-job": "covered", "import-step": "covered"}
+        assert scores["errors"] == [0, 6] and scores["unchecked"] == 0
+        assert len(scores["claims"]) == 6
+        beans = [c for c in scores["claims"] if c["technology"] == "Spring Batch"]
+        assert len(beans) == 2
+        readme = (current / key / "README.md").read_text()
+        assert readme.split("## 主要機能")[1].split("## ")[0].count("- ") == 5
+        for kind, method, line in [("Job", "importUserJob", 51), ("Step", "step1", 59)]:
+            (claim,) = [
+                c for c in beans if c["relation"] == f"declares_{kind.lower()}_bean"
+            ]
+            assert claim["value"] == claim["symbol"] == method
+            assert claim["line"] == line and claim["check"] == "supported"
+            assert (
+                claim["file"]
+                == "src/main/java/com/example/batchprocessing/BatchConfiguration.java"
+            )
+            assert claim["subject"] == "com.example.batchprocessing.BatchConfiguration"
+            assert {"overview", "features"} <= set(claim["sections"])
+            assert readme.count(f"{kind} の Bean 宣言メソッド `{method}`") == 2
+            assert f"{kind} `{method}`" not in readme
