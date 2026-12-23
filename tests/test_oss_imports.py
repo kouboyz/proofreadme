@@ -416,3 +416,183 @@ def test_only_a_known_plugin_can_prove_a_test_source_violation(
         </execution></executions></plugin></plugins>""",
     )
     assert Reference(source).check(CLAIM, []) == reason
+
+
+@pytest.fixture(
+    params=["org.example", "org.sample", "org.test", "org.it", "it.demo", "sample"]
+)
+def flat_package(tmp_path, request):
+    package = request.param
+    path = package.replace(".", "/") + "/Value.java"
+    project(tmp_path, "client")
+    project(tmp_path, "core")
+    project(tmp_path, "other", "<sourceDirectory>src</sourceDirectory>")
+    write(tmp_path, SOURCE, CALLER.replace("lib", package))
+    declaration = TYPE.replace("lib", package)
+    write(tmp_path, f"core/src/main/java/{path}", declaration)
+    return {**CLAIM, "symbol": package + ".Value"}, "other/src/" + path, declaration
+
+
+def test_flat_package_duplicate_suppresses_generated_reference(tmp_path, flat_package):
+    from proofreadme.analysis import analyze
+    from proofreadme.generation import generate
+
+    claim, duplicate, declaration = flat_package
+    original = analyze(tmp_path)
+    assert [f.object for f in original.facts if f.relation == "imports"] == ["core"]
+    assert "-->" in generate(original)[1]["README.md"]
+
+    write(tmp_path, duplicate, declaration)
+    store = analyze(tmp_path)
+    assert not any(f.relation == "imports" for f in store.facts)
+    assert [(i.file, i.line, i.reason) for i in store.unresolved] == [
+        (SOURCE, 2, "ambiguous_import")
+    ]
+    assert "-->" not in generate(store)[1]["README.md"]
+
+    # Leave the flat root as the only production declaration.
+    (tmp_path / "core/src/main/java" / duplicate.removeprefix("other/src/")).unlink()
+    unique = analyze(tmp_path)
+    assert [f.object for f in unique.facts if f.relation == "imports"] == ["other"]
+    assert claim["symbol"] in generate(unique)[1]["README.md"]
+
+
+def test_flat_package_duplicate_invalidates_frozen_reference(tmp_path, flat_package):
+    claim, duplicate, declaration = flat_package
+    assert Reference(tmp_path).check(claim, []) == "supported"
+    write(tmp_path, duplicate, declaration)
+    reference = Reference(tmp_path)
+    assert reference.check(claim, []) == "unchecked"
+    assert not reference.imports.confirmed
+    (tmp_path / "core/src/main/java" / duplicate.removeprefix("other/src/")).unlink()
+    assert Reference(tmp_path).check(claim, []) == "wrong_target"
+    assert Reference(tmp_path).check({**claim, "value": "other"}, []) == "supported"
+
+
+@pytest.mark.parametrize(
+    ("folder", "usage"),
+    [
+        ("org/example", "test"),
+        ("test/java/org/example", "test"),
+        ("generated/org/example", "generated"),
+        ("samples/org/example", "sample"),
+    ],
+)
+def test_excluded_duplicate_does_not_hide_unique_production_import(
+    tmp_path, folder, usage
+):
+    from proofreadme.analysis import analyze
+
+    project(tmp_path, "client")
+    project(tmp_path, "core")
+    project(
+        tmp_path,
+        "other",
+        "<sourceDirectory>src</sourceDirectory>"
+        "<testSourceDirectory>src/org/example</testSourceDirectory>",
+    )
+    write(tmp_path, SOURCE, CALLER.replace("lib", "org.example"))
+    declaration = TYPE.replace("lib", "org.example")
+    write(tmp_path, "core/src/main/java/org/example/Value.java", declaration)
+    duplicate = f"other/src/{folder}/Value.java"
+    write(tmp_path, duplicate, declaration)
+    store = analyze(tmp_path)
+    assert next(s.usage for s in store.files if s.file == duplicate) == usage
+    assert [f.object for f in store.facts if f.relation == "imports"] == ["core"]
+    assert (
+        Reference(tmp_path).check({**CLAIM, "symbol": "org.example.Value"}, [])
+        == "supported"
+    )
+
+
+@pytest.mark.parametrize("package", ["org.example", "org.test", "test.client", "it"])
+def test_flat_root_importer_uses_declared_package_and_test_override(source, package):
+    from proofreadme.analysis import analyze
+    from proofreadme.generation import generate
+
+    (source / SOURCE).unlink()
+    folder = "src/" + package.replace(".", "/")
+    origin = f"client/{folder}/Caller.java"
+    write(source, origin, CALLER.replace("package app", f"package {package}"))
+    build = "<sourceDirectory>src</sourceDirectory>"
+    project(source, "client", build)
+    claim = {**CLAIM, "file": origin}
+    assert Reference(source).check(claim, []) == "supported"
+    assert "-->" in generate(analyze(source))[1]["README.md"]
+
+    project(
+        source, "client", build + f"<testSourceDirectory>{folder}</testSourceDirectory>"
+    )
+    assert Reference(source).check(claim, []) == "test_source"
+    assert "-->" not in generate(analyze(source))[1]["README.md"]
+
+
+def test_uncertain_package_under_flat_root_cannot_prove_uniqueness(source):
+    project(source, "other", "<sourceDirectory>src</sourceDirectory>")
+    write(
+        source,
+        "other/src/org/example/Value.java",
+        "package org.\nexample;\npublic class Value {}",
+    )
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        "public enum Value { A }",
+        "public @interface Value {}",
+        "public class Value {",
+    ],
+)
+def test_unpublishable_competitor_cannot_make_core_unique(source, other):
+    from proofreadme.analysis import analyze
+    from proofreadme.generation import generate
+
+    project(source, "other", "<sourceDirectory>src</sourceDirectory>")
+    for module in ("core", "other"):
+        body = other if module == "other" else "public class Value {}"
+        write(
+            source,
+            f"{module}/src/org/example/Value.java",
+            "package org.example;\n" + body,
+        )
+    write(source, SOURCE, CALLER.replace("lib", "org.example"))
+    assert (
+        Reference(source).check({**CLAIM, "symbol": "org.example.Value"}, [])
+        == "unchecked"
+    )
+    store = analyze(source)
+    assert not any(f.relation == "imports" for f in store.facts)
+    assert any(
+        i.reason == "ambiguous_import" and i.file == SOURCE for i in store.unresolved
+    )
+    assert "-->" not in generate(store)[1]["README.md"]
+
+
+def test_no_implicit_package_proof_for_reclassified_importer(source):
+    from proofreadme.analysis import analyze
+    from proofreadme.analysis.evidence import fact_id
+    from proofreadme.generation import generate
+
+    project(source, "client", "<sourceDirectory>src</sourceDirectory>")
+    (source / SOURCE).unlink()
+    name = "client/src/sample/app/Caller.java"
+    write(source, name, CALLER.replace("public class", "class"))
+    store = analyze(source)
+    edge = next(f for f in store.facts if f.relation == "imports")
+    assert edge.usage == "sample"
+    next(s for s in store.files if s.file == name).usage = edge.usage = "production"
+    edge.id = fact_id(store.repository, edge, name, "lib.Value")
+    with pytest.raises(ValueError):
+        generate(store)
+
+    # A real package-private unit has no public type witness in saved evidence.
+    write(
+        source,
+        name,
+        CALLER.replace("app", "sample.app").replace("public class", "class"),
+    )
+    store = analyze(source)
+    assert any(i.reason == "unresolved_import_source" for i in store.unresolved)
+    assert "-->" not in generate(store)[1]["README.md"]

@@ -199,13 +199,27 @@ class JavaImports:
             return "unchecked"
         source, tests = layout
         relative = path.relative_to(module)
-        if relative.is_relative_to("src/test") or any(
+        if relative.is_relative_to("src/test/java") or any(
             p in tests for p in relative.parents
         ):
             return "test_source"
-        # Limit source-set hints to the module layout. A package such as
-        # src/main/java/org/example must not be mistaken for a sample.
-        if {p.lower() for p in relative.parent.parts[:3]} & {
+        if relative.is_relative_to("src-super"):
+            source = PurePosixPath("src-super")
+        if source not in relative.parents:
+            return "test_source" if relative.is_relative_to("src/test") else "excluded"
+
+        # Distinguish a source set (src/samples/lib, package lib) from a
+        # package (src/org/example, package org.example) using the Java header.
+        folders = {p.lower() for p in relative.parent.parts[:3]}
+        if folders & {
+            "generated",
+            "generated-sources",
+            "generated-test-sources",
+            "build",
+            "target",
+        }:
+            return "excluded"
+        hints = {
             "test",
             "tests",
             "test-super",
@@ -214,21 +228,31 @@ class JavaImports:
             "test-fixtures",
             "integrationtest",
             "integration-test",
-            "generated",
-            "generated-sources",
-            "generated-test-sources",
             "sample",
             "samples",
             "example",
             "examples",
             "demo-app",
-            "build",
-            "target",
-        }:
-            return "excluded"
-        if source in relative.parents or relative.is_relative_to("src-super"):
-            return "production"
-        return "excluded"
+        }
+        if folders & hints:
+            if hints.intersection(p.lower() for p in source.parts):
+                return "excluded"
+            try:
+                lines = code(self.reference.files[str(path)].read_text())
+            except ValueError:
+                return "unchecked"
+            header = next((line.strip() for line in lines if line.strip()), "")
+            package = PACKAGE.fullmatch(header)
+            if not package:
+                return "unchecked"
+            if (
+                tuple(package[1].split("."))
+                != relative.parent.relative_to(source).parts
+            ):
+                return (
+                    "test_source" if relative.is_relative_to("src/test") else "excluded"
+                )
+        return "production"
 
     @cached_property
     def candidates(self):

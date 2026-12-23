@@ -288,7 +288,13 @@ def check_inputs(store: EvidenceStore) -> None:
         raise ValueError("invalid name")
     refs = {r.id: r for r in store.evidence}
     files = {s.file: s for s in store.files}
-    declared = declared_java_files(store, production_roots(store, refs))
+    roots = production_roots(store, refs)
+    declared = declared_java_files(store, roots)
+    packages = {
+        refs[f.evidence_id].file: f.object.rpartition(".")[0]
+        for f in store.facts
+        if f.fact_type == "java_type"
+    }
     active = {s.module for s in store.files if s.usage in {"production", "build"}}
     root = next(
         (
@@ -309,8 +315,14 @@ def check_inputs(store: EvidenceStore) -> None:
             continue
         path = PurePosixPath(ref.file)
         usage = classify(path)
-        if usage == "unknown" and ref.extractor == "java" and ref.file in declared:
-            usage = "production"
+        if ref.extractor == "java" and ref.file in declared:
+            source = roots[src.module]
+            if usage == "unknown":
+                usage = "production"
+            elif usage in {"sample", "test"}:
+                package = ".".join(path.parent.relative_to(source).parts)
+                if packages.get(ref.file) == package:
+                    usage = classify(path, source)
         if not (
             relative(ref.file)
             and src.module == f.module

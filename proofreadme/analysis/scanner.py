@@ -7,7 +7,10 @@ import stat
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+from tree_sitter import Parser
+
 from .evidence import FileUsage, Issue, SourceFile, digest, safe
+from .java_names import JAVA, package_name
 from .maven import SourceLayout, source_layouts
 
 MAX_FILE = 2 * 1024 * 1024
@@ -40,7 +43,16 @@ class Snapshot:
     excluded_java_modules: set[str] = field(default_factory=set)
 
 
-def classify(path: PurePosixPath) -> FileUsage:
+GENERATED = {
+    "target",
+    "build",
+    "generated",
+    "generated-sources",
+    "generated-test-sources",
+}
+
+
+def classify(path: PurePosixPath, java_root: PurePosixPath | None = None) -> FileUsage:
     # Keep Android Java in the snapshot and safety checks, outside the type index.
     if path.suffix == ".java" and path.is_relative_to("android"):
         return "excluded"
@@ -50,6 +62,14 @@ def classify(path: PurePosixPath) -> FileUsage:
         start = folders.index("src")
         folders = folders[: start + 3]
     parts = set(folders)
+    if java_root is not None:
+        # Only strip a verified package below the effective sourceDirectory.
+        # Generated trees and the conventional test tree stay out of scope.
+        if parts & GENERATED:
+            return "generated"
+        if path.is_relative_to(java_root / "test/java"):
+            return "test"
+        parts = {piece.lower() for piece in java_root.parts}
     if parts & {
         "test",
         "tests",
@@ -62,17 +82,16 @@ def classify(path: PurePosixPath) -> FileUsage:
         return "test"
     if parts & {"example", "examples", "sample", "samples", "demo-app"}:
         return "sample"
-    if parts & {
-        "target",
-        "build",
-        "generated",
-        "generated-sources",
-        "generated-test-sources",
-    }:
+    if parts & GENERATED:
         return "generated"
     if path.name in TOOLS or path.name == "ci.json":
         return "build"
-    if "src" in path.parts and "main" not in parts and path.parent.name != "src":
+    if (
+        java_root is None
+        and "src" in path.parts
+        and "main" not in parts
+        and path.parent.name != "src"
+    ):
         return "unknown"
     return "production"
 
@@ -202,6 +221,7 @@ def scan(repo: Path) -> Snapshot:
     }
     snapshot = Snapshot("", directories, files, contents, issues)
     tests, snapshot.source_layouts = source_layouts(snapshot)
+    parser = Parser(JAVA)
     for path in paths:
         src = files[str(path)]
         if path.name in TOOLS or path.name == "ci.json":
@@ -236,6 +256,14 @@ def scan(repo: Path) -> Snapshot:
             src.usage = "test"
         elif declared and src.usage == "unknown":
             src.usage = "production"
+        elif declared and src.usage in {"sample", "test"} and src.file in contents:
+            root = PurePosixPath(owner) / layout.directory
+            tree = parser.parse(contents[src.file].encode())
+            expected = ".".join(path.parent.relative_to(root).parts)
+            # A damaged class body does not erase the package header. The
+            # Java index still rejects the file and withholds competing edges.
+            if expected and package_name(tree.root_node) == expected:
+                src.usage = classify(path, root)
     snapshot.id = digest(
         [directories, list(files), hashes, [i.model_dump() for i in issues]]
     )
