@@ -2,7 +2,25 @@
 
 **Generate READMEs. Verify every claim.**
 
-API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
+Python 3.13とuvで一度導入すると、ローカルの1リポジトリから出典付きの日本語READMEを作れます。
+対象に設定ファイルは不要です。標準生成は通信せず、対象のコードやビルドを実行しません。
+
+```sh
+# Proofreadmeのチェックアウトで一度だけ
+uv tool install .
+
+# 対象リポジトリに移動して実行
+proofreadme generate
+```
+
+標準出力の `readme` を開いてください。対象外の新しい一時ディレクトリに
+README、`badges/`（該当時）、掲載記録 `audit.json`、出典 `evidence.json` を保存します。
+手書き原稿は変更しません。保存先を残すには
+`proofreadme generate --repo ./sample --output-dir ./out` と指定します。
+未確認欄は `missing`、解析の未解決件数は `unresolved` です。
+[終了コードと検証手順](development.md#phase-7aの再現手順)も参照してください。
+
+## Phase 6nの主要機能の選定
 
 **Phase 6nでは、AIの選定後に照会やJobの偏りを調べるF3で、既知の合成4件の掲載を
 15/19件から18/19件に増やしました。** 校正・通知・重要度変更を3回とも回復しました。
