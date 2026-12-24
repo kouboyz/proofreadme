@@ -61,9 +61,11 @@ def main() -> int:
     generate_parser = commands.add_parser(
         "generate", help="根拠からREADMEと掲載記録を生成"
     )
-    generate_parser.add_argument("--evidence", type=Path, required=True)
+    inputs = generate_parser.add_mutually_exclusive_group()
+    inputs.add_argument("--repo", type=Path, help="対象1件（既定は現在のディレクトリ）")
+    inputs.add_argument("--evidence", type=Path, help="保存済みの解析結果")
     generate_parser.add_argument(
-        "--output-dir", type=Path, required=True, help="生成物専用のディレクトリ"
+        "--output-dir", type=Path, help="生成物専用のディレクトリ（既定は一時領域）"
     )
     policy = commands.add_parser(
         "decide-publication", help="検証結果の判定入力を厳密に照合"
@@ -250,6 +252,19 @@ def main() -> int:
             from .analysis.evidence import EvidenceStore
             from .generation import generate, save
 
+            if args.evidence is None:
+                from .single import run
+
+                try:
+                    summary = run(args.repo or Path.cwd(), args.output_dir)
+                except (OSError, ValueError):
+                    parser.error(
+                        "入力と出力を確認してください。対象外の新規ディレクトリに保存します"
+                    )
+                write_report(None, summary, None)
+                return int(bool(summary["unresolved"]))
+            if args.output_dir is None:
+                parser.error("--evidence には --output-dir を指定してください")
             store = load(args.evidence, EvidenceStore)
             audit, files = generate(store)
             try:
