@@ -1421,3 +1421,41 @@ Setext形式の見出しには対応しません。
 未知、複数の項目を含む曖昧な名前、重複、根拠不足、未対応の式はそれぞれ
 `unknown`、`ambiguous`、`duplicate`、`missing`、`invalid_variable` です。
 標準出力の `missing` は要確認の行番号です。公開検証の `ja-1` としては受け付けません。
+
+## Phase 7cの再現手順
+
+`uv tool install .` に[Pydantic AIの互換API](https://pydantic.dev/docs/ai/models/compatible-apis/)と
+[Anthropic接続](https://pydantic.dev/docs/ai/models/anthropic/)を含めます。
+利用者が信頼するシェルで **1行ずつ必要な設定だけ** を有効にします。
+モデル名は利用できるものに置き換えます。キーは秘密管理ツールから環境変数に渡してください。
+リポジトリやテンプレート、`.env` に置かないでください。
+
+| 選択例 | 接続先 | キーの環境変数 |
+| --- | --- | --- |
+| `export PROOFREADME_MODEL=ollama:demo:7b` | 既定は `http://127.0.0.1:11434/v1`。変更は `PROOFREADME_OLLAMA_URL` | 不要 |
+| `export PROOFREADME_MODEL=strata:demo` | 例 `export PROOFREADME_STRATA_URL=http://127.0.0.1:8080/v1` を別途指定 | 必要時に `PROOFREADME_STRATA_API_KEY` |
+| `export PROOFREADME_MODEL=openai:example` | `https://api.openai.com/v1` | `PROOFREADME_OPENAI_API_KEY` |
+| `export PROOFREADME_MODEL=anthropic:example` | `https://api.anthropic.com` | `PROOFREADME_ANTHROPIC_API_KEY` |
+
+Ollamaはループバックに限り、クラウドを示すモデル名を拒否します。
+Strataのループバック以外のURLにはHTTPSが必要です。転送やプロキシ環境変数を使いません。
+互換サーバー内部の転送やモデルの実体はCLIでは判定できません。送信先と管理者を確認してください。
+`--ai` の設定が不完全なら送信前に終了コード2で停止します。
+`generate --ai --template ~/Documents/batch.md` のように書式も併用できます。
+
+生成時にAIを有効にするには `--ai` を省略せず指定します。
+テンプレートに補完対象の主要機能欄がない場合は選定のための通信を省きます。
+選定時は本番の掲載候補ID、宣言の種類、対象名、所属モジュールと必要な親Job名を送ります。
+応答はIDだけを使い、範囲外や重複などを最大2回再試行します。通信失敗は再試行しません。
+`audit.json` の `ai` で接続種別・モデル・呼び出し回数・失敗理由と固定版への切り替え、
+`plan` で各段階の候補と選択を確認できます。失敗してもプレビューのままです。
+プロンプト全文、応答原文やキーは記録しません。
+
+従来のOllama実験はネイティブAPIでモデルのダイジェスト、シード、温度0、文脈4096、
+出力上限128を指定・確認します。CLIの互換APIでは同じ条件や再推論の一致は保証しません。
+次のテストは4接続を模擬し、ネットワークや実モデルを必要としません。
+
+```sh
+uv sync --locked
+UV_OFFLINE=1 uv run pytest tests/test_direct.py tests/test_connection.py tests/test_staged.py
+```
