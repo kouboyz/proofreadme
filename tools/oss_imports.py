@@ -96,24 +96,62 @@ def literal(node):
     return path
 
 
-def additional_tests(project, inherited):
+def scalar(project, field, default=None):
+    nodes = project.findall(field)
+    if not nodes and default is not None:
+        return default
+    if len(nodes) != 1 or len(nodes[0]):
+        raise ValueError("ambiguous Maven field")
+    return (nodes[0].text or "").strip()
+
+
+def parent_coordinates(project):
+    values = []
+    for key in ("groupId", "artifactId", "version"):
+        if (
+            key != "artifactId"
+            and project.tag == "project"
+            and project.find(key) is None
+        ):
+            key = "parent/" + key
+        value = scalar(project, key)
+        if not re.fullmatch(r"[A-Za-z0-9_.+-]+", value):
+            raise ValueError("unknown Maven coordinate")
+        values.append(value)
+    return tuple(values)
+
+
+def additional_tests(project, inherited, *, local=False, anonymous=False):
     for plugin in project.findall("build/plugins/plugin"):
         for execution in plugin.findall("executions/execution"):
-            if inherited and any(
-                node.findtext("inherited", "true").strip().lower() == "false"
-                for node in (plugin, execution)
-            ):
-                continue
             goals = execution.findall("goals/goal")
             if not any(
                 (node.text or "").strip() == "add-test-source" for node in goals
             ):
                 continue
-            if (
-                plugin.findtext("groupId") != "org.codehaus.mojo"
-                or plugin.findtext("artifactId") != "build-helper-maven-plugin"
-            ):
-                raise ValueError("unrecognized test source plugin")
+            if inherited:
+                flags = {
+                    scalar(node, "inherited", "true").lower()
+                    for node in (plugin, execution)
+                }
+                if flags - {"true", "false"}:
+                    raise ValueError("ambiguous plugin inheritance")
+                if "false" in flags:
+                    continue
+            try:
+                if not (
+                    anonymous
+                    and plugin.find("groupId") is None
+                    and plugin.find("artifactId") is None
+                ) and (
+                    scalar(plugin, "groupId") != "org.codehaus.mojo"
+                    or scalar(plugin, "artifactId") != "build-helper-maven-plugin"
+                ):
+                    raise ValueError("unrecognized test source plugin")
+            except ValueError:
+                if local:
+                    continue
+                raise
             groups = execution.findall("configuration/sources") or plugin.findall(
                 "configuration/sources"
             )
@@ -122,8 +160,25 @@ def additional_tests(project, inherited):
                 or not len(groups[0])
                 or any(node.tag != "source" for node in groups[0])
             ):
+                if local:
+                    continue
                 raise ValueError("unsupported test directories")
             yield from groups[0]
+
+
+def local_test(project, relative, *, anonymous=False):
+    """A missing ancestor must not erase direct evidence of a test source."""
+    nodes = project.findall("build/testSourceDirectory")
+    if len(nodes) != 1:
+        nodes = []
+    nodes.extend(additional_tests(project, False, local=True, anonymous=anonymous))
+    for node in nodes:
+        try:
+            if literal(node) in relative.parents:
+                return True
+        except ValueError:
+            continue
+    return False
 
 
 class JavaImports:
@@ -131,14 +186,18 @@ class JavaImports:
         self.reference = reference
         self.confirmed = {}
 
-    def layout(self, module):
+    def layout(self, module, *, allow_external=False):
         """Check only local, conventional parent links. Never open an XML path."""
         root = PurePosixPath(module)
         source = test = None
         tests = set()
         while True:
             project = self.reference.poms.get(str(root / "pom.xml"))
-            if project is None or project.tag != "project":
+            if (
+                project is None
+                or project.tag != "project"
+                or len(project.findall("build")) > 1
+            ):
                 raise ValueError("unknown module")
             tests.update(
                 literal(node) for node in additional_tests(project, str(root) != module)
@@ -151,18 +210,28 @@ class JavaImports:
                 test = literal(test_nodes[0])
             if nodes and source is None:
                 source = literal(nodes[0])
-            parent = project.find("parent")
-            if parent is None:
+            parents = project.findall("parent")
+            if not parents:
+                break
+            if len(parents) != 1:
+                raise ValueError("ambiguous parent")
+            parent = parents[0]
+            gav = parent_coordinates(parent)
+            relative = scalar(parent, "relativePath", "../pom.xml")
+            if (
+                allow_external
+                and str(root) == module
+                and source is None
+                and not relative
+            ):
                 break
             ancestor = self.reference.poms.get(str(root.parent / "pom.xml"))
-            gav = self.reference.coordinates(parent)
             if (
                 not root.parts
                 or ancestor is None
-                or ancestor.findtext("packaging") != "pom"
-                or not all(v and "$" not in v for v in gav)
-                or parent.findtext("relativePath", "../pom.xml").strip() != "../pom.xml"
-                or gav != self.reference.coordinates(ancestor)
+                or scalar(ancestor, "packaging") != "pom"
+                or relative != "../pom.xml"
+                or gav != parent_coordinates(ancestor)
             ):
                 raise ValueError("unknown parent")
             root = root.parent
@@ -190,37 +259,50 @@ class JavaImports:
             if path.name in {"pom.xml", "build.gradle", "build.gradle.kts"}
         }
 
-    def source_kind(self, path, module):
+    def source_kind(self, path, module, *, declaration=False):
         """The pilot covers Maven sources and the GWT src-super overlay."""
         if path.is_relative_to("android"):
             return "excluded"
         owner = next((p for p in path.parents if p in self.boundaries), None)
-        layout = self.layouts.get(module)
-        if not layout or owner != PurePosixPath(module):
+        if owner is None and declaration:
+            # The standalone declaration pilot also accepts plain source trees.
+            if any(p.parts[-3:] == ("src", "test", "java") for p in path.parents):
+                return "test_source"
+            return "test_source" if path.is_relative_to("src/test") else "production"
+        if owner != PurePosixPath(module):
             return "unchecked"
-        source, tests = layout
+        project = self.reference.poms.get(str(owner / "pom.xml"))
+        if project is None or project.tag != "project":
+            return "unchecked"
         relative = path.relative_to(module)
-        if relative.is_relative_to("src/test/java") or any(
-            p in tests for p in relative.parents
-        ):
+        if relative.is_relative_to("src/test/java"):
             return "test_source"
-        if relative.is_relative_to("src-super"):
+        layout = self.layouts.get(module)
+        if layout is None:
+            if local_test(project, relative, anonymous=declaration):
+                return "test_source"
+            if not declaration:
+                return "unchecked"
+            try:
+                layout = self.layout(module, allow_external=True)
+            except ValueError:
+                return "unchecked"
+        source, tests = layout
+        if any(p in tests for p in relative.parents):
+            return "test_source"
+        if source not in relative.parents and relative.is_relative_to("src-super"):
             source = PurePosixPath("src-super")
         if source not in relative.parents:
             return "test_source" if relative.is_relative_to("src/test") else "excluded"
 
         # Distinguish a source set (src/samples/lib, package lib) from a
         # package (src/org/example, package org.example) using the Java header.
-        folders = {p.lower() for p in relative.parent.parts[:3]}
-        if folders & {
+        hints = {
             "generated",
             "generated-sources",
             "generated-test-sources",
             "build",
             "target",
-        }:
-            return "excluded"
-        hints = {
             "test",
             "tests",
             "test-super",
@@ -235,24 +317,22 @@ class JavaImports:
             "examples",
             "demo-app",
         }
-        if folders & hints:
-            if hints.intersection(p.lower() for p in source.parts):
+        if hints.intersection(p.lower() for p in (owner / source).parts):
+            return "excluded"
+        folders = relative.parent.relative_to(source).parts
+        if hints.intersection(p.lower() for p in folders):
+            if any("-" in part or "." in part for part in folders):
                 return "excluded"
             try:
                 lines = code(self.reference.files[str(path)].read_text())
-            except ValueError:
+            except (ValueError, KeyError):
                 return "unchecked"
             header = next((line.strip() for line in lines if line.strip()), "")
             package = PACKAGE.fullmatch(header)
             if not package:
                 return "unchecked"
-            if (
-                tuple(package[1].split("."))
-                != relative.parent.relative_to(source).parts
-            ):
-                return (
-                    "test_source" if relative.is_relative_to("src/test") else "excluded"
-                )
+            if tuple(package[1].split(".")) != folders:
+                return "excluded"
         return "production"
 
     @cached_property
@@ -281,9 +361,11 @@ class JavaImports:
                 return None
             # A second candidate with unsupported syntax cannot be silently
             # discarded to manufacture a unique match.
-            if not found or module is None:
+            if not found:
                 return None
             if found[0] == symbol:
+                if module is None:
+                    return None
                 matches.append(
                     (module, {"file": name, "line": found[1], "kind": found[2]})
                 )
