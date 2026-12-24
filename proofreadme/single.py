@@ -16,9 +16,14 @@ def destination(repo: Path, output: Path | None) -> Path:
         if overlaps(parent, repo):
             raise ValueError("choose an external output")
         return Path(tempfile.mkdtemp(prefix="proofreadme-", dir=parent))
-    if any(p.is_symlink() for p in (output, *output.absolute().parents)):
-        raise ValueError("unsafe output")
-    output = output.resolve()
+    # Resolve ".." one component at a time. A nonexistent prefix can hide a
+    # later symlink from lstat, while resolve() would still follow it.
+    absolute = output.absolute()
+    output = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        output = output.parent if part == ".." else output / part
+        if output.is_symlink():
+            raise ValueError("unsafe output")
     if overlaps(output, repo) or overlaps(repo, output):
         raise ValueError("unsafe output")
     output.mkdir(mode=0o700, parents=True)
