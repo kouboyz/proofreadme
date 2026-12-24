@@ -13,7 +13,7 @@ from pydantic import Field, SerializeAsAny
 from ..models import Record
 from .contract import Audit
 from .flow import LABELS, Passage
-from .render import HEADINGS, bodies
+from .render import HEADINGS, bodies, wrap_overview
 
 TARGETS = {label: key for key, label in (HEADINGS | LABELS).items()}
 VARIABLE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
@@ -156,6 +156,8 @@ def custom(
             slot.status = "missing" if slot.target in audit.missing else "filled"
             if slot.target == "badges":
                 files.update(images)
+        if slot.target in LABELS or slot.target == "overview":
+            body = wrap_overview(body)
         i = slot.line - 1
         ending = lines[i][len(lines[i].rstrip("\r\n")) :]
         newline = ending or "\n"

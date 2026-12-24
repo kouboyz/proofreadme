@@ -1,0 +1,37 @@
+{
+  "api": {
+    "reference": "benchmark/analysis/api-many.json",
+    "required": ["create", "lookup", "change", "confirm", "cancel"]
+  },
+  "library": {
+    "reference": "analysis/library.json",
+    "required": ["money"]
+  },
+  "mixed": {
+    "reference": "analysis/mixed.json",
+    "required": ["lookup", "export"]
+  },
+  "sparse": {
+    "reference": "benchmark/analysis/sparse.json",
+    "required": []
+  },
+  "batch": {
+    "required": ["input", "transform", "output", "chunk"],
+    "witnesses": {
+      "start": ["ImportConfig.java", 21, "load", ["importNames"]],
+      "reader": ["ImportConfig.java", 28, "csv", ["importNames"]],
+      "input": ["ImportConfig.java", 34, "csv", ["sample-data.csv", "firstName", "lastName"]],
+      "processor": ["ImportConfig.java", 28, "convert", ["importNames"]],
+      "uppercase": ["Capitalize.java", 8, "convert", ["firstName", "lastName"]],
+      "writer": ["ImportConfig.java", 28, "database", ["importNames"]],
+      "insert": ["ImportConfig.java", 46, "database", ["people", "first_name", "last_name"]],
+      "chunk": ["ImportConfig.java", 27, "importNames", ["3"]]
+    },
+    "paths": {
+      "input": ["start", "reader", "input"],
+      "transform": ["start", "processor", "uppercase"],
+      "output": ["start", "writer", "insert"],
+      "chunk": ["start", "chunk"]
+    }
+  }
+}
