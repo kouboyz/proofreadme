@@ -1,13 +1,16 @@
 """Repository-only Spring Batch builders identify Bean methods, never runtime names."""
 
 import json
+import shutil
 
 import pytest
+from reactor import SOURCE, context
 
 from proofreadme.analysis import analyze
 from proofreadme.analysis.evidence import EvidenceStore, fact_id
 from proofreadme.analysis.scanner import scan
 from proofreadme.generation import generate, save
+from proofreadme.publication_report import publication
 from proofreadme.verification import Context, run_verification
 from proofreadme.verification.binding import trace
 from proofreadme.verification.checks import sections
@@ -300,6 +303,89 @@ def test_protected_steps_block_only_the_matching_method_in_scope(tmp_path):
     body = generate(store)[1]["README.md"]
     assert "- Job `orders`" in body
     assert "syncOrders" not in body and "loadOrders" not in body
+
+
+@pytest.mark.usefixtures("pipeline_syntax")
+def test_extra_wildcard_cannot_restore_a_duplicate_bean_to_publication(tmp_path):
+    root = shutil.copytree(SOURCE, tmp_path / "repo")
+    config = root / "batch/src/main/java/demo/jobs/Reconcile.java"
+    config.write_text(
+        config.read_text().replace(
+            'JobBuilder("reconcileAccounts", repository)', "JobBuilder(repository)"
+        )
+    )
+    other = config.with_name("Other.java")
+    peer = """package demo.jobs;
+import org.springframework.context.annotation.*;
+import org.springframework.batch.core.Job;
+public class Other {
+    @Bean protected Job reconcile() { return null; }
+}
+"""
+    for extra in ("", "import java.util.*;"):
+        other.write_text(peer.replace("public class", extra + "\npublic class"))
+        store = analyze(root)
+        assert [i.reason for i in store.unresolved] == ["ambiguous_batch_method"]
+        assert "`reconcile`" not in generate(store)[1]["README.md"]
+        result = run_verification(root, context(root))
+        assert publication(result)["decision"] == "REJECT" and not result.files
+
+    # The local return type shadows the unused Spring import.
+    other.write_text(peer.replace("@Bean", "static class Job {}\n    @Bean"))
+    result = run_verification(root, context(root))
+    assert publication(result)["decision"] == "COMPLETE"
+    assert "`reconcile`" in result.files["README.md"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "name"), [("Job", "syncOrders"), ("Step", "loadOrders")]
+)
+@pytest.mark.parametrize("shadow", ["member", "method", "class"])
+def test_hidden_non_batch_type_is_independent_of_unused_import(
+    tmp_path, kind, name, shadow
+):
+    source(tmp_path)
+    other = FILE.replace("Config", "Other")
+    member = f"static class {kind} {{}}" if shadow == "member" else ""
+    method = f"<{kind}> " if shadow == "method" else ""
+    parameter = f"<{kind}>" if shadow == "class" else ""
+    for extra in ("", f"import {CORE}.{kind.lower()}.{kind};"):
+        peer = f"""package demo;
+import org.springframework.context.annotation.Bean;
+{extra}
+public class Other{parameter} {{
+    {member}
+    @Bean protected {method}{kind} {name}() {{ return null; }}
+}}"""
+        store = analyze(source(tmp_path, peer, other))
+        assert not store.unresolved
+        assert {f[3] for f in batch(store)} == {"syncOrders", "loadOrders"}
+
+
+@pytest.mark.parametrize("access", ["private", "protected"])
+def test_uncertain_hidden_bean_only_blocks_its_own_label(tmp_path, access):
+    source(tmp_path, CONFIG)
+    other = FILE.replace("Config", "Other")
+    peer = f"""package demo;
+import org.springframework.context.annotation.*;
+import org.springframework.batch.core.step.*;
+import other.*;
+public class Other {{
+    @Bean {access} Step loadOrders() {{ return null; }}
+}}"""
+    store = analyze(source(tmp_path, peer, other))
+    assert [(i.file, i.line, i.reason) for i in store.unresolved] == [
+        (FILE, 15, "ambiguous_batch_method")
+    ]
+    assert [f[3] for f in batch(store)] == ["syncOrders"]
+    for replacement in (
+        "@custom.Bean",
+        "static @interface Bean {} @Bean",
+        "static class Step {} @Bean",
+    ):
+        store = analyze(source(tmp_path, peer.replace("@Bean", replacement), other))
+        assert not store.unresolved
+        assert {f[3] for f in batch(store)} == {"syncOrders", "loadOrders"}
 
 
 def test_test_method_does_not_compete_or_supply_a_badge(tmp_path):
