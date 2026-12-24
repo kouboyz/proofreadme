@@ -1,13 +1,21 @@
 """Resolve framework names against the scoped Java declarations in a snapshot."""
 
+from __future__ import annotations
+
 from collections import defaultdict
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
-from tree_sitter import Node, Parser
+import tree_sitter_java
+from tree_sitter import Language, Node, Parser
 
 from .evidence import Collector, SourceFile, Usage
 from .maven import LocalDependencies
-from .scanner import Snapshot
+
+if TYPE_CHECKING:
+    from .scanner import Snapshot
+
+JAVA = Language(tree_sitter_java.language())
 
 type Reference = tuple[SourceFile, str, int]
 type Scope = tuple[str, Usage]
@@ -68,6 +76,13 @@ def qualified_name(node: Node) -> str:
         elif part.type not in {"type_arguments", "annotation", "marker_annotation"}:
             pending.extend(reversed(children(part)))
     return ".".join(names)
+
+
+def package_name(root: Node) -> str:
+    for node in children(root):
+        if node.type == "package_declaration":
+            return qualified_name(children(node)[-1])
+    return ""
 
 
 def modifiers(node: Node) -> list[Node]:
@@ -465,11 +480,9 @@ def index_units(
         if root.has_error:
             out.issue(path, "invalid_java")
             continue
-        package = ""
-        for node in children(root):
-            if node.type == "package_declaration":
-                package = qualified_name(children(node)[-1]) + "."
-                break
+        package = package_name(root)
+        if package:
+            package += "."
         scope = (source.module, source.usage)
         declared = type_declarations(root)
         unit = Unit(

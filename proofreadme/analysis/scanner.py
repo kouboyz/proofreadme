@@ -7,7 +7,10 @@ import stat
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+from tree_sitter import Parser
+
 from .evidence import FileUsage, Issue, SourceFile, digest, safe
+from .java_names import JAVA, package_name
 from .maven import SourceLayout, source_layouts
 
 MAX_FILE = 2 * 1024 * 1024
@@ -38,18 +41,34 @@ class Snapshot:
     issues: list[Issue]
     source_layouts: dict[str, SourceLayout] = field(default_factory=dict)
     excluded_java_modules: set[str] = field(default_factory=set)
+    uncertain_java_names: set[str] = field(default_factory=set)
+    package_dependent: set[str] = field(default_factory=set)
 
 
-def classify(path: PurePosixPath) -> FileUsage:
+GENERATED = {
+    "target",
+    "build",
+    "generated",
+    "generated-sources",
+    "generated-test-sources",
+}
+
+
+def classify(path: PurePosixPath, *, module: str | None = None) -> FileUsage:
     # Keep Android Java in the snapshot and safety checks, outside the type index.
     if path.suffix == ".java" and path.is_relative_to("android"):
         return "excluded"
-    # Package segments such as org.example are not source sets.
+    # With an explicit sourceDirectory, inspect the entire path. Only the
+    # conventional test tree relative to the module is unconditionally test.
+    if module is not None and path.relative_to(module).is_relative_to("src/test/java"):
+        return "test"
     folders = [piece.lower() for piece in path.parent.parts]
-    if "src" in folders:
+    if module is None and "src" in folders:
         start = folders.index("src")
         folders = folders[: start + 3]
     parts = set(folders)
+    if module is not None and parts & GENERATED:
+        return "generated"
     if parts & {
         "test",
         "tests",
@@ -62,19 +81,31 @@ def classify(path: PurePosixPath) -> FileUsage:
         return "test"
     if parts & {"example", "examples", "sample", "samples", "demo-app"}:
         return "sample"
-    if parts & {
-        "target",
-        "build",
-        "generated",
-        "generated-sources",
-        "generated-test-sources",
-    }:
+    if parts & GENERATED:
         return "generated"
     if path.name in TOOLS or path.name == "ci.json":
         return "build"
-    if "src" in path.parts and "main" not in parts and path.parent.name != "src":
+    if (
+        module is None
+        and "src" in path.parts
+        and "main" not in parts
+        and path.parent.name != "src"
+    ):
         return "unknown"
     return "production"
+
+
+def declared_usage(
+    path: PurePosixPath, module: str, root: PurePosixPath, package: str
+) -> FileUsage:
+    """Only an exact Java package may override source-set hints below the root."""
+    if (
+        package
+        and tuple(package.split(".")) == path.parent.relative_to(root).parts
+        and not path.relative_to(module).is_relative_to("src/test/java")
+    ):
+        return classify(root / path.name, module=module)
+    return classify(path, module=module)
 
 
 def module_for(path: PurePosixPath, roots: set[PurePosixPath]) -> str:
@@ -202,6 +233,7 @@ def scan(repo: Path) -> Snapshot:
     }
     snapshot = Snapshot("", directories, files, contents, issues)
     tests, snapshot.source_layouts = source_layouts(snapshot)
+    parser = Parser(JAVA)
     for path in paths:
         src = files[str(path)]
         if path.name in TOOLS or path.name == "ci.json":
@@ -234,8 +266,33 @@ def scan(repo: Path) -> Snapshot:
             for p in relative.parents
         ):
             src.usage = "test"
-        elif declared and src.usage == "unknown":
-            src.usage = "production"
+            continue
+        if not declared:
+            continue
+        root = PurePosixPath(owner) / layout.directory
+        src.usage = classify(path, module=owner)
+        if src.usage == "production" or relative.is_relative_to("src/test/java"):
+            continue
+        folders = path.parent.relative_to(root).parts
+        if (
+            not folders
+            or any("-" in part or "." in part for part in folders)
+            or classify(root / path.name, module=owner) != "production"
+        ):
+            continue
+        if src.file not in contents:
+            snapshot.uncertain_java_names.add(path.stem)
+            continue
+        tree = parser.parse(contents[src.file].encode())
+        package = package_name(tree.root_node)
+        src.usage = declared_usage(path, owner, root, package)
+        if src.usage == "production":
+            snapshot.package_dependent.add(src.file)
+        elif tree.root_node.has_error and not any(
+            node.type == "package_declaration" and not node.has_error
+            for node in tree.root_node.named_children
+        ):
+            snapshot.uncertain_java_names.add(path.stem)
     snapshot.id = digest(
         [directories, list(files), hashes, [i.model_dump() for i in issues]]
     )

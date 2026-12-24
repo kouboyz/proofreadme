@@ -3,17 +3,19 @@
 import re
 from collections import defaultdict
 from dataclasses import replace
+from pathlib import PurePosixPath
 
-import tree_sitter_java
-from tree_sitter import Language, Node, Parser
+from tree_sitter import Node, Parser
 
 from .evidence import Collector, safe
 from .java_names import (
     BATCH_TYPES,
     BEAN,
+    JAVA,
     MAPPINGS,
     MVC,
     REST,
+    TYPE_DECLARATIONS,
     TYPES,
     VERBS,
     Unit,
@@ -28,8 +30,6 @@ from .java_names import (
 )
 from .maven import LocalDependencies
 from .scanner import Snapshot
-
-JAVA = Language(tree_sitter_java.language())
 
 
 def literal(node: Node | None) -> str | None:
@@ -204,7 +204,7 @@ def spring_batch(unit: Unit, owner: str, method: Node) -> None:
 
 def declarations(unit: Unit, root: Node, owners: dict) -> None:
     for node in children(root):
-        if node.type not in TYPES or not any(
+        if node.type not in TYPE_DECLARATIONS or not any(
             m.type == "public" for m in modifiers(node)
         ):
             continue
@@ -214,8 +214,12 @@ def declarations(unit: Unit, root: Node, owners: dict) -> None:
         if not safe(owner):
             unit.out.issue(src.file, "unsafe_value", line(name))
             continue
+        # A competing public enum or annotation can block an import without
+        # being a supported README feature or a target on its own.
         if src.usage == "production":
-            owners[owner].append(src.module)
+            owners[owner].append(src.module if node.type in TYPES else None)
+        if node.type not in TYPES:
+            continue
         unit.out.add(
             src,
             "java",
@@ -268,11 +272,31 @@ def extract_java(
     for unit in units:
         root = parser.parse(snapshot.contents[unit.source.file].encode()).root_node
         declarations(unit, root, owners)
+    indexed = {unit.source.file for unit in units}
+    unreadable = snapshot.uncertain_java_names | {
+        PurePosixPath(src.file).stem
+        for src in snapshot.files.values()
+        if src.language == "Java"
+        and src.usage == "production"
+        and src.file not in indexed
+    }
+    public_files = {
+        out.evidence[f.evidence_id].file
+        for f in out.facts.values()
+        if f.fact_type == "java_type"
+    }
     for src, name, number in references:
         targets = owners.get(name, [])
-        if len(targets) > 1:
+        if not any(targets):
+            continue
+        if len(targets) > 1 or name.rpartition(".")[2] in unreadable:
             out.issue(src.file, "ambiguous_import", number)
-        elif targets and targets[0] != src.module:
+        elif targets[0] != src.module:
+            # Saved evidence must also establish the package of an importer
+            # whose path alone would put it outside production.
+            if src.file in snapshot.package_dependent and src.file not in public_files:
+                out.issue(src.file, "unresolved_import_source", number)
+                continue
             out.add(
                 src,
                 "java",

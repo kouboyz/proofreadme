@@ -1,13 +1,17 @@
 """Resolve production roots only from local Maven models in synthetic source trees."""
 
+import shutil
+
 import pytest
 from maven_sources import helper, pom, verify, write
+from reactor import SOURCE, context
 
 from proofreadme.analysis import analyze
 from proofreadme.analysis.evidence import fact_id
 from proofreadme.analysis.scanner import scan
 from proofreadme.generation import generate, save
 from proofreadme.publication_report import publication
+from proofreadme.verification import run_verification
 from proofreadme.verification.binding import trace
 
 PARENT = """<parent><groupId>example</groupId><artifactId>base</artifactId>
@@ -165,6 +169,120 @@ def test_duplicate_production_owners_do_not_guess_import_target(tmp_path):
     store = analyze(tmp_path)
     assert [i.reason for i in store.unresolved] == ["ambiguous_import"]
     assert not any(f.relation == "imports" for f in store.facts)
+
+
+@pytest.mark.parametrize(
+    ("root", "package"),
+    [
+        ("src", "org.build"),
+        ("src", "org.target"),
+        ("src", "org.generated"),
+        ("code", "test.java.util"),
+    ],
+)
+def test_package_below_source_root_cannot_hide_a_duplicate(tmp_path, root, package):
+    pom(tmp_path, "other", f"<sourceDirectory>{root}</sourceDirectory>")
+    path = package.replace(".", "/") + "/Value.java"
+    declaration = f"package {package}; public class Value {{}}"
+    write(tmp_path, f"other/{root}/{path}", declaration)
+    write(
+        tmp_path,
+        "app/src/main/java/App.java",
+        f"import {package}.Value; public class App {{}}",
+    )
+    unique = analyze(tmp_path)
+    assert types(unique)[package + ".Value"] == "production"
+    assert [f.object for f in unique.facts if f.relation == "imports"] == ["other"]
+    assert "-->" in generate(unique)[1]["README.md"]
+
+    write(tmp_path, f"core/src/main/java/{path}", declaration)
+    ambiguous = analyze(tmp_path)
+    assert [i.reason for i in ambiguous.unresolved] == ["ambiguous_import"]
+    assert not any(f.relation == "imports" for f in ambiguous.facts)
+    assert "-->" not in generate(ambiguous)[1]["README.md"]
+
+
+@pytest.mark.usefixtures("pipeline_syntax")
+def test_generated_tree_and_package_have_different_publication_outcomes(tmp_path):
+    root = shutil.copytree(SOURCE, tmp_path / "repo")
+    build = root / "batch/pom.xml"
+    build.write_text(
+        build.read_text().replace("</project>", f"<build>{SRC}</build></project>")
+    )
+    client = root / "api/src/main/java/demo/web/Accounts.java"
+    client.write_text(
+        client.read_text().replace(
+            "import demo.core.Account;",
+            "import org.build.Value;\nimport demo.core.Account;",
+        )
+    )
+    declaration = "package org.build; public class Value {}"
+    write(root, "common/src/main/java/org/build/Value.java", declaration)
+    write(root, "batch/src/generated/org/build/Value.java", declaration)
+    result = run_verification(root, context(root))
+    assert publication(result)["decision"] == "COMPLETE"
+
+    write(root, "batch/src/org/build/Value.java", declaration)
+    result = run_verification(root, context(root))
+    assert result.report["issues"] == ["extraction_gap"]
+    assert publication(result)["decision"] == "REJECT" and not result.files
+
+
+def test_package_name_cannot_override_module_test_or_generated_root(tmp_path):
+    pom(
+        tmp_path,
+        "other",
+        SRC + "<testSourceDirectory>src/org/build</testSourceDirectory>",
+    )
+    pom(tmp_path, "gen", "<sourceDirectory>target/generated-sources</sourceDirectory>")
+    for folder, package, name in [
+        ("other/src/test/java/util", "test.java.util", "Conventional"),
+        ("other/src/org/build", "org.build", "Configured"),
+        ("gen/target/generated-sources/org/build", "org.build", "Generated"),
+    ]:
+        write(
+            tmp_path,
+            f"{folder}/{name}.java",
+            f"package {package}; public class {name} {{}}",
+        )
+    assert types(analyze(tmp_path)) == {
+        "test.java.util.Conventional": "test",
+        "org.build.Configured": "test",
+        "org.build.Generated": "generated",
+    }
+
+
+@pytest.mark.parametrize("package", ["org.example", "org.test", "org.generated"])
+def test_unreadable_potential_competitor_holds_import_until_test_root_is_known(
+    tmp_path, package
+):
+    pom(tmp_path, "other", SRC)
+    folder = "src/" + package.replace(".", "/")
+    peer = f"other/{folder}/Value.java"
+    declaration = f"package {package}; public class Value {{}}"
+    write(
+        tmp_path,
+        f"core/src/main/java/{package.replace('.', '/')}/Value.java",
+        declaration,
+    )
+    write(
+        tmp_path,
+        "app/src/main/java/App.java",
+        f"import {package}.Value; public class App {{}}",
+    )
+    (tmp_path / peer).parent.mkdir(parents=True)
+    (tmp_path / peer).write_bytes(declaration.encode() + b"// \xff")
+    store = analyze(tmp_path)
+    assert {(i.file, i.reason) for i in store.unresolved} == {
+        (peer, "invalid_encoding"),
+        ("app/src/main/java/App.java", "ambiguous_import"),
+    }
+    assert "-->" not in generate(store)[1]["README.md"]
+
+    pom(tmp_path, "other", SRC + f"<testSourceDirectory>{folder}</testSourceDirectory>")
+    explicit = analyze(tmp_path)
+    assert [i.reason for i in explicit.unresolved] == ["invalid_encoding"]
+    assert [f.object for f in explicit.facts if f.relation == "imports"] == ["core"]
 
 
 def test_generation_needs_layout_evidence_and_trace_rechecks_the_pom(tmp_path):
@@ -376,3 +494,66 @@ def test_saved_inventory_cannot_hide_a_package_annotation_in_an_inferred_module(
     with pytest.raises(ValueError):
         generate(stale)
     assert not trace(scan(tmp_path), stale)
+
+
+@pytest.mark.parametrize(
+    ("directory", "suffix", "package", "usage"),
+    [
+        ("src/custom/other/generated", "org/build", "org.build", "generated"),
+        ("src/my/java", "generated/org/build", "org.build", "generated"),
+        ("src/my/java", "tests/app", "app", "test"),
+        ("src/my/java", "tests/app", "tests.app", "production"),
+        ("src", "generated/org.build", "generated.org.build", "generated"),
+        ("src", "test/org.example", "test.org.example", "test"),
+    ],
+)
+def test_match_package_components_only_below_the_entire_declared_root(
+    tmp_path, directory, suffix, package, usage
+):
+    pom(tmp_path, "other", f"<sourceDirectory>{directory}</sourceDirectory>")
+    name = f"other/{directory}/{suffix}/Value.java"
+    write(tmp_path, name, f"package {package}; public class Value {{}}")
+    write(
+        tmp_path,
+        "app/src/main/java/App.java",
+        f"import {package}.Value; public class App {{}}",
+    )
+    store = analyze(tmp_path)
+    assert types(store)[package + ".Value"] == usage
+    assert ("-->" in generate(store)[1]["README.md"]) == (usage == "production")
+
+
+@pytest.mark.parametrize("folder", ["generated", "generated-sources"])
+def test_damaged_generated_body_does_not_hide_real_target(tmp_path, folder):
+    pom(tmp_path, "other", SRC)
+    declaration = "package org.build; public class Value {}"
+    write(tmp_path, "core/src/main/java/org/build/Value.java", declaration)
+    name = f"other/src/{folder}/org/build/Value.java"
+    write(tmp_path, name, declaration[:-1])
+    write(
+        tmp_path,
+        "app/src/main/java/App.java",
+        "import org.build.Value; public class App {}",
+    )
+    store = analyze(tmp_path)
+    assert [(i.file, i.reason) for i in store.unresolved] == [(name, "invalid_java")]
+    assert [f.object for f in store.facts if f.relation == "imports"] == ["core"]
+
+
+@pytest.mark.parametrize("header", [r"package org.\u0062uild;", "package org.;"])
+def test_damaged_package_is_not_a_reliable_source_exclusion(tmp_path, header):
+    pom(tmp_path, "other", SRC)
+    write(
+        tmp_path,
+        "core/src/main/java/org/build/Value.java",
+        "package org.build; public class Value {}",
+    )
+    write(tmp_path, "other/src/org/build/Value.java", header + " public class Value {}")
+    write(
+        tmp_path,
+        "app/src/main/java/App.java",
+        "import org.build.Value; public class App {}",
+    )
+    store = analyze(tmp_path)
+    assert {i.reason for i in store.unresolved} == {"invalid_java", "ambiguous_import"}
+    assert "-->" not in generate(store)[1]["README.md"]

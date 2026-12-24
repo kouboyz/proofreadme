@@ -80,9 +80,13 @@ def evaluate_preview(source, key, store, audit, files):
             "scope": f.scope,
             "technology": e.technology,
         }
+        if f.relation == "imports":
+            row["symbol"] = e.symbol
         row["check"] = reference.check(row, groups)
         if row["check"] == "supported":
             supported.add(f.id)
+            if f.relation == "imports":
+                row["target"] = reference.imports.confirmed[e.symbol]
         claims.append(row)
     statuses = Counter(row["check"] for row in claims)
     features = {}
