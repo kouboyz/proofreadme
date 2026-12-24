@@ -16,7 +16,7 @@ from ..analysis.evidence import (
 from ..analysis.java import VERBS
 from ..analysis.maven import MAX_PARENT_DEPTH, TECH, source_path
 from ..analysis.records import FLAGS, GOALS, identifier, relative
-from ..analysis.scanner import TOOLS, classify, module_for
+from ..analysis.scanner import TOOLS, classify, declared_usage, module_for
 from .contract import (
     BADGES,
     EDGES,
@@ -305,13 +305,9 @@ def check_inputs(store: EvidenceStore) -> None:
         path = PurePosixPath(ref.file)
         usage = classify(path)
         if ref.extractor == "java" and ref.file in declared:
-            source = roots[src.module]
-            if usage == "unknown":
-                usage = "production"
-            elif usage in {"sample", "test"}:
-                package = ".".join(path.parent.relative_to(source).parts)
-                if packages.get(ref.file) == package:
-                    usage = classify(path, source)
+            usage = declared_usage(
+                path, src.module, roots[src.module], packages.get(ref.file, "")
+            )
         if not (
             relative(ref.file)
             and src.module == f.module

@@ -29,7 +29,7 @@ from .java_names import (
     type_parameters,
 )
 from .maven import LocalDependencies
-from .scanner import Snapshot, classify
+from .scanner import Snapshot
 
 
 def literal(node: Node | None) -> str | None:
@@ -273,7 +273,7 @@ def extract_java(
         root = parser.parse(snapshot.contents[unit.source.file].encode()).root_node
         declarations(unit, root, owners)
     indexed = {unit.source.file for unit in units}
-    unreadable = {
+    unreadable = snapshot.uncertain_java_names | {
         PurePosixPath(src.file).stem
         for src in snapshot.files.values()
         if src.language == "Java"
@@ -294,11 +294,7 @@ def extract_java(
         elif targets[0] != src.module:
             # Saved evidence must also establish the package of an importer
             # whose path alone would put it outside production.
-            if (
-                src.usage == "production"
-                and src.file not in public_files
-                and classify(PurePosixPath(src.file)) in {"test", "sample"}
-            ):
+            if src.file in snapshot.package_dependent and src.file not in public_files:
                 out.issue(src.file, "unresolved_import_source", number)
                 continue
             out.add(

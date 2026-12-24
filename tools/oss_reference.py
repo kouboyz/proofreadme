@@ -2,7 +2,6 @@
 
 import json
 import re
-from functools import cached_property
 from pathlib import PurePosixPath
 from xml.etree import ElementTree as ET
 
@@ -26,39 +25,24 @@ class Reference:
         for name, path in self.files.items():
             if path.name != "pom.xml":
                 continue
-            raw = path.read_text()
-            if "<!DOCTYPE" in raw:
-                continue
             try:
+                raw = path.read_text()
+                if "<!DOCTYPE" in raw:
+                    continue
                 xml = ET.fromstring(raw)
-            except ET.ParseError:
+            except (ET.ParseError, UnicodeDecodeError):
                 continue
             for node in xml.iter():
                 node.tag = node.tag.split("}")[-1]
             self.poms[name] = xml
 
-    @cached_property
-    def test_roots(self):
-        prefixes = set()
-        for name, project in self.poms.items():
-            for execution in project.findall(
-                "build/plugins/plugin/executions/execution"
-            ):
-                if "add-test-source" in [
-                    n.text for n in execution.findall("goals/goal")
-                ]:
-                    for source in execution.findall("configuration/sources/source"):
-                        if source.text:
-                            prefixes.add(
-                                PurePosixPath(name).parent / source.text.strip()
-                            )
-        return prefixes
+    def declaration_scope(self, name):
+        return self.imports.source_kind(
+            PurePosixPath(name), self.owner(name), declaration=True
+        )
 
     def test_source(self, name):
-        path = PurePosixPath(name)
-        return "src/test/" in name or any(
-            root in path.parents for root in self.test_roots
-        )
+        return self.declaration_scope(name) == "test_source"
 
     @staticmethod
     def coordinates(project):
@@ -181,10 +165,12 @@ class Reference:
         relation, value = item["relation"], item["value"]
         if (
             relation != "imports"
+            and path.endswith(".java")
             and set(item["sections"]) != {"tree"}
-            and self.test_source(path)
         ):
-            return "test_source"
+            scope = self.declaration_scope(path)
+            if scope != "production":
+                return "test_source" if scope == "test_source" else "unchecked"
         if self.owner(path) != item["module"]:
             return "wrong_module"
         if relation == "imports":
