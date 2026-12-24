@@ -20,6 +20,22 @@ README、`badges/`（該当時）、掲載記録 `audit.json`、出典 `evidence
 未確認欄は `missing`、解析の未解決件数は `unresolved` です。
 [終了コードと検証手順](development.md#phase-7aの再現手順)も参照してください。
 
+### 普段のエージェントに依頼する
+
+> Proofreadmeで、このリポジトリのREADMEを作って。書式は手元のbatch.mdを使って。
+
+承認済みの会話で依頼します。[共通スキル](proofreadme/SKILL.md)を使えば、
+そのエージェントが案を作り、CLIが照合します。別のモデルやAPIキーは不要です。
+
+| 利用先 | 任意の個人登録 | 明示して使う例 |
+| --- | --- | --- |
+| Codex | `proofreadme agent install-skill codex` | `$proofreadme このリポジトリのREADMEを作って` |
+| Claude Code | `proofreadme agent install-skill claude` | `/proofreadme batch.md の書式を使って` |
+| GitHub Copilot CLI | `proofreadme agent install-skill copilot` | 「proofreadme スキルを使ってREADMEを作って」 |
+
+登録せずに、会話で `proofreadme agent prepare` と `proofreadme agent render` を使うよう
+[手順を指定](development.md#phase-7fの再現手順)することもできます。
+
 ### 手元のMarkdownを使う
 
 `proofreadme generate --template ~/Documents/batch.md` はファイルをその都度読みます。

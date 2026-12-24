@@ -48,7 +48,10 @@ def main() -> int:
     )
     output = {"type": Path, "help": "JSON の保存先（省略時は標準出力）"}
     parser.add_argument("--output", **output)
+    from .agent import add_commands, agent_command
+
     commands = parser.add_subparsers(dest="action")
+    add_commands(commands)
     analyze_parser = commands.add_parser("analyze", help="ソースだけを静的解析")
     analyze_parser.add_argument("--repo", type=Path, required=True)
     analyze_parser.add_argument("--repository", default="local", help="保存用の論理名")
@@ -145,6 +148,14 @@ def main() -> int:
         except (ValueError, OSError):
             parser.error("外部親POMは他の入力・保存先と分けてください")
     try:
+        if args.action == "agent":
+            try:
+                write_report(None, agent_command(args), None)
+            except (OSError, ValueError):
+                parser.error(
+                    "対象、書式、応答、保存先を確認してください。既存のスキルは上書きできません"
+                )
+            return 0
         if args.action in {"compare-selection", "verify-selection"}:
             from .experiment import experiment as run_experiment
             from .experiment import recheck

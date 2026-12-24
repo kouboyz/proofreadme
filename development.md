@@ -1508,3 +1508,41 @@ cmp "$work/first/README.md" "$work/again/README.md"
 拒否した文は保存せず、固定文または未確認に戻します。再描画は元のソースを再解析し、
 選定履歴と承認済みの案を照合します。対象の移動や書式変更の後は新しく生成してください。
 プレビューは公開判定v0の完全版にはなりません。
+
+## Phase 7fの再現手順
+
+インストール直後から共通CLIを利用できます。任意の `agent install-skill` は
+[同じSKILL.md](proofreadme/SKILL.md)を次の1箇所に新規登録します。既存の個人用ファイルは
+上書きしません。登録後に新しい会話を開き、[明示して呼び出します](README.md#普段のエージェントに依頼する)。
+
+- [Codex](https://developers.openai.com/codex/skills/) は `~/.agents/skills/proofreadme/SKILL.md`
+- [Claude Code](https://code.claude.com/docs/en/skills) は `~/.claude/skills/proofreadme/SKILL.md`
+- [Copilot CLI](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#skill-locations)
+  は `~/.copilot/skills/proofreadme/SKILL.md`。必要なら `/skills reload`、`/skills get proofreadme` で確認します。
+
+登録なしの場合は、次のように同じ会話で指示できます。
+
+> この1件で proofreadme agent prepare を実行してください。候補から limit 件を選び、
+> fields の各欄には同じ候補の文案と根拠IDを使って proposal-1 の応答を作り、
+> proofreadme agent render の標準入力に渡してください。両方に同じ --template を指定し、
+> 手書き原稿に反映せず、プレビューと見送り理由を教えてください。
+
+利用者は事前に自分の端末で次の2行目を実行し、会話へ渡す範囲を確認できます。
+
+```sh
+UV_OFFLINE=1 uv run pytest tests/test_agent.py
+proofreadme agent prepare --repo fixtures/phase7/batch/source --template fixtures/phase7/batch/template.md
+```
+
+`prepare` は現在の1件（または `--repo` の1件）について、候補の番号・説明、見出し、
+許可された文案と出典ID、対象と書式の識別情報を標準出力へ返します。
+補完する主要機能欄がなければ候補を渡さず、選定数は0件です。
+テンプレートは親ディレクトリを含むシンボリックリンクと複数のハードリンクがあるファイルを拒否します。
+交換はUTF-8のJSONで各256 KiBまで、候補は512件まで、説明は合計256件までです。
+すべての欄を補完すると説明の上限を超える場合は、準備時に停止します。
+`render` は同じ入力を再解析し、古い識別情報や不正な選定を終了コード2で拒否します。
+個々の誤った文は `rejected` に残し、固定文か未確認で補います。
+保存した監査の `proposal` 部分だけをそのまま `agent render` の標準入力に渡しても再描画できます。
+交換用ファイルは不要です。応答原文や依頼全体を検証用の保存先に入れません。
+CLIが追加でAIに問い合わせることはありません。会話自体の送信や料金は利用先の条件に従います。
+模擬往復と一時ホームへの登録を確認しました。3ホストの実セッションは未確認です。
