@@ -494,3 +494,30 @@ def test_saved_inventory_cannot_hide_a_package_annotation_in_an_inferred_module(
     with pytest.raises(ValueError):
         generate(stale)
     assert not trace(scan(tmp_path), stale)
+
+
+@pytest.mark.parametrize(
+    ("directory", "suffix", "package", "usage"),
+    [
+        ("src/custom/other/generated", "org/build", "org.build", "generated"),
+        ("src/my/java", "generated/org/build", "org.build", "generated"),
+        ("src/my/java", "tests/app", "app", "test"),
+        ("src/my/java", "tests/app", "tests.app", "production"),
+        ("src", "generated/org.build", "generated.org.build", "generated"),
+        ("src", "test/org.example", "test.org.example", "test"),
+    ],
+)
+def test_match_package_components_only_below_the_entire_declared_root(
+    tmp_path, directory, suffix, package, usage
+):
+    pom(tmp_path, "other", f"<sourceDirectory>{directory}</sourceDirectory>")
+    name = f"other/{directory}/{suffix}/Value.java"
+    write(tmp_path, name, f"package {package}; public class Value {{}}")
+    write(
+        tmp_path,
+        "app/src/main/java/App.java",
+        f"import {package}.Value; public class App {{}}",
+    )
+    store = analyze(tmp_path)
+    assert types(store)[package + ".Value"] == usage
+    assert ("-->" in generate(store)[1]["README.md"]) == (usage == "production")
