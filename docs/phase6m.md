@@ -4,6 +4,8 @@
 必須は毎回27/30件、固定OSSの代表は10/13件です。固定OSSのBatchはStepも毎回掲載しました。
 別の合成4件でD1からの欠落があり、費用も未測定のため、通常生成はAを維持します。
 
+次の[Phase 6n](phase6n.md)で、校正・通知・重要度変更の回復と未使用16件への適用を検証しました。
+
 [合成の比較](experiments/phase6m/synthetic/comparison.json) ·
 [合成の選定記録](experiments/phase6m/synthetic/recording.json) ·
 [固定OSSの比較](experiments/phase6m/oss/comparison.json) ·

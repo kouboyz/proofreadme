@@ -1,0 +1,5677 @@
+{
+  "catalog": {
+    "buoys": {
+      "candidates": [
+        {
+          "evidence_id": "e_81dd1635ab58fef570bbeb862b4ba75d50c16cc182f78e8d041a46b8df4a4161",
+          "fact_id": "f_fcb443797372c44a0127af14c6df2e59c63ef0fdec35ba5b07221feb517638e9"
+        },
+        {
+          "evidence_id": "e_db2e281b0ea454e4faff6ee1e1bac7c9a8e2df5c59d43d4efc58bb0fed8f9593",
+          "fact_id": "f_079b0e4758dfc95a468a1e22673b58fd0fe6720743902b9afdc964620fc7b67b"
+        },
+        {
+          "evidence_id": "e_86067d29c3925f6e84e9a01ff3addd1203afd69fb23413f37fbd9555fb0f7729",
+          "fact_id": "f_46401f8be7c5822f4b9a6b4209d0f4c24c3d3c06dbbbeee004fc0464202813e7"
+        },
+        {
+          "evidence_id": "e_09aa735c03b5946dcb8e526d3b1d185e634860c16c6967c316c5c3d4f7a01945",
+          "fact_id": "f_e098ae7576d18144170daf33dff7e41b0e9fb95611a632d37587a489b0a07f14"
+        },
+        {
+          "evidence_id": "e_3bb539d26f85e0e9f222583877810286347ffca4b1a04bede61695ddb78c1190",
+          "fact_id": "f_de0b572e2481b4e056e928e2dcf67e5346e8083e8a9361ac348e1824bc365e34"
+        },
+        {
+          "evidence_id": "e_d2b4a2ce267a8006a20be82a072b4b6e53cc337121367c7eace8c21bc414575d",
+          "fact_id": "f_2dc8ee2c480ffd972b8ee366b19a2c95a292e7517a1e910a76184a18759c056a"
+        },
+        {
+          "evidence_id": "e_8576afc41803501905c801c9cbe40eca42126b25850898ca1d1396587d1215a6",
+          "fact_id": "f_9316b3fd214a7cdd70b5613ce69d08f6e91f0276d653fbab53e8afe4207fc10e"
+        },
+        {
+          "evidence_id": "e_da75bea79f68143f9352efa44b6a93e2c7a3f4599d9134788c530c7b6ad485d7",
+          "fact_id": "f_ce801ac9d71a60480522126c80c7d24a73dab176acb1c379e42b727cc714b901"
+        }
+      ],
+      "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+      "evidence_digest": "4f6e5f4bc81f03177d6dd07c6deb0c559a46a97d10641daf9872fd698fa833bf",
+      "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+    },
+    "spectrum": {
+      "candidates": [
+        {
+          "evidence_id": "e_d9489b612f623772104305f2786f7844888f41bff8c23432b66bcdcc8bb8e732",
+          "fact_id": "f_b46c7b8e1cb214a620d0b8e2add6a3331ed21a4518e65f9d5fd649e295628135"
+        },
+        {
+          "evidence_id": "e_b90871c76b9ca2d43fb2cef6f52c4c98cede2d27c17d7340d84c62660ae28ef0",
+          "fact_id": "f_96abefe598c6de9553534d602192e3c48a4e35bcc55f646804c7b8d69f130cbc"
+        },
+        {
+          "evidence_id": "e_88260501490280ee9ca37b1be71ff0719ffc2e60535f9a74a0ad7900698025db",
+          "fact_id": "f_11eb9b461b9eb92fb746be4211329a4e112ce9cbe08ede1607e2d0cd9f37b7fa"
+        },
+        {
+          "evidence_id": "e_4f2637b8593df05fd03f85892ee5031612a65a892c1d622e9322c85910a59a9a",
+          "fact_id": "f_0eea3908048264954fd3a92a36699f63254fda05106d52d06a6c71f4f28da3ff"
+        },
+        {
+          "evidence_id": "e_e4f8b273c06d23ba8cec956ab8cdce511a708e74f50542578a1da2d41d7fee3b",
+          "fact_id": "f_850fc20e66b010bfcafef0040767a9961b4f37b5c3c073af90c60f233c1a60ab"
+        },
+        {
+          "evidence_id": "e_720aa690d1cab661aeb0428805908a499890156c54f370f4e44530f9a148a335",
+          "fact_id": "f_8e07fec10b0941c1d4761d087031be388536c2db30c7ee74ef95fddf8b96b22d"
+        },
+        {
+          "evidence_id": "e_aa19c591551a4a1419a1fcab351491a9665984606523d00298dc37cff07450d4",
+          "fact_id": "f_8d80a6f8ff90e2e80dd3a6b0df9afa38be4aa566ba1bfe8da4956787906b2fad"
+        },
+        {
+          "evidence_id": "e_73a3c3827cd2a73dd3a472ffa635c5111d1ae07046f573c932eed1b276856d1f",
+          "fact_id": "f_80df25f782635b38aa8ca6b983988fcb0980874e0573729be2cf8f915f876815"
+        }
+      ],
+      "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+      "evidence_digest": "85e35872f7c2a3f2d82dde55dc1556bc62620508eea79eeea182ee3e51374248",
+      "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+    },
+    "survey": {
+      "candidates": [
+        {
+          "evidence_id": "e_895e172b1f4c275736fbd0384e3e1d6387db3ecde161c13526eefa812d39b765",
+          "fact_id": "f_5979bd84a531058e8c48b195fc83d0c9029abb56b54a681982d50f7436d5592d"
+        },
+        {
+          "evidence_id": "e_f1e434174178ecb11ef6698067feb0ba73d720f5150e32063b42c677dede2e97",
+          "fact_id": "f_911da30003af4e06a2562aa80a63159c6b0644fbd744fe0d9a2eb10b9afdf9f6"
+        },
+        {
+          "evidence_id": "e_03f45bc4ba04912e26cf343550667584f2f661846ce79a8a9b5979f7facbc704",
+          "fact_id": "f_3c0a0a6cbeaa77470c9604f8e6b41c229d327a48f15e3ba79ef0d9af64f61ebd"
+        },
+        {
+          "evidence_id": "e_dc0f960bfbc6c8c0745890b4000c62c5ed621086c411b00c534bc646a92534f9",
+          "fact_id": "f_5592c8a114cf8d7c37e2b90e2859055d6e44f1746b9a80d7b5948e018e62469b"
+        },
+        {
+          "evidence_id": "e_22b10aa76b46dbb4e4c6e3d5d6fc3fd896dd81a1b58c3373e9a62ecb1b0f4da1",
+          "fact_id": "f_672eb38c39fd9a88688b1039d98a8b2ba696862bccbebe5c15d5599e32b4d838"
+        },
+        {
+          "evidence_id": "e_e59e16d5ddab2dff98efe85a8bbd895ec012550656d553fb49696fb61d16d362",
+          "fact_id": "f_0bfeef25772fedd4108689cc8118487fbf80696b1e54fe5ef2a7eda64d99f2a3"
+        },
+        {
+          "evidence_id": "e_eff5ad71ed83097c2e54dadaff219ded74f51ca425e659fbd868329d857e2953",
+          "fact_id": "f_df419bce8256f28fef86edf09b90b93e4738bc3a9c7a82594a32b8695b9b9e44"
+        }
+      ],
+      "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+      "evidence_digest": "62d103d93b0c712f2ddf38c12caa1fbca83f64e187387cc4bc21dbc7d2084ca1",
+      "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+    },
+    "tickets": {
+      "candidates": [
+        {
+          "evidence_id": "e_fb15f32a35adabab6dd00fdcb837ac3e307e1ab7e878444c04da942016d8410a",
+          "fact_id": "f_5edf91b287884e0502d8c699e8aed4f4dba2b945689e8d1ade6fef0e8fcfd93a"
+        },
+        {
+          "evidence_id": "e_4ee0146ce0802b872ed78373c4859f264278aea3dbc3a3fca6ccd58ac86bc89c",
+          "fact_id": "f_497239b9a703aa31ce4819a5e46d24fd328a970090b0f0808ec1000e02879400"
+        },
+        {
+          "evidence_id": "e_1a279dba214ef2ee4f272416578a743a652037e776bef4a3b54494ff9d9898e5",
+          "fact_id": "f_0ce62d411d50a704939b3b3fd5986ab0cae5de917420d6a9948b990594cdbaa1"
+        },
+        {
+          "evidence_id": "e_eb1acc86ada0c468c4481bc341e9a46c4d5107eb43ce02264f994a8c81a2878f",
+          "fact_id": "f_64412f8981b5707b4928fd076a35102a76f656cb870fb26085e7bf8e2490e41e"
+        },
+        {
+          "evidence_id": "e_0a7926c1a8c738f4c32078805d0f67c2f78c2179c41ac9affe5049f0820406a3",
+          "fact_id": "f_6c0173afa08a213b5f23caf07122ef263180eb50b1a04fae3aefd377dda8a5da"
+        },
+        {
+          "evidence_id": "e_be68b37a909f65cf32dc2c6a847de560ce1ad5e40fd82136f2daebf55dbbdc4d",
+          "fact_id": "f_361fb1ae5453afa924170dd7d892bb13c2c85b15596e06b6b0d53c5af7a1129a"
+        },
+        {
+          "evidence_id": "e_319a6208efb71787472c7d20eafb1da6adaee088f6a9f9f718249553b63ad098",
+          "fact_id": "f_c746e735704713c855b1454f6412d1312eea9358ea8afcb254ae0fd5a498b52d"
+        },
+        {
+          "evidence_id": "e_ad109c99ca6ccb805bf12249b85aa329af0a9dfc2d6f30ce5aa25a0e49057640",
+          "fact_id": "f_edca1b6d6582198886e441c4dc561def44a79e88146f39880776eb37bcac4f37"
+        },
+        {
+          "evidence_id": "e_18fd3a5fbc8895234d14b4c6c17589a84d6f2528126fb0c217027578936e510b",
+          "fact_id": "f_27272242b55cae5cd8e2fcea9a21545b24cf0f93ed35d7a5e935e381ab68291f"
+        }
+      ],
+      "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+      "evidence_digest": "7c9201bcf97f359c0d65f485d9b389f1c29fb2310fb632143077b847e470900d",
+      "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+    }
+  },
+  "environment": {
+    "machine": "arm64",
+    "python": "3.13.16",
+    "release": "27.0.0",
+    "system": "Darwin"
+  },
+  "integrity": "47ecd03f8dcecee74d7743f016e4faa87ba57581701fe2ddbc6afdd1ce2183a6",
+  "prompt_digest": "c31a55c407b65fc1ca968de57a07127cc3f509c7d3cbd20342deb1f02502d2a5",
+  "provider": {
+    "adapter": "ollama",
+    "digest": "3586b16b4539c00b95fe3314a68008c45077540e0b490edea14495a1c22dcfb0",
+    "model": "qwen4:35b-a3b-nvfp4",
+    "options": {
+      "num_ctx": 4096,
+      "num_predict": 128,
+      "temperature": 0
+    },
+    "stream": false,
+    "think": false,
+    "version": "0.40.22"
+  },
+  "provider_check": "ok",
+  "seeds": [
+    11,
+    23,
+    47
+  ],
+  "suite": "known",
+  "trials": {
+    "job_balance": [
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 239874542,
+            "output_digest": "0f5c610ec431cb7fbc4211f53300caf55840e3f7b61383df893948567880d411",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "5ab180b2896e75f955e0ea0ebd734192fe4743fa7da98779b8123fce4f5e55aa",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:02.466899+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 216115875,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "ade227afbf51f68ed1a87950762272c5bb72c5291adb09706a9d5482537fe409",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:02.963223+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 239745583,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "95a06b3e880d594c5b297fce82d1fe46041bfe3d63c662802580d6069ce544c2",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:02.714434+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 241483250,
+            "output_digest": "2cb90e61eaad3177d7ecf57bd3ca1f46be7def4b23f570a4b5f281b621f266d0",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                "steps": [
+                  {
+                    "added": 6,
+                    "removed": 8,
+                    "rule": "job",
+                    "status": "applied",
+                    "witnesses": [
+                      5
+                    ]
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "a02c1533ab47533dce7e1295ac6101cf33a6501f64ecfb378e5bcde5865390f4",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:03.187545+00:00"
+          }
+        },
+        "score_sha256": "c5de6557deadf6a56dc4189fbd9530632c4674791806cf71bd3e10927d632875"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 239519792,
+            "output_digest": "0f5c610ec431cb7fbc4211f53300caf55840e3f7b61383df893948567880d411",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "919b118cff3e970103f423207bd1e475b023290d4ba233c17c04195ae7eb16a4",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:08.257200+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 223081209,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "bc4d30c2ef5c89e42ba0456d86ff1d92e5a1a8eed0099ddf982f2bea88c3795a",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:08.748231+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 238166709,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "e997498cf94b91f41d330595d91ad4ebddfe6110d557c4d9d77f086ca2a9f81c",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:08.502988+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 241662958,
+            "output_digest": "2cb90e61eaad3177d7ecf57bd3ca1f46be7def4b23f570a4b5f281b621f266d0",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                "steps": [
+                  {
+                    "added": 6,
+                    "removed": 8,
+                    "rule": "job",
+                    "status": "applied",
+                    "witnesses": [
+                      5
+                    ]
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "3a1e95d5fbcc61eee5b42ec4c48077f78a0eb1432de34b6e5b1820c08d0144d2",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:08.978378+00:00"
+          }
+        },
+        "score_sha256": "c5de6557deadf6a56dc4189fbd9530632c4674791806cf71bd3e10927d632875"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 238574416,
+            "output_digest": "0f5c610ec431cb7fbc4211f53300caf55840e3f7b61383df893948567880d411",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "aba443a98997cf84f80182fccf1db05077138ca3330650a13209c6e7dd7e2c8a",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:14.040559+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 232075166,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "b4785e9d497a4614844b9176885c79a307e5172473664b8db5945052d2147d8e",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:14.541621+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 252102875,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "2c90496a34f3637acd1522f1b4e61e97efaa849f275613c5ef15077a230ce7c0",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:14.285696+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 249525333,
+            "output_digest": "2cb90e61eaad3177d7ecf57bd3ca1f46be7def4b23f570a4b5f281b621f266d0",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                "steps": [
+                  {
+                    "added": 6,
+                    "removed": 8,
+                    "rule": "job",
+                    "status": "applied",
+                    "witnesses": [
+                      5
+                    ]
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "0b85622f3b18dedcaf40d1f02e877165abde1bd5071eee044f9fef630737e42e",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:14.777669+00:00"
+          }
+        },
+        "score_sha256": "c5de6557deadf6a56dc4189fbd9530632c4674791806cf71bd3e10927d632875"
+      }
+    ],
+    "library_roles": [
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 245193333,
+            "output_digest": "0f5c610ec431cb7fbc4211f53300caf55840e3f7b61383df893948567880d411",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "5ab180b2896e75f955e0ea0ebd734192fe4743fa7da98779b8123fce4f5e55aa",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:01.310094+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 391648833,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "ade227afbf51f68ed1a87950762272c5bb72c5291adb09706a9d5482537fe409",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:01.808990+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 239074709,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "95a06b3e880d594c5b297fce82d1fe46041bfe3d63c662802580d6069ce544c2",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:01.561974+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 249110333,
+            "output_digest": "85202e12d83a0a7f2b9f57babcd0f4b13f6fa03f89f527502547c29fc2a374b2",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "a02c1533ab47533dce7e1295ac6101cf33a6501f64ecfb378e5bcde5865390f4",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:02.208948+00:00"
+          }
+        },
+        "score_sha256": "ffef129b835f6b666ac69fdc67ebaba7378e9b31d400b33b05fceec54efad9fc"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 238796500,
+            "output_digest": "0f5c610ec431cb7fbc4211f53300caf55840e3f7b61383df893948567880d411",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "919b118cff3e970103f423207bd1e475b023290d4ba233c17c04195ae7eb16a4",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:07.296569+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 215552584,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "bc4d30c2ef5c89e42ba0456d86ff1d92e5a1a8eed0099ddf982f2bea88c3795a",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:07.787970+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 239671042,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "e997498cf94b91f41d330595d91ad4ebddfe6110d557c4d9d77f086ca2a9f81c",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:07.541634+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 240115459,
+            "output_digest": "85202e12d83a0a7f2b9f57babcd0f4b13f6fa03f89f527502547c29fc2a374b2",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "3a1e95d5fbcc61eee5b42ec4c48077f78a0eb1432de34b6e5b1820c08d0144d2",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:08.011314+00:00"
+          }
+        },
+        "score_sha256": "ffef129b835f6b666ac69fdc67ebaba7378e9b31d400b33b05fceec54efad9fc"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 240114333,
+            "output_digest": "0f5c610ec431cb7fbc4211f53300caf55840e3f7b61383df893948567880d411",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "aba443a98997cf84f80182fccf1db05077138ca3330650a13209c6e7dd7e2c8a",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:13.048568+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 218348375,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "b4785e9d497a4614844b9176885c79a307e5172473664b8db5945052d2147d8e",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:13.563996+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 262567417,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "2c90496a34f3637acd1522f1b4e61e97efaa849f275613c5ef15077a230ce7c0",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:13.294703+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 244570458,
+            "output_digest": "85202e12d83a0a7f2b9f57babcd0f4b13f6fa03f89f527502547c29fc2a374b2",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "0b85622f3b18dedcaf40d1f02e877165abde1bd5071eee044f9fef630737e42e",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:13.789237+00:00"
+          }
+        },
+        "score_sha256": "ffef129b835f6b666ac69fdc67ebaba7378e9b31d400b33b05fceec54efad9fc"
+      }
+    ],
+    "protect_one": [
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 360228084,
+            "output_digest": "a692695ca3ee81c2b6778ebdc43033dba959be1683e30a4fa97f1c92ada14148",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 304,
+                  "request_digest": "8918ac1a9a5edab809c084e52e4c7dd794c6df5f1cff5c7e42d51b2d6c07cc39",
+                  "selected": [
+                    1,
+                    2,
+                    6,
+                    7
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  6,
+                  7
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                6,
+                7
+              ]
+            },
+            "started_at": "2026-12-24T14:02:59.756637+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 354762042,
+            "output_digest": "047539b792e7712ebc03b01719f1bf65948a0181e3de70bee69e98b45396a1a5",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 281,
+                  "request_digest": "9ffab05503055a42dd44450b82008413b1f13df344004a8fb4fabd2090370912",
+                  "selected": [
+                    2,
+                    3,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:00.583224+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 449942292,
+            "output_digest": "eba4b3f15952798e9203c4df0b3cb082df895eb294e421143ceb3f79f35a6cc2",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 265,
+                  "request_digest": "a70fcda0b89bd201bcbe04e4f5a8de8882b69bc95527477095bc1d4fedf1e3fe",
+                  "selected": [
+                    3,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  3,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                3,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:00.124525+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 356427584,
+            "output_digest": "2cb90e61eaad3177d7ecf57bd3ca1f46be7def4b23f570a4b5f281b621f266d0",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 315,
+                  "request_digest": "94b66963ea3f92cfab1f5c5c47b6b0c763a15f133e14cf12e59ceab2bf6a3af3",
+                  "selected": [
+                    1,
+                    4,
+                    6,
+                    9
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:00.946310+00:00"
+          }
+        },
+        "score_sha256": "8eff6d619b2938f64293fe7c7b53974ac7a53e3918e6dd7e58b5e5ab3d0e543d"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 215913166,
+            "output_digest": "a692695ca3ee81c2b6778ebdc43033dba959be1683e30a4fa97f1c92ada14148",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 304,
+                  "request_digest": "875dc20984726784b48f4228567566021a0d9a0671b24aff41f0abb596e9682b",
+                  "selected": [
+                    1,
+                    2,
+                    6,
+                    7
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  6,
+                  7
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                6,
+                7
+              ]
+            },
+            "started_at": "2026-12-24T14:03:06.408322+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 216076083,
+            "output_digest": "047539b792e7712ebc03b01719f1bf65948a0181e3de70bee69e98b45396a1a5",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 281,
+                  "request_digest": "407253f79a774f58e9a99c76ad444cf389c731af0bf1d64fd2626df33deeed0d",
+                  "selected": [
+                    2,
+                    3,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:06.851799+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 215008209,
+            "output_digest": "eba4b3f15952798e9203c4df0b3cb082df895eb294e421143ceb3f79f35a6cc2",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 265,
+                  "request_digest": "093a35944a29d277ec6a4a29a56b49455883df868c1fdc5fdb6c5423efdd4812",
+                  "selected": [
+                    3,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  3,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                3,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:06.630185+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 216800042,
+            "output_digest": "2cb90e61eaad3177d7ecf57bd3ca1f46be7def4b23f570a4b5f281b621f266d0",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 315,
+                  "request_digest": "c8524df29f0de8db158509de3309def259828c24416e26017559cbf4c691c760",
+                  "selected": [
+                    1,
+                    4,
+                    6,
+                    9
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:07.074226+00:00"
+          }
+        },
+        "score_sha256": "8eff6d619b2938f64293fe7c7b53974ac7a53e3918e6dd7e58b5e5ab3d0e543d"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 216413917,
+            "output_digest": "a692695ca3ee81c2b6778ebdc43033dba959be1683e30a4fa97f1c92ada14148",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 304,
+                  "request_digest": "e02042fe32a5b535f20ac65a4ac1773a193562ebde31620bb1ad7c8fb32bc3ea",
+                  "selected": [
+                    1,
+                    2,
+                    6,
+                    7
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  6,
+                  7
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                6,
+                7
+              ]
+            },
+            "started_at": "2026-12-24T14:03:12.155827+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 214970542,
+            "output_digest": "047539b792e7712ebc03b01719f1bf65948a0181e3de70bee69e98b45396a1a5",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 281,
+                  "request_digest": "bbd21dad9656cef2f4c831fdb0d00832fbd440f06696433859cda3a3bd8eb075",
+                  "selected": [
+                    2,
+                    3,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:12.601463+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 215878417,
+            "output_digest": "eba4b3f15952798e9203c4df0b3cb082df895eb294e421143ceb3f79f35a6cc2",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 265,
+                  "request_digest": "84aa8fabe408d44937126324506206662e1152333289c457f89fa7176816fc05",
+                  "selected": [
+                    3,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  3,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                3,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:12.378691+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 219987167,
+            "output_digest": "2cb90e61eaad3177d7ecf57bd3ca1f46be7def4b23f570a4b5f281b621f266d0",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 11,
+                  "prompt_tokens": 315,
+                  "request_digest": "27a60469407394ebb556ba73ad32a62b5cebb7784bde9c7db6995e932d63bc1a",
+                  "selected": [
+                    1,
+                    4,
+                    6,
+                    9
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:12.823003+00:00"
+          }
+        },
+        "score_sha256": "8eff6d619b2938f64293fe7c7b53974ac7a53e3918e6dd7e58b5e5ab3d0e543d"
+      }
+    ],
+    "read_balance": [
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 241434416,
+            "output_digest": "e38cdb4f2f8df75bca57875fd18dc24ac8ce77d298fda1f2fd6e6beb9ba21f90",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": 7,
+                    "removed": 2,
+                    "rule": "read",
+                    "status": "applied",
+                    "witnesses": [
+                      6,
+                      1
+                    ]
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "5ab180b2896e75f955e0ea0ebd734192fe4743fa7da98779b8123fce4f5e55aa",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                [
+                  1,
+                  3,
+                  5,
+                  6,
+                  7
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                3,
+                5,
+                6,
+                7
+              ]
+            },
+            "started_at": "2026-12-24T14:03:03.435923+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 217499041,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "ade227afbf51f68ed1a87950762272c5bb72c5291adb09706a9d5482537fe409",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:03.930606+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 239839416,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "95a06b3e880d594c5b297fce82d1fe46041bfe3d63c662802580d6069ce544c2",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:03.684200+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 239152459,
+            "output_digest": "2cb90e61eaad3177d7ecf57bd3ca1f46be7def4b23f570a4b5f281b621f266d0",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                "steps": [
+                  {
+                    "added": 6,
+                    "removed": 8,
+                    "rule": "job",
+                    "status": "applied",
+                    "witnesses": [
+                      5
+                    ]
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "a02c1533ab47533dce7e1295ac6101cf33a6501f64ecfb378e5bcde5865390f4",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:04.156055+00:00"
+          }
+        },
+        "score_sha256": "684c518d7ee0c2541dbeafe0591fc937ec3504b907c2fd2369be641a33a4e929"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 241850750,
+            "output_digest": "e38cdb4f2f8df75bca57875fd18dc24ac8ce77d298fda1f2fd6e6beb9ba21f90",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": 7,
+                    "removed": 2,
+                    "rule": "read",
+                    "status": "applied",
+                    "witnesses": [
+                      6,
+                      1
+                    ]
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "919b118cff3e970103f423207bd1e475b023290d4ba233c17c04195ae7eb16a4",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                [
+                  1,
+                  3,
+                  5,
+                  6,
+                  7
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                3,
+                5,
+                6,
+                7
+              ]
+            },
+            "started_at": "2026-12-24T14:03:09.226056+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 214587000,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "bc4d30c2ef5c89e42ba0456d86ff1d92e5a1a8eed0099ddf982f2bea88c3795a",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:09.719563+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 239033208,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "e997498cf94b91f41d330595d91ad4ebddfe6110d557c4d9d77f086ca2a9f81c",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:09.473558+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 240569750,
+            "output_digest": "2cb90e61eaad3177d7ecf57bd3ca1f46be7def4b23f570a4b5f281b621f266d0",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                "steps": [
+                  {
+                    "added": 6,
+                    "removed": 8,
+                    "rule": "job",
+                    "status": "applied",
+                    "witnesses": [
+                      5
+                    ]
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "3a1e95d5fbcc61eee5b42ec4c48077f78a0eb1432de34b6e5b1820c08d0144d2",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:09.941087+00:00"
+          }
+        },
+        "score_sha256": "684c518d7ee0c2541dbeafe0591fc937ec3504b907c2fd2369be641a33a4e929"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 246951958,
+            "output_digest": "e38cdb4f2f8df75bca57875fd18dc24ac8ce77d298fda1f2fd6e6beb9ba21f90",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": 7,
+                    "removed": 2,
+                    "rule": "read",
+                    "status": "applied",
+                    "witnesses": [
+                      6,
+                      1
+                    ]
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "aba443a98997cf84f80182fccf1db05077138ca3330650a13209c6e7dd7e2c8a",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                [
+                  1,
+                  3,
+                  5,
+                  6,
+                  7
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                3,
+                5,
+                6,
+                7
+              ]
+            },
+            "started_at": "2026-12-24T14:03:15.033740+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 231794167,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "b4785e9d497a4614844b9176885c79a307e5172473664b8db5945052d2147d8e",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:15.549002+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 255795000,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "2c90496a34f3637acd1522f1b4e61e97efaa849f275613c5ef15077a230ce7c0",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:15.286779+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 241907209,
+            "output_digest": "2cb90e61eaad3177d7ecf57bd3ca1f46be7def4b23f570a4b5f281b621f266d0",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                "steps": [
+                  {
+                    "added": 6,
+                    "removed": 8,
+                    "rule": "job",
+                    "status": "applied",
+                    "witnesses": [
+                      5
+                    ]
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "0b85622f3b18dedcaf40d1f02e877165abde1bd5071eee044f9fef630737e42e",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:15.788807+00:00"
+          }
+        },
+        "score_sha256": "684c518d7ee0c2541dbeafe0591fc937ec3504b907c2fd2369be641a33a4e929"
+      }
+    ],
+    "rules": [
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 1276542,
+            "output_digest": "93ff6d7711fea2e0bcf1acbccb18961303fa58255d99a14baa1bcd1e790c2484",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:02:58.193863+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 933042,
+            "output_digest": "1b1830017394f32f2b5172944d7f6afc45d64f1b1aff9dc71411520e12d0c4d5",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:02:58.203447+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 971250,
+            "output_digest": "a1cf19ad06099a8e1911efa2aec3b80ca356434390622a4da7a284e9fde778b6",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:02:58.198946+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 1236041,
+            "output_digest": "7d094fb25e98914965853c135495eea42e8060daebdf71f5fd5676e659efc670",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:02:58.208466+00:00"
+          }
+        },
+        "score_sha256": "abd396f78bda0c83beee0deec69b65cabf913979661b125050d44e623e5e4a7d"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 1005833,
+            "output_digest": "93ff6d7711fea2e0bcf1acbccb18961303fa58255d99a14baa1bcd1e790c2484",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:03:05.399795+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 809291,
+            "output_digest": "1b1830017394f32f2b5172944d7f6afc45d64f1b1aff9dc71411520e12d0c4d5",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:03:05.408009+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 975709,
+            "output_digest": "a1cf19ad06099a8e1911efa2aec3b80ca356434390622a4da7a284e9fde778b6",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:03:05.403838+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 1237458,
+            "output_digest": "7d094fb25e98914965853c135495eea42e8060daebdf71f5fd5676e659efc670",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:03:05.412526+00:00"
+          }
+        },
+        "score_sha256": "abd396f78bda0c83beee0deec69b65cabf913979661b125050d44e623e5e4a7d"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 1060500,
+            "output_digest": "93ff6d7711fea2e0bcf1acbccb18961303fa58255d99a14baa1bcd1e790c2484",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:03:11.151286+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 787875,
+            "output_digest": "1b1830017394f32f2b5172944d7f6afc45d64f1b1aff9dc71411520e12d0c4d5",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:03:11.160719+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 972333,
+            "output_digest": "a1cf19ad06099a8e1911efa2aec3b80ca356434390622a4da7a284e9fde778b6",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:03:11.155469+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 1262333,
+            "output_digest": "7d094fb25e98914965853c135495eea42e8060daebdf71f5fd5676e659efc670",
+            "plan": {
+              "calls": [],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "started_at": "2026-12-24T14:03:11.165252+00:00"
+          }
+        },
+        "score_sha256": "abd396f78bda0c83beee0deec69b65cabf913979661b125050d44e623e5e4a7d"
+      }
+    ],
+    "staged": [
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 400935125,
+            "output_digest": "0f5c610ec431cb7fbc4211f53300caf55840e3f7b61383df893948567880d411",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "5ab180b2896e75f955e0ea0ebd734192fe4743fa7da98779b8123fce4f5e55aa",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:02:58.213032+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 368289167,
+            "output_digest": "047539b792e7712ebc03b01719f1bf65948a0181e3de70bee69e98b45396a1a5",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 299,
+                  "request_digest": "a1d38a60034277ecab6df5abf02387d4f9c719626780221fa2000a596e9559dc",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:02:58.986955+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 359969584,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "95a06b3e880d594c5b297fce82d1fe46041bfe3d63c662802580d6069ce544c2",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:02:58.620264+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 386318083,
+            "output_digest": "85202e12d83a0a7f2b9f57babcd0f4b13f6fa03f89f527502547c29fc2a374b2",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "a02c1533ab47533dce7e1295ac6101cf33a6501f64ecfb378e5bcde5865390f4",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:02:59.363984+00:00"
+          }
+        },
+        "score_sha256": "b5d015773896ab1cc1618ddc71f1f8ee913baa4a27daaa1556a43134b69f3be2"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 241749292,
+            "output_digest": "0f5c610ec431cb7fbc4211f53300caf55840e3f7b61383df893948567880d411",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "919b118cff3e970103f423207bd1e475b023290d4ba233c17c04195ae7eb16a4",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:05.416533+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 239490500,
+            "output_digest": "047539b792e7712ebc03b01719f1bf65948a0181e3de70bee69e98b45396a1a5",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 299,
+                  "request_digest": "72e5ff1fc638f28722b83c2b7c7789c652cab515996f59e1f3499b4b4e09d989",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:05.911138+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 238840458,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "e997498cf94b91f41d330595d91ad4ebddfe6110d557c4d9d77f086ca2a9f81c",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:05.665323+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 241093166,
+            "output_digest": "85202e12d83a0a7f2b9f57babcd0f4b13f6fa03f89f527502547c29fc2a374b2",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "3a1e95d5fbcc61eee5b42ec4c48077f78a0eb1432de34b6e5b1820c08d0144d2",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:06.160045+00:00"
+          }
+        },
+        "score_sha256": "b5d015773896ab1cc1618ddc71f1f8ee913baa4a27daaa1556a43134b69f3be2"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 240199291,
+            "output_digest": "0f5c610ec431cb7fbc4211f53300caf55840e3f7b61383df893948567880d411",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "aba443a98997cf84f80182fccf1db05077138ca3330650a13209c6e7dd7e2c8a",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:11.169241+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 239749459,
+            "output_digest": "047539b792e7712ebc03b01719f1bf65948a0181e3de70bee69e98b45396a1a5",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 299,
+                  "request_digest": "227861da1acebbf2192c94a7eb6b27278d2bb925b44722445b360a3f1be98194",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:11.661480+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 238999292,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "2c90496a34f3637acd1522f1b4e61e97efaa849f275613c5ef15077a230ce7c0",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:11.416273+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 240831375,
+            "output_digest": "85202e12d83a0a7f2b9f57babcd0f4b13f6fa03f89f527502547c29fc2a374b2",
+            "plan": {
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "0b85622f3b18dedcaf40d1f02e877165abde1bd5071eee044f9fef630737e42e",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ]
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:11.908562+00:00"
+          }
+        },
+        "score_sha256": "b5d015773896ab1cc1618ddc71f1f8ee913baa4a27daaa1556a43134b69f3be2"
+      }
+    ],
+    "update_balance": [
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 275901125,
+            "output_digest": "e38cdb4f2f8df75bca57875fd18dc24ac8ce77d298fda1f2fd6e6beb9ba21f90",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": 7,
+                    "removed": 2,
+                    "rule": "read",
+                    "status": "applied",
+                    "witnesses": [
+                      6,
+                      1
+                    ]
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "update",
+                    "status": "skipped",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "5ab180b2896e75f955e0ea0ebd734192fe4743fa7da98779b8123fce4f5e55aa",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                [
+                  1,
+                  3,
+                  5,
+                  6,
+                  7
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                3,
+                5,
+                6,
+                7
+              ]
+            },
+            "started_at": "2026-12-24T14:03:04.401209+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 215803042,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "update",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "ade227afbf51f68ed1a87950762272c5bb72c5291adb09706a9d5482537fe409",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:04.929439+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 240538083,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "update",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "95a06b3e880d594c5b297fce82d1fe46041bfe3d63c662802580d6069ce544c2",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:04.683718+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 239608542,
+            "output_digest": "ca828ecd423b38b9923af7c850efaf0935d1239d6b530b8ee8dae8f302ede26d",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                "steps": [
+                  {
+                    "added": 6,
+                    "removed": 8,
+                    "rule": "job",
+                    "status": "applied",
+                    "witnesses": [
+                      5
+                    ]
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": 3,
+                    "removed": 1,
+                    "rule": "update",
+                    "status": "applied",
+                    "witnesses": [
+                      4
+                    ]
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "a02c1533ab47533dce7e1295ac6101cf33a6501f64ecfb378e5bcde5865390f4",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                [
+                  3,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                3,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:05.152952+00:00"
+          }
+        },
+        "score_sha256": "11edc86b2b1121ac5ea237f6225167a1e27041aae40e2870cd738b367279fd2a"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 240350334,
+            "output_digest": "e38cdb4f2f8df75bca57875fd18dc24ac8ce77d298fda1f2fd6e6beb9ba21f90",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": 7,
+                    "removed": 2,
+                    "rule": "read",
+                    "status": "applied",
+                    "witnesses": [
+                      6,
+                      1
+                    ]
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "update",
+                    "status": "skipped",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "919b118cff3e970103f423207bd1e475b023290d4ba233c17c04195ae7eb16a4",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                [
+                  1,
+                  3,
+                  5,
+                  6,
+                  7
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                3,
+                5,
+                6,
+                7
+              ]
+            },
+            "started_at": "2026-12-24T14:03:10.187482+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 215821250,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "update",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "bc4d30c2ef5c89e42ba0456d86ff1d92e5a1a8eed0099ddf982f2bea88c3795a",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:10.680785+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 238955458,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "update",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "e997498cf94b91f41d330595d91ad4ebddfe6110d557c4d9d77f086ca2a9f81c",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:10.434772+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 241337500,
+            "output_digest": "ca828ecd423b38b9923af7c850efaf0935d1239d6b530b8ee8dae8f302ede26d",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                "steps": [
+                  {
+                    "added": 6,
+                    "removed": 8,
+                    "rule": "job",
+                    "status": "applied",
+                    "witnesses": [
+                      5
+                    ]
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": 3,
+                    "removed": 1,
+                    "rule": "update",
+                    "status": "applied",
+                    "witnesses": [
+                      4
+                    ]
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "3a1e95d5fbcc61eee5b42ec4c48077f78a0eb1432de34b6e5b1820c08d0144d2",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                [
+                  3,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                3,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:10.903525+00:00"
+          }
+        },
+        "score_sha256": "11edc86b2b1121ac5ea237f6225167a1e27041aae40e2870cd738b367279fd2a"
+      },
+      {
+        "cases": {
+          "buoys": {
+            "elapsed_ns": 239976166,
+            "output_digest": "e38cdb4f2f8df75bca57875fd18dc24ac8ce77d298fda1f2fd6e6beb9ba21f90",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": 7,
+                    "removed": 2,
+                    "rule": "read",
+                    "status": "applied",
+                    "witnesses": [
+                      6,
+                      1
+                    ]
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "update",
+                    "status": "skipped",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 328,
+                  "request_digest": "aba443a98997cf84f80182fccf1db05077138ca3330650a13209c6e7dd7e2c8a",
+                  "selected": [
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                [
+                  1,
+                  3,
+                  5,
+                  6,
+                  7
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 3,
+                  "reason": "parameterized_route"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                3,
+                5,
+                6,
+                7
+              ]
+            },
+            "started_at": "2026-12-24T14:03:16.037152+00:00"
+          },
+          "spectrum": {
+            "elapsed_ns": 215115334,
+            "output_digest": "08a6c88d7c99c2856a817ff208c6aa6c14f5d1b2b4a5daf541f0af5da3d4a436",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "update",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 269,
+                  "request_digest": "b4785e9d497a4614844b9176885c79a307e5172473664b8db5945052d2147d8e",
+                  "selected": [
+                    1,
+                    4,
+                    5,
+                    6,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "type_family"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            },
+            "started_at": "2026-12-24T14:03:16.530577+00:00"
+          },
+          "survey": {
+            "elapsed_ns": 239383958,
+            "output_digest": "9f5bde8e349469883a4b525a8671cd3d319f7733237eb518ce71277837ec98c1",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "steps": [
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "job",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "update",
+                    "status": "no_match",
+                    "witnesses": []
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 286,
+                  "request_digest": "2c90496a34f3637acd1522f1b4e61e97efaa849f275613c5ef15077a230ce7c0",
+                  "selected": [
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 1,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            },
+            "started_at": "2026-12-24T14:03:16.283970+00:00"
+          },
+          "tickets": {
+            "elapsed_ns": 240533833,
+            "output_digest": "ca828ecd423b38b9923af7c850efaf0935d1239d6b530b8ee8dae8f302ede26d",
+            "plan": {
+              "balance": {
+                "before": [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                "steps": [
+                  {
+                    "added": 6,
+                    "removed": 8,
+                    "rule": "job",
+                    "status": "applied",
+                    "witnesses": [
+                      5
+                    ]
+                  },
+                  {
+                    "added": null,
+                    "removed": null,
+                    "rule": "read",
+                    "status": "no_match",
+                    "witnesses": []
+                  },
+                  {
+                    "added": 3,
+                    "removed": 1,
+                    "rule": "update",
+                    "status": "applied",
+                    "witnesses": [
+                      4
+                    ]
+                  }
+                ]
+              },
+              "calls": [
+                {
+                  "error": null,
+                  "offered": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9
+                  ],
+                  "output_tokens": 13,
+                  "prompt_tokens": 333,
+                  "request_digest": "0b85622f3b18dedcaf40d1f02e877165abde1bd5071eee044f9fef630737e42e",
+                  "selected": [
+                    4,
+                    1,
+                    9,
+                    5,
+                    8
+                  ],
+                  "stage": 1
+                }
+              ],
+              "fallback": null,
+              "levels": [
+                [
+                  1,
+                  4,
+                  5,
+                  8,
+                  9
+                ],
+                [
+                  3,
+                  4,
+                  5,
+                  6,
+                  9
+                ]
+              ],
+              "protected": [
+                {
+                  "id": 5,
+                  "reason": "job"
+                }
+              ],
+              "retries": 0,
+              "selected": [
+                3,
+                4,
+                5,
+                6,
+                9
+              ]
+            },
+            "started_at": "2026-12-24T14:03:16.752407+00:00"
+          }
+        },
+        "score_sha256": "11edc86b2b1121ac5ea237f6225167a1e27041aae40e2870cd738b367279fd2a"
+      }
+    ]
+  },
+  "version": "features-4"
+}
