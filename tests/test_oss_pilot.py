@@ -540,3 +540,119 @@ def test_phase6h_changes_only_the_two_batch_declarations():
             assert {"overview", "features"} <= set(claim["sections"])
             assert readme.count(f"{kind} の Bean 宣言メソッド `{method}`") == 2
             assert f"{kind} `{method}`" not in readme
+
+
+def test_name_signals_count_java_filenames_only_and_keep_no_values(tmp_path):
+    from tools.oss_reference import Reference
+
+    both = "Token" + "A" * 48 + ".java"
+    long = "B" * 48 + ".java"
+    for name in ("CsvTokener.java", both, long, "Other.java", "Token.txt"):
+        (tmp_path / name).touch()
+    (tmp_path / "token").mkdir()
+    (tmp_path / "token/Other.java").touch()
+    assert Reference(tmp_path).java_name_signals({"CsvTokener.java", long}) == {
+        "token": {"matched": 2, "indexed": 1},
+        "long_run": {"matched": 1, "indexed": 1},
+    }
+
+
+def test_phase6i_safety_signals_and_fixed_selection_tradeoff():
+    from pathlib import Path
+
+    old, new = (Path("docs/experiments", phase) for phase in ("phase6h", "phase6i"))
+    before, after = (
+        json.loads((folder / "comparison.json").read_bytes()) for folder in (old, new)
+    )
+    assert after == {**before, "cases": after["cases"], "totals": after["totals"]}
+    assert (
+        after["totals"]
+        == summarize(after["cases"])
+        == {
+            "planned": 5,
+            "scored": 5,
+            "unscored": 0,
+            "COMPLETE": 0,
+            "PARTIAL": 0,
+            "REJECT": 5,
+            "errors": [0, 37],
+            "unchecked": 0,
+            "extraction": [12, 13],
+            "coverage": [4, 13],
+        }
+    )
+    # Basename counts fixed before changing the scanner. The ranking budget
+    # still places the earlier HTTP parser ahead of the array declaration.
+    signals = {
+        "rest": (0, 0),
+        "batch": (0, 0),
+        "json": (6, 0),
+        "jsoup": (9, 0),
+        "guava": (8, 12),
+    }
+    assert [case["key"] for case in after["cases"]] == list(signals)
+    for a, b in zip(before["cases"], after["cases"], strict=True):
+        key = b["key"]
+        for field in ("key", "repo", "commit", "archive_sha256", "scope"):
+            assert a[field] == b[field]
+        assert not b["failure"] and b["publication"]["decision"] == "REJECT"
+        assert b["verification"]["issues"] == ["extraction_gap"]
+        assert len(b["verification"]["attempts"]) == 2
+        assert all(
+            attempt["syntax"]
+            == {
+                "markdownlint": "passed",
+                "mermaid": "passed" if key == "guava" else "not_applicable",
+            }
+            for attempt in b["verification"]["attempts"]
+        )
+        token, long_run = signals[key]
+        previous, current = a["analysis"], b["analysis"]
+        assert previous["reasons"].get("unsafe_name", 0) == token + long_run
+        assert current["indexed"] == previous["indexed"] + token + long_run
+        expected = previous["reasons"].copy()
+        expected.pop("unsafe_name", None)
+        if key == "guava":
+            expected["ambiguous_import"] = 317
+        assert current["reasons"] == expected
+        evaluation = b["evaluation"]
+        assert evaluation["java_name_signals"] == {
+            "token": {"matched": token, "indexed": token},
+            "long_run": {"matched": long_run, "indexed": long_run},
+        }
+        assert evaluation["errors"] == a["evaluation"]["errors"]
+        assert len(evaluation["claims"]) == evaluation["errors"][1]
+        assert all(c["check"] == "supported" for c in evaluation["claims"])
+        # Compare every surviving fact and locator. A new snapshot changes
+        # evidence IDs even for facts whose meaning has not changed.
+        old_claims, new_claims = [
+            {
+                claim["fact_id"]: {k: v for k, v in claim.items() if k != "evidence_id"}
+                for claim in row["evaluation"]["claims"]
+            }
+            for row in (a, b)
+        ]
+        if key == "json":
+            (removed,) = old_claims.keys() - new_claims.keys()
+            (added,) = new_claims.keys() - old_claims.keys()
+            assert old_claims.pop(removed)["value"] == "org.json.JSONArray"
+            replacement = new_claims.pop(added)
+            assert replacement["sections"] == ["features"]
+            assert replacement["value"] == "org.json.HTTPTokener"
+            assert replacement["file"] == "src/main/java/org/json/HTTPTokener.java"
+            assert replacement["line"] == 13
+        assert old_claims == new_claims
+        features = a["evaluation"]["features"].copy()
+        expected_text = (old / key / "README.md").read_text()
+        if key == "json":
+            features.update(array="missing_selection", tokenizer="missing_selection")
+            assert evaluation["extraction"] == [3, 3]
+            assert evaluation["coverage"] == [0, 3]
+            expected_text = expected_text.replace(
+                "`org.json.JSONArray`", "`org.json.HTTPTokener`"
+            )
+        assert evaluation["features"] == features
+        assert (new / key / "README.md").read_text() == expected_text
+        assert {
+            p.name: p.read_bytes() for p in (new / key / "badges").glob("*.svg")
+        } == {p.name: p.read_bytes() for p in (old / key / "badges").glob("*.svg")}
