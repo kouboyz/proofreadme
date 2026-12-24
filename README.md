@@ -4,12 +4,26 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
+**Phase 6lでは、ルールで最大1件を保護して残りをAIで選ぶと、合成の必須機能は18/30件から24/30件に増えました。**
+固定ルールが載せた必須機能を3回とも維持できました。最大2件の保護では23/30件です。
+一方、最重要はそれぞれ16/20件、15/20件で、AIだけで選んだ17〜18/20件を下回りました。
+
+固定OSSでは両方式とも掲載IDが5/5件で3回一致しましたが、BatchのStepが主要機能から外れ、
+代表機能はAIだけの10/13件から9/13件に減りました。5方式225件の誤記は0件、再生一致は100%です。
+費用は未測定で、**通常生成は固定ルールを維持します。** 公開判定v0は固定OSS全件でREJECTです。
+
+[比較と採用判断](docs/phase6l.md) · [再現手順](development.md#phase-6lの再現手順) ·
+[複合構成のAI段階選定](docs/experiments/phase6l/synthetic/staged/mixed-skew/README.md) ·
+[1件保護](docs/experiments/phase6l/synthetic/protect_one/mixed-skew/README.md) ·
+[2件保護](docs/experiments/phase6l/synthetic/protect_two/mixed-skew/README.md)
+
+## Phase 6kの主要機能選定
+
 **Phase 6kの実験では、固定OSS5件で代表機能の掲載が4/13件から10/13件に増えました。**
 主要機能だけを対象に、固定ルール、多様性を考慮したルール、ローカルAIの段階選定を比較しました。
 抽出は全方式で12/13件です。掲載は3回とも固定4件、多様性6件、AI 10件で、誤記は各0件でした。
 
 AIは固定OSSの既存4件を維持しました。掲載IDの3回一致は3/5件で、合成10件では固定版の必須機能が一部落ちました。
-**通常生成は固定ルールを維持します。** 公開判定v0は固定OSS全件でREJECTです。
 [比較と採用判断](docs/phase6k.md) · [モデルなしでの再生手順](development.md#phase-6kの再現手順) ·
 [JSON-javaの固定版](docs/experiments/phase6k/oss/rules/json/README.md) ·
 [段階選定版](docs/experiments/phase6k/oss/staged/json/README.md)

@@ -1,4 +1,4 @@
-"""Phase 6k. Run either the synthetic benchmark or the pinned, read-only OSS pilot."""
+"""Phase 6k/6l. Run either the synthetic benchmark or the pinned, read-only OSS pilot."""
 
 import argparse
 import platform
@@ -31,12 +31,14 @@ from proofreadme.generation.contract import FEATURE_LIMIT, Citation
 from proofreadme.generation.render import sensitive_output
 from proofreadme.generation.selection import prepare
 from proofreadme.generation.staged import (
+    HYBRID_METHODS,
     INPUT_BYTES,
     METHODS,
     SCHEMA,
     SYSTEM,
     Plan,
     choose_features,
+    contract,
 )
 from proofreadme.generation_report import check_accounting, check_files, unscored
 from proofreadme.models import Identifier, Record
@@ -53,6 +55,7 @@ from .feature_scores import (
     compare,
     differences,
     oss_result,
+    protection,
     stages,
     synthetic_groups,
     synthetic_result,
@@ -60,7 +63,11 @@ from .feature_scores import (
 from .oss_sources import DATA, PINS, checked, unpack
 
 DATASET = DATA.parent
-PROMPT = digest([SYSTEM, SCHEMA, INPUT_BYTES])
+METHODS_BY_VERSION = {"features-1": METHODS, "features-2": HYBRID_METHODS}
+PROMPTS = {
+    "features-1": digest([SYSTEM, SCHEMA, INPUT_BYTES]),
+    "features-2": digest([contract(5), contract(4), contract(3), INPUT_BYTES]),
+}
 
 
 class Catalog(Record):
@@ -113,7 +120,7 @@ class Trial(Record):
 
 
 class Recording(Record):
-    version: Literal["features-1"]
+    version: Literal["features-1", "features-2"]
     suite: Literal["synthetic", "oss"]
     provider: ExtendedProvider
     provider_check: Literal["ok", "changed", "unavailable"]
@@ -128,9 +135,9 @@ class Recording(Record):
     def check(self):
         if (
             self.integrity != digest(self.model_dump(exclude={"integrity"}))
-            or self.prompt_digest != PROMPT
+            or self.prompt_digest != PROMPTS[self.version]
             or self.seeds != SEEDS
-            or set(self.trials) != set(METHODS)
+            or set(self.trials) != set(METHODS_BY_VERSION[self.version])
             or any(len(v) != len(SEEDS) for v in self.trials.values())
         ):
             raise ValueError("invalid experiment")
@@ -224,7 +231,8 @@ def mark_unscored(score, row, reason):
 class Session:
     """A sequential measurement or a model-free rebuild of the same trials."""
 
-    def __init__(self, output, cache, *, model=None, record=None):
+    def __init__(self, output, cache, *, model=None, record=None, version="features-1"):
+        self.version = record.version if record else version
         self.output, self.cache = output, cache
         self.synthetic = benchmark_sources() if cache is None else {}
         self.model, self.record = model, record
@@ -310,7 +318,7 @@ class Session:
 
     def run(self, directory, stores):
         for index, seed in enumerate(SEEDS):
-            for method in METHODS:
+            for method in METHODS_BY_VERSION[self.version]:
                 self.trial(directory, stores, method, index, seed)
 
     def trial(self, directory, stores, method, index, seed):
@@ -372,6 +380,8 @@ class Session:
                     result["extraction"][0],
                     result["covered"],
                 )
+                if self.version == "features-2":
+                    result["protection"] = protection(self.catalog[key], plan, groups)
                 result["selected"] = plan.selected
                 reason = "output_error"
                 result["readme"] = self.sample(method, key, seed, files)
@@ -405,6 +415,7 @@ def experiment(
     recording: Path | None = None,
     archives: Path | None = None,
     parent_cache: Path | None = None,
+    hybrid: bool = False,
 ):
     if (model is None) == (recording is None) or (archives is None) != (
         parent_cache is None
@@ -427,7 +438,7 @@ def experiment(
         ):
             raise ValueError("unsafe recording")
         record = load(recording, Recording)
-        if record.suite != suite:
+        if record.suite != suite or (hybrid and record.version != "features-2"):
             raise ValueError("wrong suite")
     else:
         provider = describe(model, True)
@@ -443,19 +454,20 @@ def experiment(
         source = Path(temp).resolve()
         stores = sources(source, archives, parent_cache) if archives else {}
         if model is not None:
-            live = Session(output, parent_cache, model=model)
+            version = "features-2" if hybrid else "features-1"
+            live = Session(output, parent_cache, model=model, version=version)
             live.run(source, stores)
             try:
                 status = "ok" if provider == describe(model, True) else "changed"
             except Exception:  # noqa: BLE001
                 status = "unavailable"
             data = {
-                "version": "features-1",
+                "version": version,
                 "suite": suite,
                 "seeds": SEEDS,
                 "provider": provider.model_dump(),
                 "environment": environment.model_dump(),
-                "prompt_digest": PROMPT,
+                "prompt_digest": PROMPTS[version],
                 "provider_check": status,
                 "catalog": {k: v.model_dump() for k, v in live.catalog.items()},
                 "trials": {
@@ -497,6 +509,11 @@ def main():
     provider = parser.add_mutually_exclusive_group(required=True)
     provider.add_argument("--model")
     provider.add_argument("--recording", type=Path)
+    parser.add_argument(
+        "--hybrid",
+        action="store_true",
+        help="Phase 6lの5方式を測定（再生時は記録の版を使用）",
+    )
     parser.add_argument("--archives", type=Path)
     parser.add_argument("--parent-cache", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -506,6 +523,7 @@ def main():
             args.output_dir,
             model=Ollama(args.model) if args.model else None,
             recording=args.recording,
+            hybrid=args.hybrid,
             archives=args.archives,
             parent_cache=args.parent_cache,
         )

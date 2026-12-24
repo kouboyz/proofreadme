@@ -8,7 +8,6 @@ from proofreadme.analysis.scanner import scan
 from proofreadme.analysis_report import AnalysisManifest, Gold, match_facts
 from proofreadme.comparison import compare_methods
 from proofreadme.experiment import SEEDS
-from proofreadme.generation.staged import METHODS
 from proofreadme.generation_report import GenerationManifest
 from proofreadme.report import load
 
@@ -59,6 +58,21 @@ def stages(catalog, plan, groups, extracted, covered):
     if levels[-1]["groups"] != covered:
         raise ValueError("stage credit mismatch")
     return levels
+
+
+def protection(catalog, plan, groups):
+    """Bind protected IDs to independent matches only after selection."""
+    slots = []
+    for slot in plan.protected:
+        if not 1 <= slot.id <= len(catalog.candidates) or (
+            not plan.fallback and slot.id not in plan.selected
+        ):
+            raise ValueError("invalid protected ID")
+        fact = catalog.candidates[slot.id - 1]
+        slots.append(
+            {"id": slot.id, "reason": slot.reason, "group": groups.get(fact.fact_id)}
+        )
+    return {"slots": slots, "fallback": plan.fallback}
 
 
 def synthetic_result(row):
@@ -160,7 +174,7 @@ def differences(base, results, samples):
 
 def compare_oss(runs, logs, replayed):
     methods = {}
-    for method in METHODS:
+    for method in runs:
         trials = []
         for seed, results, base in zip(SEEDS, runs[method], runs["rules"], strict=True):
             pairs = {}
@@ -232,11 +246,121 @@ def compare_oss(runs, logs, replayed):
     return methods
 
 
+def paired_changes(reference, trial, provider_ok):
+    """Compare only cases that matched the frozen inputs in both trials."""
+    pairs = {}
+    for key, row in trial["results"].items():
+        if (
+            not provider_ok
+            or trial["cases"].get(key) is None
+            or reference["cases"].get(key) is None
+            or row["protection"]["fallback"]
+            or reference["results"][key]["protection"]["fallback"]
+        ):
+            pairs[key] = None
+            continue
+        before = reference["results"][key]
+        old, new = set(before["covered"]), set(row["covered"])
+        left, right = set(before["selected"]), set(row["selected"])
+        pairs[key] = {
+            "lost": sorted(old - new),
+            "gained": sorted(new - old),
+            "lost_ids": sorted(left - right),
+            "gained_ids": sorted(right - left),
+        }
+    return pairs
+
+
+def protection_summary(rows, vs_staged):
+    """Count scored applications, excluding abandoned plans and duplicate credit."""
+    applied = slots = credited = unmatched = fallbacks = gained = 0
+    for key, row in rows.items():
+        if row.get("failure") or not (items := row["protection"]["slots"]):
+            continue
+        if row["protection"]["fallback"]:
+            fallbacks += 1
+            continue
+        applied += 1
+        slots += len(items)
+        groups = {s["group"] for s in items if s["group"] is not None}
+        credited += len(groups)
+        unmatched += sum(s["group"] is None for s in items)
+        pair = vs_staged[key]
+        if pair is None:
+            gained = None
+        elif gained is not None:
+            gained += len(groups.intersection(pair["gained"]))
+    return {
+        "applied_cases": applied,
+        "slots": slots,
+        "credited_groups": credited,
+        "gained_over_staged": gained,
+        "uncredited_slots": unmatched,
+        "fallback_cases": fallbacks,
+    }
+
+
+def hybrid_comparison(item, report, oss):
+    """Keep Phase 6l diagnostics separate from the original adoption checks."""
+    trials = item["trials"]
+    provider_ok = item.get("provider_check", "ok") == "ok"
+    staged_ok = report["staged"]["provider_check"] == "ok"
+    for trial, rules, staged in zip(
+        trials, report["rules"]["trials"], report["staged"]["trials"], strict=True
+    ):
+        trial["vs_rules"] = paired_changes(rules, trial, provider_ok)
+        trial["vs_staged"] = paired_changes(staged, trial, provider_ok and staged_ok)
+        trial["protection"] = protection_summary(trial["results"], trial["vs_staged"])
+
+    summaries = [t["summary"] for t in trials]
+
+    def reaches(metric, minimum, denominator):
+        return all(
+            not s["unscored"]
+            and s[metric][1] == denominator
+            and s[metric][0] >= minimum
+            for s in summaries
+        )
+
+    goals = {
+        "no_losses": all(
+            pair is not None and not pair["lost"]
+            for trial in trials
+            for pair in trial["vs_rules"].values()
+        ),
+        "accuracy": all(
+            not any((s["unscored"], s["errors"][0], s["unchecked"], s["untraced"]))
+            for s in summaries
+        ),
+        "replay": all(item["replayed"]),
+    }
+    if oss:
+        goals["coverage"] = reaches("coverage", 10, 13)
+        goals["stable"] = item["stable_without_failure"] == len(PINS)
+        totals = item["totals"]
+        elapsed = totals["elapsed_seconds"]
+        baseline = report["rules"]["totals"]["elapsed_seconds"]
+        totals["extra_seconds_per_case"] = (
+            None
+            if baseline is None or elapsed is None
+            else (elapsed - baseline) / totals["planned"]
+        )
+        totals["extra_yen_per_case"] = None
+    else:
+        goals["coverage"] = reaches("coverage", 23, 30)
+        goals["primary"] = reaches("primary", 18, 20)
+    # Preserve observed scores and the replay verdict even if conditions drift.
+    if not item["checks"]["comparable"]:
+        goals = {k: value if k == "replay" else None for k, value in goals.items()}
+    item["goals"] = goals
+
+
 def compare(runs, results, logs, replayed, provider_check, oss):
     if oss:
         report = compare_oss(results, logs, replayed)
     else:
-        design = {"rules": "rules", "diverse": "features", "staged": "features"}
+        design = {"rules": "rules"}
+        design.update({k: "features" for k in results if k != "rules"})
         report = compare_methods(runs, logs, replayed, design)
         for method, item in report.items():
             for seed, trial, rows in zip(
@@ -265,8 +389,11 @@ def compare(runs, results, logs, replayed, provider_check, oss):
             item["checks"]["comparable"] = item["eligible"] = False
         if oss and failed:
             item["checks"]["accuracy"] = item["checks"]["reproducibility"] = False
-        if method == "staged":
+        if method not in ("rules", "diverse"):
             item["provider_check"] = provider_check
             if provider_check != "ok":
                 item["checks"]["comparable"] = item["eligible"] = False
+    if {"protect_one", "protect_two"} <= results.keys():
+        for item in report.values():
+            hybrid_comparison(item, report, oss)
     return report
