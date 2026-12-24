@@ -103,7 +103,11 @@ def trial(mode: str, base: dict, run: dict, measurements: list[dict]) -> dict:
         name = old["case_id"]
         row = rows.get(name)
         if row is None or not matches(
-            mode, old, row, logs.get(name, {}).get("fallback", False)
+            mode,
+            old,
+            row,
+            logs.get(name, {}).get("fallback", False)
+            or logs.get(name, {}).get("skipped", False),
         ):
             cases[name] = None
             comparable = False
@@ -213,7 +217,12 @@ def compare(
     extended: bool = False,
 ) -> dict:
     """Compare verified samples, retaining unknown measurements and all trials."""
-    design = methods(extended)
+    design = {key: key for key in methods(extended)}
+    return compare_methods(runs, measurements, replayed, design, extended=extended)
+
+
+def compare_methods(runs, measurements, replayed, design, *, extended=True):
+    """Apply the same adoption gates to each method's declared target sections."""
     if any(
         set(table) != set(design) or any(len(v) != TRIALS for v in table.values())
         for table in (runs, measurements, replayed)
@@ -228,7 +237,7 @@ def compare(
     results = {}
     for mode in design:
         trials = [
-            trial(mode, base, run, batch)
+            trial(design[mode], base, run, batch)
             for run, batch in zip(runs[mode], measurements[mode], strict=True)
         ]
         summary = totals(runs[mode], measurements[mode])
@@ -262,7 +271,7 @@ def compare(
             summary[f"extra_{unit}_per_case"] = extra
             checks[condition] = None if extra is None else extra <= limit
         checks["readability"] = (
-            None if selection_mode(mode) in ("overview", "both") else True
+            None if selection_mode(design[mode]) in ("overview", "both") else True
         )
         if mode != "rules":
             baseline = results["rules"]["checks"]
