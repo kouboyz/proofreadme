@@ -12,9 +12,10 @@ from pydantic import Field, SerializeAsAny
 
 from ..models import Record
 from .contract import Audit
+from .flow import LABELS, Passage
 from .render import HEADINGS, bodies
 
-TARGETS = {label: key for key, label in HEADINGS.items()}
+TARGETS = {label: key for key, label in (HEADINGS | LABELS).items()}
 VARIABLE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 
 
@@ -23,6 +24,7 @@ class Slot(Record):
     end: int
     target: str | None
     status: str
+    evidence: list[str] = Field(default_factory=list, exclude_if=lambda x: not x)
     explicit: bool = False
     heading: str = Field(default="", exclude=True)
 
@@ -109,7 +111,9 @@ def plan(path: Path) -> Template:
     )
 
 
-def custom(store, audit: Audit, template: Template) -> tuple[Preview, dict[str, str]]:
+def custom(
+    store, audit: Audit, template: Template, flow: dict[str, Passage] | None = None
+) -> tuple[Preview, dict[str, str]]:
     sections, images = bodies(store, audit, standalone=True)
     slots = [s.model_copy() for s in template.slots]
     lines = template.lines.copy()
@@ -118,7 +122,15 @@ def custom(store, audit: Audit, template: Template) -> tuple[Preview, dict[str, 
         if slot.status in ("handwritten", "invalid_variable"):
             continue
         body = "未確認"
-        if slot.status == "ready":
+        if slot.status == "ready" and slot.target in LABELS:
+            if flow and slot.target in flow:
+                entry = flow[slot.target]
+                slot.evidence = entry.ids
+                body = entry.text
+                slot.status = "filled"
+            else:
+                slot.status = "missing"
+        elif slot.status == "ready":
             body = sections[slot.target]
             slot.status = "missing" if slot.target in audit.missing else "filled"
             if slot.target == "badges":
