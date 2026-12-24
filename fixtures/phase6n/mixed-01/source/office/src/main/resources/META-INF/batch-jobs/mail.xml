@@ -1,0 +1,3 @@
+<job xmlns="https://jakarta.ee/xml/ns/jakartaee" id="sendReminders" version="2.0">
+  <step id="mailInvitations"><batchlet ref="invitations"/></step>
+</job>

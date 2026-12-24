@@ -1,0 +1,74 @@
+{
+  "api-01": [
+    "calling-points",
+    "delay"
+  ],
+  "api-02": [
+    "publish",
+    "withdraw"
+  ],
+  "api-03": [
+    "lookup",
+    "history"
+  ],
+  "api-04": [
+    "answer",
+    "finish",
+    "result"
+  ],
+  "batch-01": [
+    "matching",
+    "settlement"
+  ],
+  "batch-02": [
+    "transcription",
+    "redaction"
+  ],
+  "batch-03": [
+    "release",
+    "consistency",
+    "publication"
+  ],
+  "batch-04": [
+    "dispatch",
+    "handover"
+  ],
+  "library-01": [
+    "pattern",
+    "nesting",
+    "waste"
+  ],
+  "library-02": [
+    "reading",
+    "unit",
+    "stream"
+  ],
+  "library-03": [
+    "routing",
+    "merging"
+  ],
+  "library-04": [
+    "compact-read",
+    "compact-write",
+    "model"
+  ],
+  "mixed-01": [
+    "join",
+    "drop",
+    "seating"
+  ],
+  "mixed-02": [
+    "inquiry",
+    "expiry"
+  ],
+  "mixed-03": [
+    "purchase",
+    "return",
+    "discount"
+  ],
+  "mixed-04": [
+    "report",
+    "warning",
+    "shelter"
+  ]
+}

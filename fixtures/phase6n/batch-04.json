@@ -1,0 +1,101 @@
+{
+  "required_features": [
+    "dispatch",
+    "manifest",
+    "recipient",
+    "handover"
+  ],
+  "facts": [
+    {
+      "id": "dispatchcrates",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": "freight.DispatchPlan",
+      "relation": "defines_job",
+      "object": "dispatchCrates",
+      "file": "src/main/java/freight/DispatchPlan.java",
+      "symbol": "dispatchCrates",
+      "technology": "Spring Batch",
+      "feature": "dispatch"
+    },
+    {
+      "id": "crateid",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "freight.CrateId",
+      "file": "src/main/java/freight/CrateId.java",
+      "symbol": "CrateId",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "cratesize",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "freight.CrateSize",
+      "file": "src/main/java/freight/CrateSize.java",
+      "symbol": "CrateSize",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "manifest",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "freight.Manifest",
+      "file": "src/main/java/freight/Manifest.java",
+      "symbol": "Manifest",
+      "technology": "Java",
+      "feature": "manifest"
+    },
+    {
+      "id": "recipient",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "freight.Recipient",
+      "file": "src/main/java/freight/Recipient.java",
+      "symbol": "Recipient",
+      "technology": "Java",
+      "feature": "recipient"
+    },
+    {
+      "id": "deliverynoteprinter",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "freight.DeliveryNotePrinter",
+      "file": "src/main/java/freight/DeliveryNotePrinter.java",
+      "symbol": "DeliveryNotePrinter",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "handoverregistry",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "freight.HandoverRegistry",
+      "file": "src/main/java/freight/HandoverRegistry.java",
+      "symbol": "HandoverRegistry",
+      "technology": "Java",
+      "feature": "handover"
+    }
+  ]
+}

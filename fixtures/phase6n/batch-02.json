@@ -1,0 +1,101 @@
+{
+  "required_features": [
+    "digitization",
+    "transcription",
+    "redaction",
+    "index"
+  ],
+  "facts": [
+    {
+      "id": "digitizearchive",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": ".",
+      "relation": "defines_job",
+      "object": "digitizeArchive",
+      "file": "src/main/resources/META-INF/batch-jobs/archive.xml",
+      "symbol": "digitizeArchive",
+      "technology": "Jakarta Batch",
+      "feature": "digitization"
+    },
+    {
+      "id": "unpackscans",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "digitizeArchive",
+      "relation": "has_step",
+      "object": "unpackScans",
+      "file": "src/main/resources/META-INF/batch-jobs/archive.xml",
+      "symbol": "unpackScans",
+      "technology": "Jakarta Batch",
+      "feature": null
+    },
+    {
+      "id": "deskewpages",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "digitizeArchive",
+      "relation": "has_step",
+      "object": "deskewPages",
+      "file": "src/main/resources/META-INF/batch-jobs/archive.xml",
+      "symbol": "deskewPages",
+      "technology": "Jakarta Batch",
+      "feature": null
+    },
+    {
+      "id": "recognizetext",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "digitizeArchive",
+      "relation": "has_step",
+      "object": "recognizeText",
+      "file": "src/main/resources/META-INF/batch-jobs/archive.xml",
+      "symbol": "recognizeText",
+      "technology": "Jakarta Batch",
+      "feature": "transcription"
+    },
+    {
+      "id": "maskaddresses",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "digitizeArchive",
+      "relation": "has_step",
+      "object": "maskAddresses",
+      "file": "src/main/resources/META-INF/batch-jobs/archive.xml",
+      "symbol": "maskAddresses",
+      "technology": "Jakarta Batch",
+      "feature": "redaction"
+    },
+    {
+      "id": "updateindex",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "digitizeArchive",
+      "relation": "has_step",
+      "object": "updateIndex",
+      "file": "src/main/resources/META-INF/batch-jobs/archive.xml",
+      "symbol": "updateIndex",
+      "technology": "Jakarta Batch",
+      "feature": "index"
+    },
+    {
+      "id": "cleanstaging",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "digitizeArchive",
+      "relation": "has_step",
+      "object": "cleanStaging",
+      "file": "src/main/resources/META-INF/batch-jobs/archive.xml",
+      "symbol": "cleanStaging",
+      "technology": "Jakarta Batch",
+      "feature": null
+    }
+  ]
+}

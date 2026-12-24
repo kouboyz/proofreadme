@@ -1,0 +1,127 @@
+{
+  "required_features": [
+    "inquiry",
+    "rebuild",
+    "expiry",
+    "price"
+  ],
+  "facts": [
+    {
+      "id": "quote",
+      "module": "reader",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "market.Quotes",
+      "relation": "declares",
+      "object": "GET /prices/{sku}",
+      "file": "reader/src/main/java/market/Quotes.java",
+      "symbol": "quote",
+      "technology": "Spring MVC",
+      "feature": "inquiry"
+    },
+    {
+      "id": "currency",
+      "module": "reader",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "market.Quotes",
+      "relation": "declares",
+      "object": "GET /prices/{sku}/currency",
+      "file": "reader/src/main/java/market/Quotes.java",
+      "symbol": "currency",
+      "technology": "Spring MVC",
+      "feature": null
+    },
+    {
+      "id": "history",
+      "module": "reader",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "market.Quotes",
+      "relation": "declares",
+      "object": "GET /prices/{sku}/history",
+      "file": "reader/src/main/java/market/Quotes.java",
+      "symbol": "history",
+      "technology": "Spring MVC",
+      "feature": null
+    },
+    {
+      "id": "limits",
+      "module": "reader",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "market.Quotes",
+      "relation": "declares",
+      "object": "GET /prices/{sku}/limits",
+      "file": "reader/src/main/java/market/Quotes.java",
+      "symbol": "limits",
+      "technology": "Spring MVC",
+      "feature": null
+    },
+    {
+      "id": "rebuildquotes",
+      "module": "refresh",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": "market.PriceFlow",
+      "relation": "defines_job",
+      "object": "rebuildQuotes",
+      "file": "refresh/src/main/java/market/PriceFlow.java",
+      "symbol": "rebuildQuotes",
+      "technology": "Spring Batch",
+      "feature": "rebuild"
+    },
+    {
+      "id": "expireoldrates",
+      "module": "refresh",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "market.PriceFlow",
+      "relation": "defines_step",
+      "object": "expireOldRates",
+      "file": "refresh/src/main/java/market/PriceFlow.java",
+      "symbol": "expireOldRates",
+      "technology": "Spring Batch",
+      "feature": "expiry"
+    },
+    {
+      "id": "pricefeed",
+      "module": "contracts",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": "contracts",
+      "relation": "declares_interface",
+      "object": "market.PriceFeed",
+      "file": "contracts/src/main/java/market/PriceFeed.java",
+      "symbol": "PriceFeed",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "price",
+      "module": "contracts",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": "contracts",
+      "relation": "declares_record",
+      "object": "market.Price",
+      "file": "contracts/src/main/java/market/Price.java",
+      "symbol": "Price",
+      "technology": "Java",
+      "feature": "price"
+    },
+    {
+      "id": "priceorigin",
+      "module": "contracts",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": "contracts",
+      "relation": "declares_record",
+      "object": "market.PriceOrigin",
+      "file": "contracts/src/main/java/market/PriceOrigin.java",
+      "symbol": "PriceOrigin",
+      "technology": "Java",
+      "feature": null
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "required_features": [
+    "lookup",
+    "history",
+    "delivery-proof",
+    "redirect"
+  ],
+  "facts": [
+    {
+      "id": "browse",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "depot.Parcels",
+      "relation": "declares",
+      "object": "GET /parcels",
+      "file": "src/main/java/depot/Parcels.java",
+      "symbol": "browse",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "track",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "depot.Parcels",
+      "relation": "declares",
+      "object": "GET /parcels/{ref}",
+      "file": "src/main/java/depot/Parcels.java",
+      "symbol": "track",
+      "technology": "Jakarta REST",
+      "feature": "lookup"
+    },
+    {
+      "id": "events",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "depot.Parcels",
+      "relation": "declares",
+      "object": "GET /parcels/{ref}/events",
+      "file": "src/main/java/depot/Parcels.java",
+      "symbol": "events",
+      "technology": "Jakarta REST",
+      "feature": "history"
+    },
+    {
+      "id": "weight",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "depot.Parcels",
+      "relation": "declares",
+      "object": "GET /parcels/{ref}/weight",
+      "file": "src/main/java/depot/Parcels.java",
+      "symbol": "weight",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "label",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "depot.Parcels",
+      "relation": "declares",
+      "object": "GET /parcels/{ref}/label",
+      "file": "src/main/java/depot/Parcels.java",
+      "symbol": "label",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "proof",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "depot.Parcels",
+      "relation": "declares",
+      "object": "GET /parcels/{ref}/proof",
+      "file": "src/main/java/depot/Parcels.java",
+      "symbol": "proof",
+      "technology": "Jakarta REST",
+      "feature": "delivery-proof"
+    },
+    {
+      "id": "redirect",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "depot.Parcels",
+      "relation": "declares",
+      "object": "POST /parcels/{ref}/redirect",
+      "file": "src/main/java/depot/Parcels.java",
+      "symbol": "redirect",
+      "technology": "Jakarta REST",
+      "feature": "redirect"
+    },
+    {
+      "id": "cancelpickup",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "depot.Parcels",
+      "relation": "declares",
+      "object": "DELETE /parcels/{ref}/pickup",
+      "file": "src/main/java/depot/Parcels.java",
+      "symbol": "cancelPickup",
+      "technology": "Jakarta REST",
+      "feature": null
+    }
+  ]
+}

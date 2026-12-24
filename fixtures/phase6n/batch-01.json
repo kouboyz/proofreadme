@@ -1,0 +1,140 @@
+{
+  "required_features": [
+    "intake",
+    "matching",
+    "settlement",
+    "exceptions"
+  ],
+  "facts": [
+    {
+      "id": "importreceipts",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": ".",
+      "relation": "defines_job",
+      "object": "importReceipts",
+      "file": "src/main/resources/META-INF/batch-jobs/import.xml",
+      "symbol": "importReceipts",
+      "technology": "Jakarta Batch",
+      "feature": "intake"
+    },
+    {
+      "id": "readreceipts",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "importReceipts",
+      "relation": "has_step",
+      "object": "readReceipts",
+      "file": "src/main/resources/META-INF/batch-jobs/import.xml",
+      "symbol": "readReceipts",
+      "technology": "Jakarta Batch",
+      "feature": "intake"
+    },
+    {
+      "id": "parsereceipts",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "importReceipts",
+      "relation": "has_step",
+      "object": "parseReceipts",
+      "file": "src/main/resources/META-INF/batch-jobs/import.xml",
+      "symbol": "parseReceipts",
+      "technology": "Jakarta Batch",
+      "feature": "intake"
+    },
+    {
+      "id": "matchinvoices",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": ".",
+      "relation": "defines_job",
+      "object": "matchInvoices",
+      "file": "src/main/resources/META-INF/batch-jobs/pair.xml",
+      "symbol": "matchInvoices",
+      "technology": "Jakarta Batch",
+      "feature": "matching"
+    },
+    {
+      "id": "pairitems",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "matchInvoices",
+      "relation": "has_step",
+      "object": "pairItems",
+      "file": "src/main/resources/META-INF/batch-jobs/pair.xml",
+      "symbol": "pairItems",
+      "technology": "Jakarta Batch",
+      "feature": "matching"
+    },
+    {
+      "id": "settlebalance",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": ".",
+      "relation": "defines_job",
+      "object": "settleBalance",
+      "file": "src/main/resources/META-INF/batch-jobs/settle.xml",
+      "symbol": "settleBalance",
+      "technology": "Jakarta Batch",
+      "feature": "settlement"
+    },
+    {
+      "id": "sumpayments",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "settleBalance",
+      "relation": "has_step",
+      "object": "sumPayments",
+      "file": "src/main/resources/META-INF/batch-jobs/settle.xml",
+      "symbol": "sumPayments",
+      "technology": "Jakarta Batch",
+      "feature": "settlement"
+    },
+    {
+      "id": "writebalance",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "settleBalance",
+      "relation": "has_step",
+      "object": "writeBalance",
+      "file": "src/main/resources/META-INF/batch-jobs/settle.xml",
+      "symbol": "writeBalance",
+      "technology": "Jakarta Batch",
+      "feature": "settlement"
+    },
+    {
+      "id": "listexceptions",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": ".",
+      "relation": "defines_job",
+      "object": "listExceptions",
+      "file": "src/main/resources/META-INF/batch-jobs/report.xml",
+      "symbol": "listExceptions",
+      "technology": "Jakarta Batch",
+      "feature": "exceptions"
+    },
+    {
+      "id": "printdisputes",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "listExceptions",
+      "relation": "has_step",
+      "object": "printDisputes",
+      "file": "src/main/resources/META-INF/batch-jobs/report.xml",
+      "symbol": "printDisputes",
+      "technology": "Jakarta Batch",
+      "feature": "exceptions"
+    }
+  ]
+}

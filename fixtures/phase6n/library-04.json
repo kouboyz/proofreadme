@@ -1,0 +1,115 @@
+{
+  "required_features": [
+    "model",
+    "compact-read",
+    "compact-write",
+    "text-read",
+    "text-write"
+  ],
+  "facts": [
+    {
+      "id": "score",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "scores.Score",
+      "file": "src/main/java/scores/Score.java",
+      "symbol": "Score",
+      "technology": "Java",
+      "feature": "model"
+    },
+    {
+      "id": "teamid",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "scores.TeamId",
+      "file": "src/main/java/scores/TeamId.java",
+      "symbol": "TeamId",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "binary-header",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "scores.compact.Header",
+      "file": "src/main/java/scores/compact/Header.java",
+      "symbol": "Header",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "binary-reader",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "scores.compact.Reader",
+      "file": "src/main/java/scores/compact/Reader.java",
+      "symbol": "Reader",
+      "technology": "Java",
+      "feature": "compact-read"
+    },
+    {
+      "id": "binary-writer",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "scores.compact.Writer",
+      "file": "src/main/java/scores/compact/Writer.java",
+      "symbol": "Writer",
+      "technology": "Java",
+      "feature": "compact-write"
+    },
+    {
+      "id": "text-header",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "scores.text.Header",
+      "file": "src/main/java/scores/text/Header.java",
+      "symbol": "Header",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "text-reader",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "scores.text.Reader",
+      "file": "src/main/java/scores/text/Reader.java",
+      "symbol": "Reader",
+      "technology": "Java",
+      "feature": "text-read"
+    },
+    {
+      "id": "text-writer",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "scores.text.Writer",
+      "file": "src/main/java/scores/text/Writer.java",
+      "symbol": "Writer",
+      "technology": "Java",
+      "feature": "text-write"
+    }
+  ]
+}

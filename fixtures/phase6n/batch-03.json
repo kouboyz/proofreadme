@@ -1,0 +1,115 @@
+{
+  "required_features": [
+    "release",
+    "consistency",
+    "duplicates",
+    "publication",
+    "file"
+  ],
+  "facts": [
+    {
+      "id": "releasetiles",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": "maps.TileFlow",
+      "relation": "declares_job_bean",
+      "object": "releaseTiles",
+      "file": "src/main/java/maps/TileFlow.java",
+      "symbol": "releaseTiles",
+      "technology": "Spring Batch",
+      "feature": "release"
+    },
+    {
+      "id": "checkboundaries",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "maps.TileFlow",
+      "relation": "declares_step_bean",
+      "object": "checkBoundaries",
+      "file": "src/main/java/maps/TileFlow.java",
+      "symbol": "checkBoundaries",
+      "technology": "Spring Batch",
+      "feature": "consistency"
+    },
+    {
+      "id": "mergeduplicates",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "maps.TileFlow",
+      "relation": "declares_step_bean",
+      "object": "mergeDuplicates",
+      "file": "src/main/java/maps/TileFlow.java",
+      "symbol": "mergeDuplicates",
+      "technology": "Spring Batch",
+      "feature": "duplicates"
+    },
+    {
+      "id": "publishatlas",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "maps.TileFlow",
+      "relation": "declares_step_bean",
+      "object": "publishAtlas",
+      "file": "src/main/java/maps/TileFlow.java",
+      "symbol": "publishAtlas",
+      "technology": "Spring Batch",
+      "feature": "publication"
+    },
+    {
+      "id": "tilefile",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "maps.TileFile",
+      "file": "src/main/java/maps/TileFile.java",
+      "symbol": "TileFile",
+      "technology": "Java",
+      "feature": "file"
+    },
+    {
+      "id": "tilebounds",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "maps.TileBounds",
+      "file": "src/main/java/maps/TileBounds.java",
+      "symbol": "TileBounds",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "tileversion",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "maps.TileVersion",
+      "file": "src/main/java/maps/TileVersion.java",
+      "symbol": "TileVersion",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "tilelog",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "maps.TileLog",
+      "file": "src/main/java/maps/TileLog.java",
+      "symbol": "TileLog",
+      "technology": "Java",
+      "feature": null
+    }
+  ]
+}
