@@ -100,3 +100,29 @@ def test_template_cli_never_uses_network(tmp_path, monkeypatch, capsys):
     assert info["preview"] and info["missing"] == []
     assert (out / "badges/java.svg").is_file()
     assert (out / "README.md").read_text().endswith("## 概要\n自分の説明\n")
+
+
+@pytest.mark.parametrize(
+    "sample",
+    [
+        "- ```markdown\n  {{ overview }}\n  ## 主要機能\n  ```\n",
+        "10. ~~~\n    {{ overview }}\n    ~~~\n",
+        "    {{ overview }}\n    ## 主要機能\n",
+        "\t{{ overview }}\n",
+        "> ```\n> {{ overview }}\n> ```\n",
+    ],
+)
+def test_markdown_examples_are_literal(tmp_path, sample):
+    text = sample + "\n## 概要\n"
+    md, a = preview(tmp_path, text)
+    assert md.startswith(sample)
+    assert "GET /accounts" in md
+    assert [s["target"] for s in a["slots"]] == ["overview"]
+
+
+def test_cr_and_unicode_line_boundaries(tmp_path):
+    text = "表題\u2028## 概要\r\r{{ overview }}\r## 主要機能\r"
+    md, a = preview(tmp_path, text)
+    assert md.startswith("表題\u2028## 概要\r\r")
+    assert "\r## 主要機能\r" in md and "\n" not in md
+    assert [s["line"] for s in a["slots"]] == [3, 4]

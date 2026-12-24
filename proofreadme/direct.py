@@ -97,16 +97,19 @@ def configure() -> Direct:
     return Direct(provider, model, url, key)
 
 
-def select(store, client):
+def select(store, client, *, features=True):
     pool = prepare(store)
     store.references()
-    if any(
+    if features and any(
         CREDENTIAL.search(v) or (client.key != "local" and client.key in v)
         for fact in pool.candidates
         for v in (fact.module, fact.object, fact.subject)
     ):
         raise ValueError("unsafe candidates")
-    audit, plan = choose_features(store, pool, "staged", 0, model=client)
+    method = "staged" if features else "rules"
+    audit, plan = choose_features(
+        store, pool, method, 0, model=client if features else None
+    )
     error = client.failure or (plan.calls[-1].error if plan.calls else None)
     info = {
         **client.describe(),
