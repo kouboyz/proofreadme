@@ -146,3 +146,37 @@ def test_replay_verifies_saved_slots(tmp_path, model):
     record.write_text(json.dumps(data))
     with pytest.raises(ValueError):
         run(BATCH, tmp_path / "replayed", template=template, replay=record)
+
+
+@pytest.mark.parametrize(
+    ("source", "calls"),
+    [("## アーキテクチャ", 0), ("## 機能一覧", 1), ("{{ features }}", 1)],
+)
+def test_template_scope_controls_selection_and_replay(
+    tmp_path, monkeypatch, source, calls
+):
+    from proofreadme.direct import Choices
+
+    repo = Path("fixtures/benchmark/analysis/api-many/source")
+    template = tmp_path / "template.md"
+    template.write_text(source)
+    monkeypatch.setenv("PROOFREADME_MODEL", "ollama:demo")
+    monkeypatch.delenv("PROOFREADME_OLLAMA_URL", raising=False)
+    requests = []
+
+    def ask(provider, name, url, key, system, prompt, output):
+        requests.append(output)
+        if output is Choices:
+            return Choices(features=[6, 5, 4, 3, 2])
+        return output.model_validate(answer(json.loads(prompt)))
+
+    monkeypatch.setattr("proofreadme.connection.ask", ask)
+    out = tmp_path / "first"
+    result = run(repo, out, template=template, ai=True)
+    assert result["ai"]["calls"] == calls
+    assert result["description_calls"] == calls
+    assert not result["rejected"]
+    other = tmp_path / "replay"
+    run(repo, other, template=template, replay=out / "audit.json")
+    assert len(requests) == 2 * calls
+    assert (out / "README.md").read_bytes() == (other / "README.md").read_bytes()
