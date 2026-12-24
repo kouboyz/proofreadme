@@ -415,8 +415,12 @@ def hybrid_comparison(item, report, oss):
     post_selection = "supplement" in report
 
     def available(method, index):
-        return method.get("provider_check", "ok") == "ok" and (
-            not post_selection or method["replayed"][index]
+        if method.get("provider_check", "ok") != "ok":
+            return False
+        if not post_selection:
+            return True
+        return method["replayed"][index] and method["trials"][index].get(
+            "comparable", True
         )
 
     controls = (
@@ -449,12 +453,9 @@ def hybrid_comparison(item, report, oss):
             for s in summaries
         )
 
+    retained = retained_everywhere(trials, "vs_rules")
     goals = {
-        "no_losses": all(
-            pair is not None and not pair["lost"]
-            for trial in trials
-            for pair in trial["vs_rules"].values()
-        ),
+        "no_losses": retained if post_selection else bool(retained),
         "accuracy": all(
             not any((s["unscored"], s["errors"][0], s["unchecked"], s["untraced"]))
             for s in summaries
@@ -465,10 +466,10 @@ def hybrid_comparison(item, report, oss):
         goals["coverage"] = reaches("coverage", 10, 13)
         goals["stable"] = item["stable_without_failure"] == len(PINS)
         if post_selection:
-            goals["batch"] = all(
-                t["vs_rules"]["batch"] is not None
-                and t["results"]["batch"]["coverage"] == [2, 2]
-                for t in trials
+            goals["batch"] = (
+                None
+                if any(t["vs_rules"]["batch"] is None for t in trials)
+                else all(t["results"]["batch"]["coverage"] == [2, 2] for t in trials)
             )
         totals = item["totals"]
         elapsed = totals["elapsed_seconds"]

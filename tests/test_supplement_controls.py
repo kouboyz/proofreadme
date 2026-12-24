@@ -90,3 +90,23 @@ def test_unreadable_source_and_model_failure_are_counted(tmp_path, monkeypatch):
     path.write_text(json_text(result))
     with pytest.raises(ValueError):
         controls(recording=path)
+
+
+def test_drift_during_a_live_control_run_is_unscored(monkeypatch):
+    load = runner.load
+    reads = 0
+
+    def drift(path, schema):
+        nonlocal reads
+        gold = load(path, schema)
+        if path.stem == "survey":
+            reads += 1
+            if reads == 2:
+                return gold.model_copy(update={"required_features": []})
+        return gold
+
+    monkeypatch.setattr(runner, "load", drift)
+    result = controls(model=Tail())
+    assert sum(t["unscored"] for t in result["trials"]) == 1
+    assert result["trials"][1]["cases"]["survey"] == {"failure": "unscored"}
+    assert result["trials"][1]["coverage"][1] == 15

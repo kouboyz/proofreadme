@@ -84,6 +84,7 @@ def controls(*, model=None, recording: Path | None = None) -> dict:
     else:
         provider = describe(model, True)
     trials = []
+    inputs = {}
     for seed in SEEDS:
         for method in SUPPLEMENT_METHODS:
             rows = {}
@@ -93,7 +94,15 @@ def controls(*, model=None, recording: Path | None = None) -> dict:
                     if recording is not None:
                         previous = saved[len(trials)]["cases"][key]
                         replay = Plan.model_validate(previous["plan"])
-                    rows[key] = _case(key, method, seed, model, replay)
+                    row = _case(key, method, seed, model, replay)
+                    identity = (
+                        row["snapshot"],
+                        row["candidates_digest"],
+                        row["expectation_digest"],
+                    )
+                    if inputs.setdefault(key, identity) != identity:
+                        raise ValueError("control inputs changed")
+                    rows[key] = row
                 except Exception:  # noqa: BLE001 - never echo raw source or model errors
                     if recording is not None:
                         raise ValueError("control replay failed") from None

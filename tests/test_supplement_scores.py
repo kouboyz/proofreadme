@@ -229,3 +229,28 @@ def test_net_primary_changes_exclude_fallbacks_and_failures():
         "gained_primary": 1,
         "lost_primary": 1,
     }
+
+
+def test_incomparable_synthetic_contract_only_blocks_the_affected_seed():
+    report = comparison()
+    item = report["supplement"]
+    report["staged"]["trials"][1]["comparable"] = False
+    report["staged"]["checks"]["comparable"] = False
+    hybrid_comparison(item, report, oss=False)
+    assert item["trials"][1]["vs_staged"]["batch"] is None
+    assert item["trials"][0]["vs_staged"]["batch"] is not None
+    assert item["goals"]["retain_staged_primary"] is None
+    assert item["goals"]["retain_recovered"] is None
+    assert item["goals"]["retain_d1"]
+
+
+def test_oss_missing_baseline_is_not_measured_as_a_loss():
+    report = comparison(oss=True)
+    report["rules"]["replayed"][1] = False
+    item = report["supplement"]
+    for trial in item["trials"]:
+        trial["results"]["batch"]["coverage"] = [2, 2]
+    hybrid_comparison(item, report, oss=True)
+    assert item["trials"][1]["vs_rules"]["batch"] is None
+    assert item["goals"]["no_losses"] is None
+    assert item["goals"]["batch"] is None
