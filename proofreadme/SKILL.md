@@ -12,6 +12,7 @@ description: Proofreadme で現在の1リポジトリの根拠を照合し、指
    `fields` の各見出しに対し、その欄の `options` から自然な日本語の `text` または
    `alternatives` の1文を選び、対応する `evidence` を順序どおり添える。
    主要機能は選んだ `candidate` ごとに1案、他は欄ごとに最大1案とし、不確かな案は省く。
+   `limit` が0なら `features` は空配列にする。説明は合計256件以内、応答は256 KiB以内に収める。
    応答は以下の形で、新しい依頼の識別子と値を使う。
 
    ```json

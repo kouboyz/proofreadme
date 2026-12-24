@@ -173,3 +173,52 @@ def test_large_pool_and_invalid_wire(cli, tmp_path):
     )
     assert "Type7" in md and "Type0" not in md
     assert (out / "audit.json").exists()
+
+
+def test_prepare_excludes_candidates_when_no_feature_slot(tmp_path, cli):
+    repo = Path("fixtures/benchmark/analysis/api-many/source")
+    template = tmp_path / "outline.md"
+    template.write_text("## 概要\n\n## 主要機能\n\n手書きです。\n")
+    args = ["--repo", repo, "--template", template]
+    req = cli("prepare", *args)
+    assert req["limit"] == 0 and req["candidates"] == []
+    assert [s["target"] for s in req["fields"]] == ["overview"]
+    out = tmp_path / "preview"
+    reply = proposal(req)
+    cli(
+        "render", *args, "--output-dir", out, data={**reply, "features": [1]}, fail=True
+    )
+    cli("render", *args, "--output-dir", out, data=reply)
+    assert (out / "README.md").read_text().endswith("手書きです。\n")
+
+
+@pytest.mark.parametrize("link", ["parent", "hard"])
+def test_agent_refuses_linked_templates(tmp_path, cli, link):
+    repo = shutil.copytree(BATCH / "source", tmp_path / "repo")
+    other = tmp_path / "other"
+    other.mkdir()
+    path = other / "sample.md"
+    path.write_text("## 入力\n\n手書きです。\n")
+    if link == "parent":
+        (repo / "forms").symlink_to(other, target_is_directory=True)
+        template = repo / "forms" / path.name
+    else:
+        template = repo / path.name
+        template.hardlink_to(path)
+    cli("prepare", "--repo", repo, "--template", template, fail=True)
+
+
+def test_prepare_respects_reply_row_limit(tmp_path, cli):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for i in range(5):
+        (repo / f"Example{i}.java").write_text(f"public class Example{i} {{}}")
+    template = tmp_path / "outline.md"
+    args = ["--repo", repo, "--template", template]
+    template.write_text("{{ features }}\n" * 52)
+    cli("prepare", *args, fail=True)
+    template.write_text("{{ features }}\n" * 51)
+    reply = proposal(cli("prepare", *args))
+    assert len(reply["descriptions"]) == 255
+    result = cli("render", *args, "--output-dir", tmp_path / "preview", data=reply)
+    assert not result["rejected"]

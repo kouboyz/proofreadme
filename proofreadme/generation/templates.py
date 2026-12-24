@@ -56,7 +56,10 @@ class Template:
 
 
 def plan(path: Path) -> Template:
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > 256 * 1024:
+    if any(p.is_symlink() for p in (path, *path.absolute().parents)):
+        raise ValueError("unsafe template path")
+    info = path.stat()
+    if not path.is_file() or info.st_nlink != 1 or info.st_size > 256 * 1024:
         raise ValueError("invalid template")
     raw = path.read_bytes()
     source = raw.decode()
