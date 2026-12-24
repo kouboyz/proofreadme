@@ -258,6 +258,57 @@ def mixed_content(node: Element) -> bool:
     return bool((node.text or "").strip() or any((c.tail or "").strip() for c in node))
 
 
+def release_plugins_only(profile: Element) -> bool:
+    """Recognize only a plain build/plugins list with no activation or model changes."""
+    build = profile.find("build")
+    plugins = profile.find("build/plugins")
+    if (
+        len(profile) != 2
+        or build is None
+        or len(build) != 1
+        or plugins is None
+        or not len(plugins)
+        or any(n.attrib or mixed_content(n) for n in (profile, build, plugins))
+    ):
+        return False
+    allowed = {"maven-gpg-plugin", "maven-source-plugin", "maven-javadoc-plugin"}
+    fields = {"groupId", "artifactId", "version", "configuration", "executions"}
+    for plugin in plugins:
+        tags = {c.tag for c in plugin}
+        if (
+            plugin.tag != "plugin"
+            or plugin.attrib
+            or mixed_content(plugin)
+            or len(tags) != len(plugin)
+            or not tags <= fields
+            or field(plugin, "groupId", "org.apache.maven.plugins")
+            != "org.apache.maven.plugins"
+            or field(plugin, "artifactId") not in allowed
+        ):
+            return False
+    return True
+
+
+def needs_profile_evaluation(xml: Element) -> bool:
+    if xml.find("profiles/profile") is None:
+        return False
+    groups = xml.findall("profiles")
+    if len(groups) != 1 or groups[0].attrib or mixed_content(groups[0]):
+        return True
+    ids = set()
+    try:
+        for profile in groups[0]:
+            name = field(profile, "id")
+            if profile.tag != "profile" or not identifier(name) or name in ids:
+                return True
+            if not release_plugins_only(profile):
+                return True
+            ids.add(name)
+    except ValueError:
+        return True
+    return False
+
+
 def parse_project(text: str) -> Element:
     xml = parse_xml(text)
     if xml.tag not in {"project", NS + "project"}:
@@ -890,12 +941,12 @@ def extract_maven(
                 project.parent.gav if external else project.parent.source.module,
             )
         java_version(project, out)
-        if project.xml.find("profiles/profile") is not None:
+        if needs_profile_evaluation(project.xml):
             out.issue(src.file, "profiles_not_evaluated")
         origin = project.parent
         while origin:
             if origin.source.file in snapshot.parent_contents:
-                if origin.xml.find("profiles/profile") is not None:
+                if needs_profile_evaluation(origin.xml):
                     out.issue(src.file, "profiles_not_evaluated")
                 if origin.xml.find("dependencies/dependency") is not None:
                     out.issue(src.file, "unsupported_parent_dependencies")
