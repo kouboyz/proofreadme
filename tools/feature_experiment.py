@@ -1,4 +1,4 @@
-"""Phase 6k–6m. Run either the synthetic benchmark or the pinned, read-only OSS pilot."""
+"""Phase 6k–6n. Run the benchmark, controls or pinned read-only OSS pilot."""
 
 import argparse
 import platform
@@ -27,6 +27,7 @@ from proofreadme.experiment import (
 )
 from proofreadme.generation import generate, json_text, render, save
 from proofreadme.generation.ai import Model
+from proofreadme.generation.balance import BALANCE_METHODS
 from proofreadme.generation.contract import FEATURE_LIMIT, Citation
 from proofreadme.generation.render import sensitive_output
 from proofreadme.generation.selection import prepare
@@ -53,6 +54,9 @@ from proofreadme.verification.binding import trace
 from proofreadme.verification.checks import sections
 from proofreadme.verification.claims import read_claims
 
+from .balance_controls import control_result, control_sources
+from .balance_effects import aggregate_effects, earlier_plan, measure_balance
+from .balance_scores import balance_comparison
 from .feature_scores import (
     compare,
     differences,
@@ -70,11 +74,13 @@ METHODS_BY_VERSION = {
     "features-1": METHODS,
     "features-2": HYBRID_METHODS,
     "features-3": SUPPLEMENT_METHODS,
+    "features-4": BALANCE_METHODS,
 }
 PROMPTS = {
     "features-1": digest([SYSTEM, SCHEMA, INPUT_BYTES]),
     "features-2": digest([contract(5), contract(4), contract(3), INPUT_BYTES]),
     "features-3": digest([contract(5), contract(4), LIBRARY_SYSTEM, INPUT_BYTES]),
+    "features-4": digest([contract(5), contract(4), LIBRARY_SYSTEM, INPUT_BYTES]),
 }
 
 
@@ -128,8 +134,8 @@ class Trial(Record):
 
 
 class Recording(Record):
-    version: Literal["features-1", "features-2", "features-3"]
-    suite: Literal["synthetic", "oss"]
+    version: Literal["features-1", "features-2", "features-3", "features-4"]
+    suite: Literal["synthetic", "oss", "known", "holdout"]
     provider: ExtendedProvider
     provider_check: Literal["ok", "changed", "unavailable"]
     environment: Environment
@@ -145,6 +151,7 @@ class Recording(Record):
             self.integrity != digest(self.model_dump(exclude={"integrity"}))
             or self.prompt_digest != PROMPTS[self.version]
             or self.seeds != SEEDS
+            or (self.suite in ("known", "holdout") and self.version != "features-4")
             or set(self.trials) != set(METHODS_BY_VERSION[self.version])
             or any(len(v) != len(SEEDS) for v in self.trials.values())
         ):
@@ -239,10 +246,24 @@ def mark_unscored(score, row, reason):
 class Session:
     """A sequential measurement or a model-free rebuild of the same trials."""
 
-    def __init__(self, output, cache, *, model=None, record=None, version="features-1"):
+    def __init__(
+        self,
+        output,
+        cache,
+        *,
+        model=None,
+        record=None,
+        version="features-1",
+        controls=None,
+    ):
         self.version = record.version if record else version
         self.output, self.cache = output, cache
-        self.synthetic = benchmark_sources() if cache is None else {}
+        self.controls = controls
+        self.synthetic = (
+            control_sources(DATASET, controls)
+            if controls
+            else (benchmark_sources() if cache is None else {})
+        )
         self.model, self.record = model, record
         self.write_samples = model is not None
         self.catalog = {}
@@ -341,7 +362,9 @@ class Session:
             return audit, files
 
         score = None
-        if self.cache is None:
+        if self.controls:
+            rows = {key: {} for key in self.synthetic}
+        elif self.cache is None:
             score = evaluate_benchmark(DATASET, producer=produce)
             self.runs[method].append(score)
             rows = {r["case_id"]: r for r in score["cases"]}
@@ -353,7 +376,16 @@ class Session:
                 continue
             reason = "input_error"
             try:
-                if self.cache is not None:
+                if self.controls:
+                    source = self.synthetic[key]
+                    store = extract(scan(source), key)
+                    reason = "preview_error"
+                    audit, files = produce(store)
+                    reason = "reference_error"
+                    result, groups = control_result(
+                        source, store, audit, holdout=self.controls == "holdout"
+                    )
+                elif self.cache is not None:
                     store = stores[key]
                     if store is None:
                         raise ValueError("missing input")
@@ -381,20 +413,36 @@ class Session:
                     result = synthetic_result(row)
                     groups = synthetic_groups(DATASET, row, store)
                 plan = observations[key].plan
+                boundary = earlier_plan(plan)
                 result["stages"] = stages(
                     self.catalog[key],
-                    plan,
+                    boundary,
                     groups,
                     result["extraction"][0],
-                    result["covered"],
+                    result["covered"]
+                    if boundary is plan
+                    else sorted(
+                        {
+                            groups[fid]
+                            for i in boundary.selected
+                            if (fid := self.catalog[key].candidates[i - 1].fact_id)
+                            in groups
+                        }
+                    ),
                 )
                 if self.version != "features-1":
                     result["protection"] = protection(self.catalog[key], plan, groups)
-                if self.version == "features-3":
-                    result["supplement"] = supplement(self.catalog[key], plan, groups)
-                    if self.cache is None:
+                if self.version in ("features-3", "features-4"):
+                    result["supplement"] = supplement(
+                        self.catalog[key], boundary, groups
+                    )
+                    if self.cache is None and not self.controls:
                         result["primary_covered"] = row["primary_covered"]
                         result["primary_missing"] = row["primary_missing"]
+                if self.version == "features-4":
+                    measure_balance(
+                        result, store, self.catalog[key], plan, method, groups
+                    )
                 result["selected"] = plan.selected
                 reason = "output_error"
                 result["readme"] = self.sample(method, key, seed, files)
@@ -430,15 +478,29 @@ def experiment(
     parent_cache: Path | None = None,
     hybrid: bool = False,
     post_select: bool = False,
+    balanced: bool = False,
+    controls: str | None = None,
 ):
     if (model is None) == (recording is None) or (archives is None) != (
         parent_cache is None
     ):
         raise ValueError("invalid input")
-    if hybrid and post_select:
+    if controls is not None and (
+        controls not in {"known", "holdout"}
+        or archives is not None
+        or (model is not None and not balanced)
+    ):
+        raise ValueError("invalid controls")
+    if sum((hybrid, post_select, balanced)) > 1:
         raise ValueError("conflicting designs")
-    version = "features-3" if post_select else "features-2" if hybrid else "features-1"
-    suite = "oss" if archives else "synthetic"
+    version = "features-1"
+    if balanced:
+        version = "features-4"
+    elif post_select:
+        version = "features-3"
+    elif hybrid:
+        version = "features-2"
+    suite = controls or ("oss" if archives else "synthetic")
     check_parent_cache(parent_cache, archives, output, DATASET)
     if (
         output.exists()
@@ -456,7 +518,7 @@ def experiment(
             raise ValueError("unsafe recording")
         record = load(recording, Recording)
         if record.suite != suite or (
-            (post_select or hybrid) and record.version != version
+            (balanced or post_select or hybrid) and record.version != version
         ):
             raise ValueError("wrong suite")
     else:
@@ -473,7 +535,9 @@ def experiment(
         source = Path(temp).resolve()
         stores = sources(source, archives, parent_cache) if archives else {}
         if model is not None:
-            live = Session(output, parent_cache, model=model, version=version)
+            live = Session(
+                output, parent_cache, model=model, version=version, controls=controls
+            )
             live.run(source, stores)
             try:
                 status = "ok" if provider == describe(model, True) else "changed"
@@ -497,7 +561,7 @@ def experiment(
         if model is not None:
             dest.write_text(json_text(record.model_dump()), encoding="utf-8")
             record = load(dest, Recording)
-        replay = Session(output, parent_cache, record=record)
+        replay = Session(output, parent_cache, record=record, controls=controls)
         if model is None:
             replay.write_samples = True
         else:
@@ -517,7 +581,11 @@ def experiment(
             replay.replayed,
             record.provider_check,
             bool(archives),
+            controls=controls,
         )
+        if record.version == "features-4":
+            aggregate_effects(report)
+            balance_comparison(report, suite)
         (output / "comparison.json").write_text(json_text(report), encoding="utf-8")
         return report
 
@@ -538,6 +606,12 @@ def main():
         action="store_true",
         help="Phase 6lの5方式を測定（再生時は記録の版を使用）",
     )
+    design.add_argument("--balanced", action="store_true", help="Phase 6nの7方式を測定")
+    parser.add_argument(
+        "--controls",
+        choices=("known", "holdout"),
+        help="Phase 6nの既知4件または未使用16件を別集計",
+    )
     parser.add_argument("--archives", type=Path)
     parser.add_argument("--parent-cache", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -549,6 +623,8 @@ def main():
             recording=args.recording,
             hybrid=args.hybrid,
             post_select=args.post_select,
+            balanced=args.balanced,
+            controls=args.controls,
             archives=args.archives,
             parent_cache=args.parent_cache,
         )

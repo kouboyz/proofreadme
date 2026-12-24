@@ -10,6 +10,7 @@ from pydantic import Field
 from ..analysis.evidence import EvidenceStore, digest
 from ..models import Record, unique_keys
 from .ai import InvalidChoice, Model, reconstruct, request, validate
+from .balance import VARIANTS, Balance, balance
 from .contract import FEATURE_LIMIT, Audit
 from .protection import CAPS, Protection, protect
 from .selection import Pool, fixed, prepare
@@ -79,6 +80,7 @@ class Plan(Record):
     changes: list[Change] = Field(
         default_factory=list, exclude_if=lambda items: not items
     )
+    balance: Balance | None = Field(default=None, exclude_if=lambda data: data is None)
     calls: list[Call] = Field(default_factory=list)
     levels: list[list[int]] = Field(default_factory=list)
     selected: list[int] = Field(default_factory=list)
@@ -296,7 +298,7 @@ def choose_features(
     log: Plan | None = None,
 ) -> tuple[Audit, Plan]:
     """Recompute every deterministic step during replay, including skip/fallback."""
-    if method not in (*HYBRID_METHODS, *POST_METHODS) or (
+    if method not in (*HYBRID_METHODS, *POST_METHODS, *VARIANTS) or (
         model is not None and replay is not None
     ):
         raise ValueError("invalid experiment")
@@ -314,7 +316,7 @@ def choose_features(
         if method in CAPS:
             plan.protected = protect(pool, CAPS[method])
         staged(pool, seed, plan, model, replay)
-    elif count > FEATURE_LIMIT and method in POST_METHODS:
+    elif count > FEATURE_LIMIT and method in (*POST_METHODS, *VARIANTS):
         # Keep targets separate from D1's reservations until C's last round.
         targets = protect(pool, 1)
         staged(
@@ -323,7 +325,7 @@ def choose_features(
             plan,
             model,
             replay,
-            library=method == "library_roles" and library_prompt(pool),
+            library=method in ("library_roles", *VARIANTS) and library_prompt(pool),
         )
         plan.protected = targets
         if not plan.fallback:
@@ -332,6 +334,12 @@ def choose_features(
             )
             if plan.selected != plan.levels[-1]:
                 plan.levels.append(plan.selected)
+            if method in VARIANTS:
+                plan.selected, plan.balance = balance(
+                    pool, plan.selected, targets, method
+                )
+                if plan.selected != plan.levels[-1]:
+                    plan.levels.append(plan.selected)
     elif count > FEATURE_LIMIT and method == "diverse":
         plan.selected = diverse(pool)
         plan.levels.append(plan.selected)

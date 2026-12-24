@@ -187,13 +187,17 @@ def oss_result(source, key, store, audit, files, verdict):
     }, groups
 
 
-def summary(results, oss):
+def summary(results, oss, controls=None):
     scored = [r for r in results.values() if not r.get("failure")]
     metrics = (
         ("errors", "extraction", "coverage")
         if oss
         else ("errors", "extraction", "coverage", "primary", "overview")
     )
+    if controls:
+        metrics = ("errors", "extraction", "coverage")
+        if controls == "holdout":
+            metrics += ("primary",)
     return {
         "planned": len(results),
         "scored": len(scored),
@@ -205,7 +209,7 @@ def summary(results, oss):
         },
         **(
             {"decisions": dict(Counter(r["publication"]["decision"] for r in scored))}
-            if oss
+            if oss and not controls
             else {}
         ),
     }
@@ -228,7 +232,9 @@ def differences(base, results, samples):
         )
 
 
-def compare_oss(runs, logs, replayed):
+def compare_oss(runs, logs, replayed, controls=None):
+    """Shared case pairing for fixed OSS and separate control diagnostics."""
+    keys = runs["rules"][0].keys() if controls else PINS
     methods = {}
     for method in runs:
         trials = []
@@ -255,17 +261,17 @@ def compare_oss(runs, logs, replayed):
             trials.append(
                 {
                     "seed": seed,
-                    "summary": summary(results, True),
+                    "summary": summary(results, True, controls),
                     "results": results,
                     "cases": pairs,
                 }
             )
         changed = {}
-        for name in PINS:
+        for name in keys:
             choices = [r[name].get("selected") for r in runs[method]]
             if None in choices or any(c != choices[0] for c in choices):
                 changed[name] = choices
-        stable = len(PINS) - len(changed)
+        stable = len(keys) - len(changed)
         totals = {
             k: sum(t["summary"][k] for t in trials)
             for k in ("planned", "scored", "unscored")
@@ -288,8 +294,10 @@ def compare_oss(runs, logs, replayed):
                 not any((s["unscored"], s["errors"][0], s["unchecked"], s["untraced"]))
                 for s in (t["summary"] for t in trials)
             ),
-            "reproducibility": all(replayed[method]) and stable == len(PINS),
+            "reproducibility": all(replayed[method]) and stable == len(keys),
         }
+        if controls:
+            del checks["coverage_goal"]
         methods[method] = {
             "trials": trials,
             "stable_cases": stable,
@@ -496,9 +504,9 @@ def hybrid_comparison(item, report, oss):
     item["goals"] = goals
 
 
-def compare(runs, results, logs, replayed, provider_check, oss):
-    if oss:
-        report = compare_oss(results, logs, replayed)
+def compare(runs, results, logs, replayed, provider_check, oss, *, controls=None):
+    if oss or controls:
+        report = compare_oss(results, logs, replayed, controls)
     else:
         design = {"rules": "rules"}
         design.update({k: "features" for k in results if k != "rules"})
@@ -528,13 +536,13 @@ def compare(runs, results, logs, replayed, provider_check, oss):
         )
         if not all(replayed[method]):
             item["checks"]["comparable"] = item["eligible"] = False
-        if oss and failed:
+        if (oss or controls) and failed:
             item["checks"]["accuracy"] = item["checks"]["reproducibility"] = False
         if method not in ("rules", "diverse"):
             item["provider_check"] = provider_check
             if provider_check != "ok":
                 item["checks"]["comparable"] = item["eligible"] = False
-    if "protect_one" in results:
+    if "protect_one" in results and "job_balance" not in results:
         for item in report.values():
             hybrid_comparison(item, report, oss)
     return report
