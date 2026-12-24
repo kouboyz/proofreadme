@@ -4,8 +4,10 @@ import hashlib
 import re
 from collections import Counter
 from dataclasses import dataclass
+from io import StringIO
 from pathlib import Path
 
+from markdown_it import MarkdownIt
 from pydantic import Field, SerializeAsAny
 
 from ..models import Record
@@ -13,8 +15,6 @@ from .contract import Audit
 from .render import HEADINGS, bodies
 
 TARGETS = {label: key for key, label in HEADINGS.items()}
-HEADING = re.compile(r" {0,3}(#{1,6})[ \t]+(.+?)\s*$")
-FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 VARIABLE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 
 
@@ -53,29 +53,31 @@ def plan(path: Path) -> Template:
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 256 * 1024:
         raise ValueError("invalid template")
     raw = path.read_bytes()
-    lines = raw.decode().splitlines(keepends=True)
+    source = raw.decode()
+    # Parse only block boundaries. Copy the original lines to preserve endings
+    # and spacing, including literal examples nested under lists and quotes.
+    lines = StringIO(source, newline="").readlines()
+    tokens = MarkdownIt("commonmark").disable("inline").parse(source)
     headings = []
     slots = []
-    fence = ""
-    for i, line in enumerate(lines, 1):
-        text = line.rstrip("\r\n")
-        marker = FENCE.fullmatch(text)
-        if fence:
-            if marker and marker[1].startswith(fence) and not marker[2].strip():
-                fence = ""
+    for index, token in enumerate(tokens):
+        if token.level != 0 or not token.map:
             continue
-        if marker:
-            fence = marker[1]
+        start, end = token.map
+        if token.type == "heading_open" and token.markup.startswith("#"):
+            headings.append((start + 1, len(token.markup), tokens[index + 1].content))
+        if token.type != "paragraph_open":
             continue
-        if match := HEADING.fullmatch(text):
-            headings.append((i, len(match[1]), re.sub(r"\s+#+$", "", match[2]).strip()))
-        elif "{{" in text or "{%" in text:
-            var = VARIABLE.fullmatch(text.strip())
+        for pos in range(start, end):
+            text = lines[pos].strip()
+            if "{{" not in text and "{%" not in text:
+                continue
+            var = VARIABLE.fullmatch(text)
             target = var[1] if var and var[1] in TARGETS.values() else None
             slots.append(
                 Slot(
-                    line=i,
-                    end=i,
+                    line=pos + 1,
+                    end=pos + 1,
                     target=target,
                     explicit=True,
                     status="ready" if target else "invalid_variable",
@@ -122,10 +124,11 @@ def custom(store, audit: Audit, template: Template) -> tuple[Preview, dict[str, 
             if slot.target == "badges":
                 files.update(images)
         i = slot.line - 1
-        newline = "\r\n" if lines[i].endswith("\r\n") else "\n"
+        ending = lines[i][len(lines[i].rstrip("\r\n")) :]
+        newline = ending or "\n"
         body = body.replace("\n", newline)
         if slot.explicit:
-            lines[i] = body + (newline if lines[i].endswith("\n") else "")
+            lines[i] = body + ending
         else:
             lines[i] = lines[i].rstrip("\r\n") + newline * 2 + body + newline
             if slot.end == slot.line and slot.end < len(lines):
