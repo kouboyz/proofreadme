@@ -67,6 +67,14 @@ def test_selection_and_fallback(repo, monkeypatch, tmp_path, reply, failure, cal
     requests = []
 
     def ask(provider, name, url, key, system, prompt, output):
+        if output.__name__ == "Reply":
+            request = json.loads(prompt)
+            return output(
+                version=request["version"],
+                request_id=request["request_id"],
+                features=request["selected"],
+                descriptions=[],
+            )
         requests.append((provider, name, key, json.loads(prompt)))
         if isinstance(reply, str):
             raise ConnectionFailure(reply)
@@ -96,8 +104,12 @@ def test_skip_and_reject_unsafe_destination(repo, monkeypatch, tmp_path):
     monkeypatch.setattr("proofreadme.connection.ask", lambda *_: pytest.fail("network"))
     with pytest.raises(ValueError):
         run(repo, repo / "out", ai=True)
+    # Five or fewer candidates need no selection. A format with only badges
+    # has no prose fields either.
+    template = tmp_path / "badges.md"
+    template.write_text("## 主要技術")
     (repo / "Widget5.java").unlink()
-    assert run(repo, tmp_path / "ok", ai=True)["ai"]["calls"] == 0
+    assert run(repo, tmp_path / "ok", ai=True, template=template)["ai"]["calls"] == 0
 
 
 @pytest.mark.parametrize(
