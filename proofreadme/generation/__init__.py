@@ -7,6 +7,7 @@ from ..analysis.evidence import EvidenceStore
 from .contract import Audit
 from .render import render
 from .selection import select
+from .templates import Preview
 
 
 def generate(store: EvidenceStore) -> tuple[Audit, dict[str, str]]:
@@ -20,7 +21,7 @@ def json_text(data: dict) -> str:
 
 def save(
     directory: Path,
-    audit: Audit,
+    audit: Audit | Preview,
     files: dict[str, str],
     store: EvidenceStore | None = None,
 ) -> None:

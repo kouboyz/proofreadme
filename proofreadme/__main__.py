@@ -67,6 +67,9 @@ def main() -> int:
     generate_parser.add_argument(
         "--output-dir", type=Path, help="生成物専用のディレクトリ（既定は一時領域）"
     )
+    generate_parser.add_argument(
+        "--template", type=Path, help="Markdown書式でプレビュー"
+    )
     policy = commands.add_parser(
         "decide-publication", help="検証結果の判定入力を厳密に照合"
     )
@@ -256,13 +259,17 @@ def main() -> int:
                 from .single import run
 
                 try:
-                    summary = run(args.repo or Path.cwd(), args.output_dir)
+                    summary = run(
+                        args.repo or Path.cwd(), args.output_dir, template=args.template
+                    )
                 except (OSError, ValueError):
                     parser.error(
                         "入力と出力を確認してください。対象外の新規ディレクトリに保存します"
                     )
                 write_report(None, summary, None)
                 return int(bool(summary["unresolved"]))
+            if args.template:
+                parser.error("--template はソースからの生成に指定してください")
             if args.output_dir is None:
                 parser.error("--evidence には --output-dir を指定してください")
             store = load(args.evidence, EvidenceStore)

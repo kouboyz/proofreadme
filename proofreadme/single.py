@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .analysis import analyze
 from .generation import generate, save
+from .generation.templates import custom, plan
 from .paths import overlaps
 
 
@@ -29,12 +30,17 @@ def destination(repo: Path, output: Path | None) -> Path:
     return output
 
 
-def run(repo: Path, output: Path | None) -> dict:
+def run(repo: Path, output: Path | None, *, template: Path | None = None) -> dict:
     store = analyze(repo)
     audit, files = generate(store)
+    extra = {}
+    if template is not None:
+        audit, files = custom(store, audit, plan(template))
+        extra = {"preview": True, "slots": [s.model_dump() for s in audit.slots]}
     directory = destination(repo, output)
     save(directory, audit, files, store)
     return {
+        **extra,
         "readme": str(directory / "README.md"),
         "missing": audit.missing,
         "unresolved": len(store.unresolved),

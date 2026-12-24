@@ -1395,3 +1395,29 @@ cp -R fixtures/analysis/reactor/source "$work/sample"
 根拠不足で未確認の欄があっても0になることがあります。公開判定は別の検査です。
 
 [READMEに戻る](README.md)
+
+## Phase 7bの再現手順
+
+```sh
+uv run --offline pytest tests/test_templates.py tests/test_single.py
+work=$(mktemp -d)
+printf '# 取込バッチ\n\n## 概要\n\n## 連絡先\n\n運用チーム\n' > "$work/sample.md"
+uv run --offline proofreadme generate --repo fixtures/analysis/reactor/source \
+  --template "$work/sample.md" --output-dir "$work/out"
+```
+
+UTF-8の通常ファイル（256 KiB、見出し・変数等の合計256箇所まで）を使います。
+行頭の `#` 〜 `######` と空白で始まる見出しから次の見出しまでを1欄とします。
+最初の独自H1は表題です。空欄は標準の7見出しに完全一致した場合だけ補います。
+変数は `{{ overview }}` のように単独行で指定します。対応名は `badges`、`overview`、
+`features`、`tree`、`architecture`、`build`、`test` です。式や外部参照を評価しません。
+CommonMarkのブロックを解析し、最上位の通常段落の変数とATX見出しだけを使います。
+コードフェンス、字下げしたコード、箇条書き、引用、HTMLブロック内の変数は保持します。
+Setext形式の見出しには対応しません。
+原稿の既存リンクやHTMLは残るので、信頼できる書式を使ってください。
+
+`audit.json` の `markdown-1` には原稿のSHA-256、固定選定、行範囲と対応先を記録します。
+`slots` の `filled` は挿入、`handwritten` は既存本文や表題を保持した欄です。
+未知、複数の項目を含む曖昧な名前、重複、根拠不足、未対応の式はそれぞれ
+`unknown`、`ambiguous`、`duplicate`、`missing`、`invalid_variable` です。
+標準出力の `missing` は要確認の行番号です。公開検証の `ja-1` としては受け付けません。
