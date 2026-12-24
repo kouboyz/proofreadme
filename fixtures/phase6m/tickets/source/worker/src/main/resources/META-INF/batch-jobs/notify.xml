@@ -1,0 +1,3 @@
+<job xmlns="https://jakarta.ee/xml/ns/jakartaee" id="alertTeam" version="2.0">
+  <step id="mailDigest"><batchlet ref="mail"/></step>
+</job>

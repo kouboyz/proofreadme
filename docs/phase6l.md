@@ -4,6 +4,8 @@
 一方で、Cが掲載した料金計算が落ち、最重要は16/20件でした。固定OSSではBatchのStepが落ち、
 D1・D2とも代表機能はCの10/13件から9/13件に減りました。**通常生成はAを維持します。**
 
+次の[Phase 6m](phase6m.md)では、AIの選定後に欠けた機能だけを補う方法を調べました。
+
 [合成の比較](experiments/phase6l/synthetic/comparison.json) ·
 [合成の選定記録](experiments/phase6l/synthetic/recording.json) ·
 [固定OSSの比較](experiments/phase6l/oss/comparison.json) ·

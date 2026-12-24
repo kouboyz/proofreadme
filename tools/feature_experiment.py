@@ -1,4 +1,4 @@
-"""Phase 6k/6l. Run either the synthetic benchmark or the pinned, read-only OSS pilot."""
+"""Phase 6k–6m. Run either the synthetic benchmark or the pinned, read-only OSS pilot."""
 
 import argparse
 import platform
@@ -35,11 +35,13 @@ from proofreadme.generation.staged import (
     INPUT_BYTES,
     METHODS,
     SCHEMA,
+    SUPPLEMENT_METHODS,
     SYSTEM,
     Plan,
     choose_features,
     contract,
 )
+from proofreadme.generation.supplement import LIBRARY_SYSTEM
 from proofreadme.generation_report import check_accounting, check_files, unscored
 from proofreadme.models import Identifier, Record
 from proofreadme.ollama import Ollama
@@ -57,16 +59,22 @@ from .feature_scores import (
     oss_result,
     protection,
     stages,
+    supplement,
     synthetic_groups,
     synthetic_result,
 )
 from .oss_sources import DATA, PINS, checked, unpack
 
 DATASET = DATA.parent
-METHODS_BY_VERSION = {"features-1": METHODS, "features-2": HYBRID_METHODS}
+METHODS_BY_VERSION = {
+    "features-1": METHODS,
+    "features-2": HYBRID_METHODS,
+    "features-3": SUPPLEMENT_METHODS,
+}
 PROMPTS = {
     "features-1": digest([SYSTEM, SCHEMA, INPUT_BYTES]),
     "features-2": digest([contract(5), contract(4), contract(3), INPUT_BYTES]),
+    "features-3": digest([contract(5), contract(4), LIBRARY_SYSTEM, INPUT_BYTES]),
 }
 
 
@@ -120,7 +128,7 @@ class Trial(Record):
 
 
 class Recording(Record):
-    version: Literal["features-1", "features-2"]
+    version: Literal["features-1", "features-2", "features-3"]
     suite: Literal["synthetic", "oss"]
     provider: ExtendedProvider
     provider_check: Literal["ok", "changed", "unavailable"]
@@ -380,8 +388,13 @@ class Session:
                     result["extraction"][0],
                     result["covered"],
                 )
-                if self.version == "features-2":
+                if self.version != "features-1":
                     result["protection"] = protection(self.catalog[key], plan, groups)
+                if self.version == "features-3":
+                    result["supplement"] = supplement(self.catalog[key], plan, groups)
+                    if self.cache is None:
+                        result["primary_covered"] = row["primary_covered"]
+                        result["primary_missing"] = row["primary_missing"]
                 result["selected"] = plan.selected
                 reason = "output_error"
                 result["readme"] = self.sample(method, key, seed, files)
@@ -416,11 +429,15 @@ def experiment(
     archives: Path | None = None,
     parent_cache: Path | None = None,
     hybrid: bool = False,
+    post_select: bool = False,
 ):
     if (model is None) == (recording is None) or (archives is None) != (
         parent_cache is None
     ):
         raise ValueError("invalid input")
+    if hybrid and post_select:
+        raise ValueError("conflicting designs")
+    version = "features-3" if post_select else "features-2" if hybrid else "features-1"
     suite = "oss" if archives else "synthetic"
     check_parent_cache(parent_cache, archives, output, DATASET)
     if (
@@ -438,7 +455,9 @@ def experiment(
         ):
             raise ValueError("unsafe recording")
         record = load(recording, Recording)
-        if record.suite != suite or (hybrid and record.version != "features-2"):
+        if record.suite != suite or (
+            (post_select or hybrid) and record.version != version
+        ):
             raise ValueError("wrong suite")
     else:
         provider = describe(model, True)
@@ -454,7 +473,6 @@ def experiment(
         source = Path(temp).resolve()
         stores = sources(source, archives, parent_cache) if archives else {}
         if model is not None:
-            version = "features-2" if hybrid else "features-1"
             live = Session(output, parent_cache, model=model, version=version)
             live.run(source, stores)
             try:
@@ -509,7 +527,13 @@ def main():
     provider = parser.add_mutually_exclusive_group(required=True)
     provider.add_argument("--model")
     provider.add_argument("--recording", type=Path)
-    parser.add_argument(
+    design = parser.add_mutually_exclusive_group()
+    design.add_argument(
+        "--post-select",
+        action="store_true",
+        help="Phase 6mの6方式を測定（再生時は記録の版を使用）",
+    )
+    design.add_argument(
         "--hybrid",
         action="store_true",
         help="Phase 6lの5方式を測定（再生時は記録の版を使用）",
@@ -524,6 +548,7 @@ def main():
             model=Ollama(args.model) if args.model else None,
             recording=args.recording,
             hybrid=args.hybrid,
+            post_select=args.post_select,
             archives=args.archives,
             parent_cache=args.parent_cache,
         )

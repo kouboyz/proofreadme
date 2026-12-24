@@ -1,0 +1,101 @@
+{
+  "required_features": [
+    "release",
+    "privacy",
+    "input",
+    "output"
+  ],
+  "facts": [
+    {
+      "id": "publishcensus",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": "census.SurveyFlow",
+      "relation": "declares_job_bean",
+      "object": "publishCensus",
+      "file": "src/main/java/census/SurveyFlow.java",
+      "symbol": "publishCensus",
+      "technology": "Spring Batch",
+      "feature": "release"
+    },
+    {
+      "id": "redactnames",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "census.SurveyFlow",
+      "relation": "declares_step_bean",
+      "object": "redactNames",
+      "file": "src/main/java/census/SurveyFlow.java",
+      "symbol": "redactNames",
+      "technology": "Spring Batch",
+      "feature": "privacy"
+    },
+    {
+      "id": "district",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "census.District",
+      "file": "src/main/java/census/District.java",
+      "symbol": "District",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "response",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "census.Response",
+      "file": "src/main/java/census/Response.java",
+      "symbol": "Response",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "surveyreader",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "census.SurveyReader",
+      "file": "src/main/java/census/SurveyReader.java",
+      "symbol": "SurveyReader",
+      "technology": "Java",
+      "feature": "input"
+    },
+    {
+      "id": "summarywriter",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "census.SummaryWriter",
+      "file": "src/main/java/census/SummaryWriter.java",
+      "symbol": "SummaryWriter",
+      "technology": "Java",
+      "feature": "output"
+    },
+    {
+      "id": "surveywindow",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "census.SurveyWindow",
+      "file": "src/main/java/census/SurveyWindow.java",
+      "symbol": "SurveyWindow",
+      "technology": "Java",
+      "feature": null
+    }
+  ]
+}

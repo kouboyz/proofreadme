@@ -1,0 +1,115 @@
+{
+  "required_features": [
+    "inventory",
+    "depth",
+    "install",
+    "relocation",
+    "calibration"
+  ],
+  "facts": [
+    {
+      "id": "browse",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "coast.Buoys",
+      "relation": "declares",
+      "object": "GET /buoys",
+      "file": "src/main/java/coast/Buoys.java",
+      "symbol": "browse",
+      "technology": "Jakarta REST",
+      "feature": "inventory"
+    },
+    {
+      "id": "view",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "coast.Buoys",
+      "relation": "declares",
+      "object": "GET /buoys/{code}",
+      "file": "src/main/java/coast/Buoys.java",
+      "symbol": "view",
+      "technology": "Jakarta REST",
+      "feature": "inventory"
+    },
+    {
+      "id": "depth",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "coast.Buoys",
+      "relation": "declares",
+      "object": "GET /buoys/{code}/depth",
+      "file": "src/main/java/coast/Buoys.java",
+      "symbol": "depth",
+      "technology": "Jakarta REST",
+      "feature": "depth"
+    },
+    {
+      "id": "hull",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "coast.Buoys",
+      "relation": "declares",
+      "object": "GET /buoys/{code}/hull",
+      "file": "src/main/java/coast/Buoys.java",
+      "symbol": "hull",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "status",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "coast.Buoys",
+      "relation": "declares",
+      "object": "GET /buoys/{code}/status",
+      "file": "src/main/java/coast/Buoys.java",
+      "symbol": "status",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "install",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "coast.Buoys",
+      "relation": "declares",
+      "object": "POST /buoys",
+      "file": "src/main/java/coast/Buoys.java",
+      "symbol": "install",
+      "technology": "Jakarta REST",
+      "feature": "install"
+    },
+    {
+      "id": "relocate",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "coast.Buoys",
+      "relation": "declares",
+      "object": "PUT /buoys/{code}/position",
+      "file": "src/main/java/coast/Buoys.java",
+      "symbol": "relocate",
+      "technology": "Jakarta REST",
+      "feature": "relocation"
+    },
+    {
+      "id": "calibrate",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "coast.Buoys",
+      "relation": "declares",
+      "object": "POST /buoys/{code}/calibrate",
+      "file": "src/main/java/coast/Buoys.java",
+      "symbol": "calibrate",
+      "technology": "Jakarta REST",
+      "feature": "calibration"
+    }
+  ]
+}

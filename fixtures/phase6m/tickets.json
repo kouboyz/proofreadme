@@ -1,0 +1,128 @@
+{
+  "required_features": [
+    "report",
+    "severity",
+    "age",
+    "notification",
+    "ticket"
+  ],
+  "facts": [
+    {
+      "id": "report",
+      "module": "web",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "desk.Intake",
+      "relation": "declares",
+      "object": "POST /tickets",
+      "file": "web/src/main/java/desk/Intake.java",
+      "symbol": "report",
+      "technology": "Jakarta REST",
+      "feature": "report"
+    },
+    {
+      "id": "inspect",
+      "module": "web",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "desk.Intake",
+      "relation": "declares",
+      "object": "GET /tickets/{ref}",
+      "file": "web/src/main/java/desk/Intake.java",
+      "symbol": "inspect",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "assignee",
+      "module": "web",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "desk.Intake",
+      "relation": "declares",
+      "object": "GET /tickets/{ref}/assignee",
+      "file": "web/src/main/java/desk/Intake.java",
+      "symbol": "assignee",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "escalate",
+      "module": "web",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "desk.Intake",
+      "relation": "declares",
+      "object": "PATCH /tickets/{ref}/severity",
+      "file": "web/src/main/java/desk/Intake.java",
+      "symbol": "escalate",
+      "technology": "Jakarta REST",
+      "feature": "severity"
+    },
+    {
+      "id": "agetickets",
+      "module": "worker",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": "worker",
+      "relation": "defines_job",
+      "object": "ageTickets",
+      "file": "worker/src/main/resources/META-INF/batch-jobs/age.xml",
+      "symbol": "ageTickets",
+      "technology": "Jakarta Batch",
+      "feature": "age"
+    },
+    {
+      "id": "marklate",
+      "module": "worker",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "ageTickets",
+      "relation": "has_step",
+      "object": "markLate",
+      "file": "worker/src/main/resources/META-INF/batch-jobs/age.xml",
+      "symbol": "markLate",
+      "technology": "Jakarta Batch",
+      "feature": "age"
+    },
+    {
+      "id": "alertteam",
+      "module": "worker",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": "worker",
+      "relation": "defines_job",
+      "object": "alertTeam",
+      "file": "worker/src/main/resources/META-INF/batch-jobs/notify.xml",
+      "symbol": "alertTeam",
+      "technology": "Jakarta Batch",
+      "feature": "notification"
+    },
+    {
+      "id": "maildigest",
+      "module": "worker",
+      "usage": "production",
+      "fact_type": "step",
+      "subject": "alertTeam",
+      "relation": "has_step",
+      "object": "mailDigest",
+      "file": "worker/src/main/resources/META-INF/batch-jobs/notify.xml",
+      "symbol": "mailDigest",
+      "technology": "Jakarta Batch",
+      "feature": "notification"
+    },
+    {
+      "id": "ticket",
+      "module": "contract",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": "contract",
+      "relation": "declares_record",
+      "object": "desk.Ticket",
+      "file": "contract/src/main/java/desk/Ticket.java",
+      "symbol": "Ticket",
+      "technology": "Java",
+      "feature": "ticket"
+    }
+  ]
+}

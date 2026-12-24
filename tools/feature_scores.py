@@ -51,8 +51,10 @@ def stages(catalog, plan, groups, extracted, covered):
         }
 
     levels = [level(range(1, len(catalog.candidates) + 1), "input")]
+    changed = any(c.added is not None for c in getattr(plan, "changes", ()))
     for i, ids in enumerate(plan.levels, 1):
-        levels.append(level(ids, f"round_{i}"))
+        label = "supplement" if changed and i == len(plan.levels) else f"round_{i}"
+        levels.append(level(ids, label))
     if plan.fallback:
         levels.append(level(plan.selected, "fallback"))
     if levels[-1]["groups"] != covered:
@@ -64,15 +66,69 @@ def protection(catalog, plan, groups):
     """Bind protected IDs to independent matches only after selection."""
     slots = []
     for slot in plan.protected:
-        if not 1 <= slot.id <= len(catalog.candidates) or (
-            not plan.fallback and slot.id not in plan.selected
-        ):
+        if not 1 <= slot.id <= len(catalog.candidates):
+            raise ValueError("invalid protected ID")
+        if not plan.fallback and slot.id not in plan.selected:
+            # A blocked request is an attempted supplement, not a protected slot.
+            if any(
+                c.target == slot.id and c.reason == "baseline" and c.basis == "blocked"
+                for c in getattr(plan, "changes", ())
+            ):
+                continue
             raise ValueError("invalid protected ID")
         fact = catalog.candidates[slot.id - 1]
         slots.append(
             {"id": slot.id, "reason": slot.reason, "group": groups.get(fact.fact_id)}
         )
     return {"slots": slots, "fallback": plan.fallback}
+
+
+def supplement(catalog, plan, groups):
+    """Independently check the exchange log and score the net group changes."""
+    if not plan.changes:
+        return {"changes": [], "gained": [], "lost": []}
+
+    def group(index):
+        if not 1 <= index <= len(catalog.candidates):
+            raise ValueError("invalid supplement ID")
+        return groups.get(catalog.candidates[index - 1].fact_id)
+
+    changed = any(c.added is not None for c in plan.changes)
+    if plan.fallback or len(plan.levels) < (2 if changed else 1):
+        raise ValueError("missing pre-supplement selection")
+    active = set(plan.levels[-2 if changed else -1])
+    before = {group(i) for i in active} - {None}
+    changes = []
+    for c in plan.changes:
+        if c.target in active:
+            raise ValueError("supplement already selected")
+        if c.basis == "blocked":
+            if c.added is not None or c.removed is not None:
+                raise ValueError("blocked exchange")
+        else:
+            if c.added != c.target or c.removed not in active:
+                raise ValueError("invalid exchange")
+            active.remove(c.removed)
+            active.add(c.added)
+        changes.append(
+            {
+                "target": c.target,
+                "added": c.added,
+                "removed": c.removed,
+                "reason": c.reason,
+                "basis": c.basis,
+                "target_group": group(c.target),
+                "removed_group": group(c.removed) if c.removed is not None else None,
+            }
+        )
+    if sorted(active) != plan.selected or plan.levels[-1] != plan.selected:
+        raise ValueError("inconsistent supplement outcome")
+    after = {group(i) for i in active} - {None}
+    return {
+        "changes": changes,
+        "gained": sorted(after - before),
+        "lost": sorted(before - after),
+    }
 
 
 def synthetic_result(row):
@@ -268,6 +324,11 @@ def paired_changes(reference, trial, provider_ok):
             "lost_ids": sorted(left - right),
             "gained_ids": sorted(right - left),
         }
+        if "primary_covered" in row:
+            old, new = set(before["primary_covered"]), set(row["primary_covered"])
+            pairs[key].update(
+                lost_primary=sorted(old - new), gained_primary=sorted(new - old)
+            )
     return pairs
 
 
@@ -300,17 +361,87 @@ def protection_summary(rows, vs_staged):
     }
 
 
+def supplement_summary(rows, oss):
+    """Summarize actual exchanges separately from independent C/D1 comparisons."""
+    scored = [
+        r
+        for r in rows.values()
+        if not r.get("failure") and not r["protection"]["fallback"]
+    ]
+    effects = [r["supplement"] for r in scored]
+    counts = [sum(c["added"] is not None for c in e["changes"]) for e in effects]
+    result = {
+        "changed_cases": sum(n > 0 for n in counts),
+        "exchanges": sum(counts),
+        "blocked": sum(len(e["changes"]) for e in effects) - sum(counts),
+        "gained_groups": sum(len(e["gained"]) for e in effects),
+        "lost_groups": sum(len(e["lost"]) for e in effects),
+    }
+    if not oss:
+        for key, field in (("gained", "primary_covered"), ("lost", "primary_missing")):
+            result[f"{key}_primary"] = sum(
+                len(set(r["supplement"][key]).intersection(r[field])) for r in scored
+            )
+    return result
+
+
+def d1_recoveries(trial, staged, d1):
+    """Did we keep D1's protected groups that C missed on this same seed?"""
+    recoveries = {}
+    for key, pair in trial["vs_protect_one"].items():
+        if pair is None or trial["vs_staged"][key] is None:
+            recoveries[key] = None
+            continue
+        protected = d1["results"][key]["protection"]["slots"]
+        groups = {p["group"] for p in protected if p["group"] is not None}
+        recovered = groups.difference(staged["results"][key]["covered"])
+        recoveries[key] = {
+            "groups": sorted(recovered),
+            "lost": sorted(recovered.intersection(pair["lost"])),
+        }
+    return recoveries
+
+
+def retained_everywhere(trials, reference, field="lost"):
+    pairs = [pair for t in trials for pair in t[reference].values()]
+    if None in pairs:
+        return None
+    return all(not pair[field] for pair in pairs)
+
+
 def hybrid_comparison(item, report, oss):
-    """Keep Phase 6l diagnostics separate from the original adoption checks."""
+    """Keep hybrid diagnostics separate from the original adoption checks."""
     trials = item["trials"]
-    provider_ok = item.get("provider_check", "ok") == "ok"
-    staged_ok = report["staged"]["provider_check"] == "ok"
-    for trial, rules, staged in zip(
-        trials, report["rules"]["trials"], report["staged"]["trials"], strict=True
-    ):
-        trial["vs_rules"] = paired_changes(rules, trial, provider_ok)
-        trial["vs_staged"] = paired_changes(staged, trial, provider_ok and staged_ok)
+    post_selection = "supplement" in report
+
+    def available(method, index):
+        if method.get("provider_check", "ok") != "ok":
+            return False
+        if not post_selection:
+            return True
+        return method["replayed"][index] and method["trials"][index].get(
+            "comparable", True
+        )
+
+    controls = (
+        ("rules", "staged", "protect_one") if post_selection else ("rules", "staged")
+    )
+    for index, trial in enumerate(trials):
+        current = available(item, index)
+        for name in controls:
+            control = report[name]
+            trial[f"vs_{name}"] = paired_changes(
+                control["trials"][index], trial, current and available(control, index)
+            )
         trial["protection"] = protection_summary(trial["results"], trial["vs_staged"])
+        if post_selection:
+            trial["supplement"] = supplement_summary(trial["results"], oss)
+            if not oss:
+                trial["d1_recoveries"] = d1_recoveries(
+                    trial,
+                    report["staged"]["trials"][index],
+                    report["protect_one"]["trials"][index],
+                )
 
     summaries = [t["summary"] for t in trials]
 
@@ -322,12 +453,9 @@ def hybrid_comparison(item, report, oss):
             for s in summaries
         )
 
+    retained = retained_everywhere(trials, "vs_rules")
     goals = {
-        "no_losses": all(
-            pair is not None and not pair["lost"]
-            for trial in trials
-            for pair in trial["vs_rules"].values()
-        ),
+        "no_losses": retained if post_selection else bool(retained),
         "accuracy": all(
             not any((s["unscored"], s["errors"][0], s["unchecked"], s["untraced"]))
             for s in summaries
@@ -337,6 +465,12 @@ def hybrid_comparison(item, report, oss):
     if oss:
         goals["coverage"] = reaches("coverage", 10, 13)
         goals["stable"] = item["stable_without_failure"] == len(PINS)
+        if post_selection:
+            goals["batch"] = (
+                None
+                if any(t["vs_rules"]["batch"] is None for t in trials)
+                else all(t["results"]["batch"]["coverage"] == [2, 2] for t in trials)
+            )
         totals = item["totals"]
         elapsed = totals["elapsed_seconds"]
         baseline = report["rules"]["totals"]["elapsed_seconds"]
@@ -347,8 +481,15 @@ def hybrid_comparison(item, report, oss):
         )
         totals["extra_yen_per_case"] = None
     else:
-        goals["coverage"] = reaches("coverage", 23, 30)
+        goals["coverage"] = reaches("coverage", 25 if post_selection else 23, 30)
         goals["primary"] = reaches("primary", 18, 20)
+        if post_selection:
+            goals["stable"] = item["stable_without_failure"] >= 9
+            goals["retain_d1"] = retained_everywhere(trials, "vs_protect_one")
+            goals["retain_recovered"] = retained_everywhere(trials, "d1_recoveries")
+            goals["retain_staged_primary"] = retained_everywhere(
+                trials, "vs_staged", "lost_primary"
+            )
     # Preserve observed scores and the replay verdict even if conditions drift.
     if not item["checks"]["comparable"]:
         goals = {k: value if k == "replay" else None for k, value in goals.items()}
@@ -393,7 +534,7 @@ def compare(runs, results, logs, replayed, provider_check, oss):
             item["provider_check"] = provider_check
             if provider_check != "ok":
                 item["checks"]["comparable"] = item["eligible"] = False
-    if {"protect_one", "protect_two"} <= results.keys():
+    if "protect_one" in results:
         for item in report.values():
             hybrid_comparison(item, report, oss)
     return report

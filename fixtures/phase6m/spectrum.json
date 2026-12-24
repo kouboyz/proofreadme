@@ -1,0 +1,115 @@
+{
+  "required_features": [
+    "frame",
+    "band",
+    "filtering",
+    "detection",
+    "transform"
+  ],
+  "facts": [
+    {
+      "id": "frame",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "signal.Frame",
+      "file": "src/main/java/signal/Frame.java",
+      "symbol": "Frame",
+      "technology": "Java",
+      "feature": "frame"
+    },
+    {
+      "id": "frameheader",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "signal.FrameHeader",
+      "file": "src/main/java/signal/FrameHeader.java",
+      "symbol": "FrameHeader",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "frameindex",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "signal.FrameIndex",
+      "file": "src/main/java/signal/FrameIndex.java",
+      "symbol": "FrameIndex",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "frequencyband",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "signal.FrequencyBand",
+      "file": "src/main/java/signal/FrequencyBand.java",
+      "symbol": "FrequencyBand",
+      "technology": "Java",
+      "feature": "band"
+    },
+    {
+      "id": "noisegate",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "signal.NoiseGate",
+      "file": "src/main/java/signal/NoiseGate.java",
+      "symbol": "NoiseGate",
+      "technology": "Java",
+      "feature": "filtering"
+    },
+    {
+      "id": "peakfinder",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "signal.PeakFinder",
+      "file": "src/main/java/signal/PeakFinder.java",
+      "symbol": "PeakFinder",
+      "technology": "Java",
+      "feature": "detection"
+    },
+    {
+      "id": "samplewindow",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "signal.SampleWindow",
+      "file": "src/main/java/signal/SampleWindow.java",
+      "symbol": "SampleWindow",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "wavelettransform",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "signal.WaveletTransform",
+      "file": "src/main/java/signal/WaveletTransform.java",
+      "symbol": "WaveletTransform",
+      "technology": "Java",
+      "feature": "transform"
+    }
+  ]
+}
