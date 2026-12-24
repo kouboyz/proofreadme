@@ -563,3 +563,40 @@ public class Peer {
     assert oss_reference.Reference(tmp_path).check(item, groups) == "supported"
     peer.write_text(java.replace("@Bean", '@Bean({"alias"})'))
     assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"
+
+
+def test_apparent_test_path_inside_standalone_main_package_is_a_competitor(
+    tmp_path, monkeypatch
+):
+    item, groups = fixture(tmp_path, monkeypatch)
+    peer = tmp_path / "src/main/java/demo/src/test/java/Peer.java"
+    peer.parent.mkdir(parents=True)
+    peer.write_text(
+        source("step")
+        .replace("CalendarConfig", "Peer")
+        .replace("org.example", "demo.src.test.java")
+        .replace("public Step", "protected Step")
+    )
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"
+    test = tmp_path / "module/src/test/java/Peer.java"
+    test.parent.mkdir(parents=True)
+    peer.rename(test)
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "supported"
+
+
+@pytest.mark.parametrize(
+    ("token", "changed"),
+    [
+        ("@Bean", "@/*note*/Bean"),
+        ("Step schedule", "Step/**/schedule"),
+        ("public Step", "public/*note*/Step"),
+    ],
+)
+def test_comments_separate_real_declaration_tokens(
+    tmp_path, monkeypatch, token, changed
+):
+    item, groups = fixture(tmp_path, monkeypatch)
+    (tmp_path / FILE).write_text(source("step").replace(token, changed))
+    reference = oss_reference.Reference(tmp_path)
+    assert reference.required("batch") == groups
+    assert reference.check(item, groups) == "supported"
