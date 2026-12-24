@@ -40,6 +40,7 @@ def run_verification(
     *,
     model: Model | None = None,
     from_dir: Path | None = None,
+    parent_cache: Path | None = None,
 ) -> Result:
     """Reanalyse and regenerate once at most. A saved bundle is read-only."""
     if model is not None and from_dir is not None:
@@ -56,7 +57,7 @@ def run_verification(
     for index in range(2):
         checks = Checks()
         try:
-            snapshot = scan(repo)
+            snapshot = scan(repo, parent_cache=parent_cache)
             store = extract(snapshot, context.target.repository)
             checks.snapshot_matches = matches(context, snapshot, store)
             reasons = {i.reason for i in store.unresolved}

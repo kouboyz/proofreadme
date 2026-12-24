@@ -1,4 +1,4 @@
-"""Resolve only local Maven declarations. Never invoke Maven or read relativePath."""
+"""Resolve Maven declarations in a verified snapshot. Never invoke Maven."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 from xml.etree.ElementTree import Element
 
-from .evidence import Collector, Issue, SourceFile, safe
+from .evidence import MAX_PARENT_DEPTH, Collector, Issue, SourceFile, safe
 from .records import identifier, parse_xml
 
 if TYPE_CHECKING:
@@ -21,7 +21,7 @@ NS = "{http://maven.apache.org/POM/4.0.0}"
 COORDINATES = ("groupId", "artifactId", "version")
 PROJECT_FIELDS = {"project." + name for name in COORDINATES}
 MAX_INTERPOLATION = 12
-MAX_PARENT_DEPTH = 48
+MAX_EXTERNAL_ELEMENTS = 500_000
 TECH = {
     "org.apache.kafka:kafka-clients": "Kafka",
     "jakarta.ws.rs:jakarta.ws.rs-api": "Jakarta REST",
@@ -42,6 +42,36 @@ class Project:
     managed: dict[str, tuple[str, str] | None]
     parent: Project | None
     depth: int
+    incomplete_management: bool = False
+
+
+class ParentBudget:
+    """Bound amplification when many local projects consume a large external model."""
+
+    def __init__(self, snapshot: Snapshot):
+        self.external = snapshot.parent_contents
+        self.costs = {}
+        self.remaining = MAX_EXTERNAL_ELEMENTS
+
+    def check(
+        self, source: SourceFile, xml: Element, parent: SourceFile | None
+    ) -> None:
+        cost = self.costs.get(parent.file, 0) if parent else 0
+        if source.file in self.external:
+            cost += sum(1 for _ in xml.iter())
+        else:
+            if cost > self.remaining:
+                raise ValueError("external inheritance budget exceeded")
+            self.remaining -= cost
+        self.costs[source.file] = cost
+
+
+def repeats_gav(gav: str, parent) -> bool:
+    while parent is not None:
+        if parent.gav == gav:
+            return True
+        parent = parent.parent
+    return False
 
 
 def field(node: Element, key: str, default: str = "") -> str:
@@ -111,6 +141,15 @@ def parent_module(module: str, header: Element) -> str:
     return path
 
 
+def parent_key(snapshot: Snapshot, source: SourceFile, header: Element) -> str:
+    if (
+        source.file in snapshot.external_parents
+        or source.file in snapshot.parent_contents
+    ):
+        return "maven:" + ":".join(field(header, k) for k in COORDINATES)
+    return parent_module(source.module, header)
+
+
 def coordinate(
     xml: Element,
     source: SourceFile,
@@ -140,10 +179,20 @@ def dependency_key(node: Element, project: Project) -> str:
     return f"{group}:{artifact}"
 
 
-def dependency_values(node: Element, ga: str, project: Project) -> tuple[str, str]:
+def dependency_values(
+    node: Element, ga: str, project: Project, *, managing: bool = False
+) -> tuple[str, str]:
     props = project.properties
     managed = project.managed.get(ga, ("", "compile"))
-    if managed is None or ("*" in project.managed and node.find("scope") is None):
+    if managed is None:
+        # A complete explicit override needs neither invalid field.
+        managed = ("", "")
+    if node.find("scope") is None and (
+        "*" in project.managed
+        or (
+            not managing and project.incomplete_management and ga not in project.managed
+        )
+    ):
         raise ValueError("unknown management")
     ver, scope = managed
     version = resolve(field(node, "version", ver), props)
@@ -179,6 +228,28 @@ def parse_project(text: str) -> Element:
     ):
         if len(xml.findall(key)) > 1:
             raise ValueError("duplicate section")
+    if any(n.tag == "_foreign" or n.tag.startswith("{") for n in xml.iter()):
+        raise ValueError("foreign element")
+    management = xml.find("dependencyManagement")
+    if management is not None and [n.tag for n in management] != ["dependencies"]:
+        raise ValueError("invalid management section")
+    fields = {
+        "groupId",
+        "artifactId",
+        "version",
+        "scope",
+        "type",
+        "classifier",
+        "optional",
+        "exclusions",
+        "systemPath",
+    }
+    for deps in xml.findall("dependencies") + xml.findall(
+        "dependencyManagement/dependencies"
+    ):
+        for dep in deps:
+            if dep.tag != "dependency" or any(n.tag not in fields for n in dep):
+                raise ValueError("invalid managed dependency")
     return xml
 
 
@@ -272,11 +343,11 @@ def source_layouts(
     poms = list(project_files(snapshot))
     # Only verified parent edges confer production scope. Maven extraction
     # reports coordinate failures separately, even for POMs without sources.
-    models = resolve_projects(poms, [])
+    models = resolve_projects(snapshot, poms, [])
     tests, layouts = {}, {}
     standard, extras = {}, {}
     for src, xml in poms:
-        if xml is None:
+        if xml is None or src.file in snapshot.parent_contents:
             continue
         module = src.module
         project = models.get(module)
@@ -331,27 +402,61 @@ def resolve_management(project: Project, out: Collector) -> None:
         lineage.append(current)
         current = current.parent
 
+    invalid = {}
     for origin in reversed(lineage):
+        external = origin.source.file.startswith("maven:")
+        seen = set()
         for node in origin.xml.findall("dependencyManagement/dependencies/dependency"):
             key = "*"
             try:
+                kind = field(node, "type", "jar")
+                if kind == "pom" and field(node, "scope") == "import":
+                    project.incomplete_management = True
+                    if external:
+                        out.issue(project.source.file, "unresolved_bom_import")
+                        continue
+                if external and (
+                    (kind != "jar" and identifier(kind))
+                    or identifier(field(node, "classifier"))
+                ):
+                    # Distinct Maven type/classifier keys cannot manage a plain jar.
+                    out.issue(project.source.file, "unresolved_management")
+                    continue
+                if external and any(
+                    re.fullmatch(r"[\w][\w.-]*", literal := field(node, part))
+                    and not safe(literal)
+                    for part in ("groupId", "artifactId")
+                ):
+                    # A rejected literal cannot equal any eligible dependency key.
+                    # Do not store the literal or let it mask unrelated declarations.
+                    out.issue(project.source.file, "unresolved_management")
+                    continue
                 key = dependency_key(node, project)
-                project.managed[key] = dependency_values(node, key, project)
+                if key in seen:
+                    raise ValueError("ambiguous management")
+                seen.add(key)
+                project.managed[key] = dependency_values(
+                    node, key, project, managing=True
+                )
+                invalid.pop(key, None)
             except ValueError:
                 # An unresolved managed scope must never fall back to compile.
                 project.managed[key] = None
-                # Report a newly invalid override at the child without repeating
-                # an unchanged diagnostic for every descendant.
-                parent = project.parent
-                already_invalid = (
-                    parent and key in parent.managed and parent.managed[key] is None
-                )
-                if origin is project or not already_invalid:
+                if key == "*":
                     out.issue(project.source.file, "unresolved_management")
+                else:
+                    invalid[key] = origin
+    # A nearer complete declaration can replace a broken inherited entry.
+    for key, origin in invalid.items():
+        parent = project.parent
+        if origin is project or not (parent and parent.managed.get(key, ()) is None):
+            out.issue(project.source.file, "unresolved_management")
 
 
 def project_files(snapshot: Snapshot) -> Iterator[tuple[SourceFile, Element | None]]:
     """Visit each POM once, parents before children. Cycles have no resolved parent."""
+    for key, text in snapshot.parent_contents.items():
+        yield SourceFile(file=key, module=key, usage="build"), parse_project(text)
     pending = {}
     for file, text in snapshot.contents.items():
         source = snapshot.files[file]
@@ -378,9 +483,12 @@ def project_files(snapshot: Snapshot) -> Iterator[tuple[SourceFile, Element | No
 
 
 def resolve_projects(
-    poms: Iterable[tuple[SourceFile, Element | None]], issues: list[Issue]
+    snapshot: Snapshot,
+    poms: Iterable[tuple[SourceFile, Element | None]],
+    issues: list[Issue],
 ) -> dict[str, Project]:
     resolved: dict[str, Project] = {}
+    budget = ParentBudget(snapshot)
     for source, xml in poms:
         if xml is None:
             issues.append(Issue(file=source.file, reason="invalid_pom"))
@@ -390,7 +498,7 @@ def resolve_projects(
         header = xml.find("parent")
         if header is not None:
             try:
-                parent = resolved.get(parent_module(module, header))
+                parent = resolved.get(parent_key(snapshot, source, header))
                 if (
                     not parent
                     or parent.depth >= MAX_PARENT_DEPTH
@@ -402,6 +510,11 @@ def resolve_projects(
             except ValueError:
                 issues.append(Issue(file=source.file, reason="unresolved_parent"))
                 continue
+        try:
+            budget.check(source, xml, parent.source if parent else None)
+        except ValueError:
+            issues.append(Issue(file=source.file, reason="unresolved_parent"))
+            continue
         props = parent.properties.copy() if parent else {}
         for node in xml.findall("properties/*"):
             # A malformed local declaration must still mask any inherited value.
@@ -413,10 +526,57 @@ def resolve_projects(
         except ValueError:
             issues.append(Issue(file=source.file, reason="invalid_pom"))
             continue
+        if repeats_gav(gav, parent):
+            issues.append(Issue(file=source.file, reason="unresolved_parent"))
+            continue
         depth = parent.depth + 1 if parent else 0
         project = Project(source, xml, gav, props, {}, parent, depth)
         resolved[module] = project
-    return resolved
+    return {k: v for k, v in resolved.items() if k not in snapshot.parent_contents}
+
+
+def compiler_inherited(node: Element) -> bool:
+    flag = field(node, "inherited", "true").lower()
+    if flag not in {"true", "false"}:
+        raise ValueError("unsupported inheritance")
+    return flag == "true"
+
+
+def compiler_settings(project: Project) -> Iterator[tuple[str, str, SourceFile]]:
+    """Prefer nearer plugin defaults. Keep distinct executions for conflict checks."""
+    current = project
+    overridden = set()
+    group = "org.apache.maven.plugins"
+    while current:
+        declared = set()
+        for path in ("build/plugins/plugin", "build/pluginManagement/plugins/plugin"):
+            for plugin in current.xml.findall(path):
+                if not any(
+                    plugin.find(".//configuration/" + key) is not None
+                    for key in ("release", "source", "target")
+                ):
+                    continue
+                if current is not project and not compiler_inherited(plugin):
+                    continue
+                aid = resolve(field(plugin, "artifactId"), project.properties)
+                gid = resolve(field(plugin, "groupId", group), project.properties)
+                if not identifier(aid) or not identifier(gid):
+                    raise ValueError("unknown compiler plugin")
+                if aid != "maven-compiler-plugin" or gid != group:
+                    continue
+                for config in (plugin, *plugin.findall("executions/execution")):
+                    if current is not project and not compiler_inherited(config):
+                        continue
+                    for key in ("release", "source", "target"):
+                        if config is plugin and (path, key) in overridden:
+                            continue
+                        name = "configuration/" + key
+                        if config.find(name) is not None:
+                            yield key, field(config, name), current.source
+                            if config is plugin:
+                                declared.add((path, key))
+        overridden.update(declared)
+        current = current.parent
 
 
 def java_version(project: Project, out: Collector) -> None:
@@ -433,18 +593,12 @@ def java_version(project: Project, out: Collector) -> None:
         if key in props:
             raw, origin = props[key]
             settings.append((key, relation, resolve(raw, props), origin))
-    current = project
-    while current:
-        for plugin in current.xml.findall("build//plugin"):
-            if plugin.findtext("artifactId", "").strip() != "maven-compiler-plugin":
-                continue
-            for key in ("release", "source", "target"):
-                for node in plugin.findall(".//configuration/" + key):
-                    raw = (node.text or "").strip()
-                    settings.append(
-                        (key, "java_" + key, resolve(raw, props), current.source)
-                    )
-        current = current.parent
+    try:
+        for key, raw, origin in compiler_settings(project):
+            settings.append((key, "java_" + key, resolve(raw, props), origin))
+    except ValueError:
+        out.issue(project.source.file, "unresolved_java_version")
+        return
     if not settings:
         return
     key, relation, value, origin = settings[0]
@@ -486,7 +640,7 @@ def local_dependencies(
     result = []
     seen = set()
     origin = project
-    while origin:
+    while origin and not origin.source.file.startswith("maven:"):
         declared = {}
         for node in origin.xml.findall("dependencies/dependency"):
             try:
@@ -511,9 +665,13 @@ def local_dependencies(
             except ValueError:
                 optional, exclusions = False, frozenset()
             declared[ga] = (version, scope, optional, exclusions)
-            if previous is not None and previous != declared[ga]:
+            if (
+                origin is not project
+                and previous is not None
+                and previous != declared[ga]
+            ):
                 # A sibling declaration is not an override. Keep both possible
-                # paths for Java conflict detection, regardless of XML order.
+                # paths. Direct duplicates were already reported by direct_jars.
                 out.issue(project.source.file, "unresolved_dependency")
             for target in by_ga[ga]:
                 if target.gav == f"{ga}:{version}" and target is not project:
@@ -527,10 +685,31 @@ def local_dependencies(
     return result
 
 
+def direct_jars(project: Project, out: Collector) -> Iterator[tuple[str, Element]]:
+    """Do not publish either side of a conflicting direct declaration."""
+    jars = {}
+    for node in project.xml.findall("dependencies/dependency"):
+        try:
+            ga = dependency_key(node, project)
+            if (
+                field(node, "type", "jar") != "jar"
+                or node.find("classifier") is not None
+            ):
+                raise ValueError("unsupported dependency")
+            jars[ga] = None if ga in jars else node
+        except ValueError:
+            out.issue(project.source.file, "unresolved_dependency")
+    for ga, node in jars.items():
+        if node is None:
+            out.issue(project.source.file, "unresolved_dependency")
+        else:
+            yield ga, node
+
+
 def extract_maven(
     snapshot: Snapshot, out: Collector
 ) -> tuple[dict[str, str], LocalDependencies]:
-    by_path = resolve_projects(project_files(snapshot), out.issues)
+    by_path = resolve_projects(snapshot, project_files(snapshot), out.issues)
     by_ga = defaultdict(list)
     for item in by_path.values():
         if item.source.usage == "build":
@@ -560,18 +739,27 @@ def extract_maven(
             technology="Maven",
         )
         if project.parent:
+            external = project.parent.source.file in snapshot.parent_contents
             out.add(
                 src,
                 "maven",
                 project.parent.gav.split(":")[1],
                 "parent",
                 module,
-                "inherits",
-                project.parent.source.module,
+                "inherits_external" if external else "inherits",
+                project.parent.gav if external else project.parent.source.module,
             )
         java_version(project, out)
         if project.xml.find("profiles/profile") is not None:
             out.issue(src.file, "profiles_not_evaluated")
+        origin = project.parent
+        while origin:
+            if origin.source.file in snapshot.parent_contents:
+                if origin.xml.find("profiles/profile") is not None:
+                    out.issue(src.file, "profiles_not_evaluated")
+                if origin.xml.find("dependencies/dependency") is not None:
+                    out.issue(src.file, "unsupported_parent_dependencies")
+            origin = origin.parent
         for node in project.xml.findall("modules/module"):
             name = (node.text or "").strip()
             try:
@@ -587,9 +775,8 @@ def extract_maven(
                 out.issue(src.file, "unresolved_module")
                 continue
             out.add(src, "maven", name, "module", module, "aggregates", child)
-        for node in project.xml.findall("dependencies/dependency"):
+        for ga, node in direct_jars(project, out):
             try:
-                ga = dependency_key(node, project)
                 version, scope = dependency_values(node, ga, project)
             except ValueError:
                 out.issue(src.file, "unresolved_dependency")

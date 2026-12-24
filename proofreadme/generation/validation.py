@@ -309,13 +309,13 @@ def check_inputs(store: EvidenceStore) -> None:
     )
     for f in store.facts:
         ref = refs[f.evidence_id]
-        src = files[ref.file]
         if f.command is not None:
             if not check_ci(f, ref, active, root):
                 raise ValueError("invalid CI")
             continue
         if not in_scope(f) or f.fact_type not in (*BADGES, *EDGES):
             continue
+        src = files[ref.file]
         path = PurePosixPath(ref.file)
         usage = classify(path)
         if ref.extractor == "java" and ref.file in declared:

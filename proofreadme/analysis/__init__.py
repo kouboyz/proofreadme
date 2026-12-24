@@ -12,6 +12,8 @@ from .scanner import Snapshot, scan
 def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
     if not identifier(repository) or not safe(repository):
         raise ValueError("invalid repository label")
+    if not snapshot.parents_match():
+        raise ValueError("invalid external inputs")
     out = Collector(repository, snapshot.id, snapshot.issues)
     modules = {src.module for src in snapshot.files.values()}
     projects, dependencies = extract_maven(snapshot, out)
@@ -29,14 +31,20 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
     return EvidenceStore(
         repository=repository,
         snapshot=snapshot.id,
+        source_snapshot=snapshot.source_snapshot,
         directories=snapshot.directories,
         modules=sorted(modules),
         files=[src.model_copy() for src in snapshot.files.values()],
+        external_parents=[
+            link.model_copy(deep=True) for link in snapshot.external_parents.values()
+        ],
         facts=sorted(out.facts.values(), key=lambda f: f.id),
         evidence=sorted(out.evidence.values(), key=lambda e: e.id),
         unresolved=sorted(out.issues, key=lambda i: (i.file, i.line or 0, i.reason)),
     )
 
 
-def analyze(repo: Path, repository: str = "local") -> EvidenceStore:
-    return extract(scan(repo), repository)
+def analyze(
+    repo: Path, repository: str = "local", *, parent_cache: Path | None = None
+) -> EvidenceStore:
+    return extract(scan(repo, parent_cache=parent_cache), repository)

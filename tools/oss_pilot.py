@@ -14,6 +14,7 @@ from time import perf_counter_ns
 from proofreadme.analysis import analyze
 from proofreadme.generation import generate, json_text
 from proofreadme.generation.render import sensitive_output
+from proofreadme.paths import check_parent_cache, overlaps
 from proofreadme.publication_report import publication
 from proofreadme.verification import Context, run_verification
 from proofreadme.verification.checks import sections
@@ -57,6 +58,21 @@ def summarize(rows):
     return summary
 
 
+def fact_details(fact, ref):
+    return {
+        "fact_id": fact.id,
+        "evidence_id": ref.id,
+        "file": ref.file,
+        "line": ref.line,
+        "module": fact.module,
+        "subject": fact.subject,
+        "relation": fact.relation,
+        "value": fact.object,
+        "scope": fact.scope,
+        "technology": ref.technology,
+    }
+
+
 def evaluate_preview(source, key, store, audit, files):
     reference = Reference(source)
     groups = reference.required(key)
@@ -68,19 +84,7 @@ def evaluate_preview(source, key, store, audit, files):
 
     def inspect(f):
         e = refs[f.evidence_id]
-        row = {
-            "fact_id": f.id,
-            "evidence_id": e.id,
-            "sections": cited.get(f.id, []),
-            "file": e.file,
-            "line": e.line,
-            "module": f.module,
-            "subject": f.subject,
-            "relation": f.relation,
-            "value": f.object,
-            "scope": f.scope,
-            "technology": e.technology,
-        }
+        row = {**fact_details(f, e), "sections": cited.get(f.id, [])}
         if f.relation == "imports" or e.technology == "Spring Batch":
             row["symbol"] = e.symbol
         row["check"] = reference.check(row, groups)
@@ -146,10 +150,26 @@ def evaluate_preview(source, key, store, audit, files):
     }
 
 
-def measure(source, key, counts, output):
+def parent_evidence(store):
+    """Keep all Maven declarations, including those inherited through local parents."""
+    refs = {ref.id: ref for ref in store.evidence}
+    return [
+        {
+            **fact_details(fact, ref),
+            "usage": fact.usage,
+            "symbol": ref.symbol,
+            "version": ref.version,
+        }
+        for fact in store.facts
+        if (ref := refs[fact.evidence_id]).extractor == "maven"
+    ]
+
+
+def measure(source, key, counts, output, *, parent_cache=None):
+    check_parent_cache(parent_cache, source, output)
     row = failure(key, None)
     start = perf_counter_ns()
-    store = analyze(source, key)
+    store = analyze(source, key, parent_cache=parent_cache)
     elapsed = perf_counter_ns() - start
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     metrics = {
@@ -170,6 +190,12 @@ def measure(source, key, counts, output):
         "unresolved": len(store.unresolved),
         "reasons": dict(Counter(item.reason for item in store.unresolved)),
     }
+    if store.external_parents:
+        row["analysis"]["source_snapshot"] = store.source_snapshot
+        row["analysis"]["external_parents"] = [
+            parent.model_dump() for parent in store.external_parents
+        ]
+        row["analysis"]["maven_facts"] = parent_evidence(store)
     target = {
         "repository": key,
         "commit": PINS[key].commit,
@@ -179,7 +205,7 @@ def measure(source, key, counts, output):
         "environment": "unverified",
     }
     ctx = Context(target=target, source=target, execution=None)
-    result = run_verification(source, ctx)
+    result = run_verification(source, ctx, parent_cache=parent_cache)
     row["publication"] = publication(result)
     row["verification"] = {
         k: result.report[k] for k in ("final", "issues", "attempts", "context_digest")
@@ -214,23 +240,24 @@ def measure(source, key, counts, output):
     return row, metrics
 
 
-def worker(key, archives, output, record):
+def worker(key, archives, output, record, *, parent_cache=None):
     reason = "archive_error"
     try:
         with TemporaryDirectory() as temp:
             source = Path(temp).resolve()
             counts = unpack(checked(archives, key), PINS[key].prefix, source)
             reason = "processing_error"
-            row, metrics = measure(source, key, counts, output)
+            row, metrics = measure(
+                source, key, counts, output, parent_cache=parent_cache
+            )
     except Exception:  # noqa: BLE001 - no raw paths, source or exception text in reports
         row, metrics = failure(key, reason), None
     record.write_text(json_text({"row": row, "metrics": metrics}))
 
 
-def pilot(archives, output):
-    if archives.resolve().is_relative_to(
-        output.resolve()
-    ) or output.resolve().is_relative_to(archives.resolve()):
+def pilot(archives, output, *, parent_cache=None):
+    check_parent_cache(parent_cache, archives, output)
+    if overlaps(archives, output) or overlaps(output, archives):
         raise ValueError("separate inputs from outputs")
     output.mkdir(parents=True)
     rows, metrics = [], {}
@@ -239,7 +266,9 @@ def pilot(archives, output):
         for key in PINS:
             record = Path(tmp) / key
             task = multiprocessing.get_context("spawn").Process(
-                target=worker, args=(key, archives, output, record)
+                target=worker,
+                args=(key, archives, output, record),
+                kwargs={"parent_cache": parent_cache},
             )
             try:
                 task.start()
@@ -276,7 +305,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archives", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--parent-cache", type=Path, help="照合用の固定済み外部親POMディレクトリ"
+    )
     args = parser.parse_args()
-    totals = pilot(args.archives, args.output_dir)
+    try:
+        totals = pilot(args.archives, args.output_dir, parent_cache=args.parent_cache)
+    except (OSError, ValueError):
+        parser.error("入力と新規の出力先を別々のディレクトリに指定してください")
     print(json_text(totals), end="")
     raise SystemExit(int(bool(totals["REJECT"] or totals["unscored"])))
