@@ -36,6 +36,14 @@ def test_only_packaged_pins_count(manifest, monkeypatch, tmp_path):
     assert pins() == {GAV: approved()}
 
 
+def test_packaged_pins_still_reject_symlinks(manifest, monkeypatch, tmp_path):
+    link = tmp_path / "parent_pins.json"
+    link.symlink_to(manifest)
+    monkeypatch.setattr(parent_poms, "MANIFEST", link)
+    with pytest.raises((OSError, ValueError)):
+        pins()
+
+
 @pytest.mark.parametrize("data", ["[]", "null", '{"a":{}}', "duplicate"])
 def test_bad_manifest(manifest, data):
     if data == "duplicate":

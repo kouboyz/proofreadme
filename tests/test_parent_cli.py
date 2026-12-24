@@ -25,7 +25,12 @@ def project(tmp_path, monkeypatch):
         url="https://repo.maven.apache.org/maven2/demo/base/1/base-1.pom",
         sha256=hashlib.sha256(pom).hexdigest(),
     )
-    monkeypatch.setattr(parent_poms, "pins", lambda: {pin.gav: pin})
+    # uv can hard-link the installed package to its wheel cache.
+    original = tmp_path / "wheel-cache.json"
+    original.write_text(json.dumps({pin.gav: pin.sha256}))
+    installed = tmp_path / "parent_pins.json"
+    installed.hardlink_to(original)
+    monkeypatch.setattr(parent_poms, "MANIFEST", installed)
     (cache / f"{pin.sha256}.pom").write_bytes(pom)
     (source / "pom.xml").write_text(
         f"{header}<parent>{coords}<relativePath/></parent>"
