@@ -1277,3 +1277,93 @@ uv run python -m tools.feature_experiment --post-select --model "$model" \
 同一方式内で同じ本文と図は同じ見本を参照します。
 
 [READMEに戻る](README.md)
+
+## Phase 6nの再現手順
+
+[測定結果](docs/phase6n.md) · [事前の目標](docs/benchmark.md#phase-6nの比較範囲) ·
+[交換規則](docs/generation.md#phase-6nの操作別の補完) ·
+[評価と診断](docs/evaluation.md#phase-6nの独立試行とe3固定の比較)
+
+### 合成と対照の再生
+
+Python 3.13 と依存導入済みの uv を使用します。実モデル・外部接続・OSSの原本は不要です。
+未使用16件の事前ハッシュは選定器を固定した `d251a96` のコミットメッセージに残しています。
+[入力の固定と機会数のテスト](tests/test_balance_opportunities.py)が全ファイルを照合します。
+
+```sh
+export UV_OFFLINE=1 UV_PYTHON_DOWNLOADS=never UV_CACHE_DIR="$PWD/.uv-cache"
+uv sync --locked
+mkdir -p reports
+out=$(mktemp -d "$PWD/reports/phase6n.XXXXXXXX")
+uv run pytest tests/test_balance*.py tests/test_phase6n.py
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m compileall -q proofreadme tools tests
+for phase in phase6k phase6l phase6m phase6n
+do
+  saved="docs/experiments/$phase/synthetic"
+  uv run python -m tools.feature_experiment --recording "$saved/recording.json" \
+    --output-dir "$out/$phase/synthetic"
+  diff -r "$saved" "$out/$phase/synthetic"
+done
+for suite in known holdout
+do
+  saved="docs/experiments/phase6n/$suite"
+  uv run python -m tools.feature_experiment --controls "$suite" \
+    --recording "$saved/recording.json" --output-dir "$out/phase6n/$suite"
+  diff -r "$saved" "$out/phase6n/$suite"
+done
+```
+
+既知4件はPhase 6mと同じ宣言を採点します。[旧形式の72件](docs/phase6m-controls.md#保存記録の再生)も
+通常のテストで照合します。未使用16件は開封済みのため、今後の規則の調整に使った後は、
+汎用性を測るために別の未使用例が必要になります。
+
+### 固定OSSと回帰
+
+[構文検査ツール](#markdownと図の検査)と[固定したアーカイブ・親POM](#取得処理とオフライン利用)を用意します。
+Aの見本と旧版の全出力をそれぞれ比較します。対象リポジトリのコードやビルドは実行しません。
+
+```sh
+archives="$work/archives"
+parents="$work/parents"
+for phase in phase6k phase6l phase6m phase6n
+do
+  saved="docs/experiments/$phase/oss"
+  uv run python -m tools.feature_experiment --recording "$saved/recording.json" \
+    --archives "$archives" --parent-cache "$parents" --output-dir "$out/$phase/oss"
+  diff -r "$saved" "$out/$phase/oss"
+  diff -r docs/experiments/phase6k/oss/rules "$out/$phase/oss/rules"
+done
+reports/tools/node_modules/.bin/markdownlint-cli2 README.md development.md \
+  docs/generation.md docs/evaluation.md docs/benchmark.md docs/phase6m.md \
+  docs/phase6n.md fixtures/phase6n/README.md 'docs/experiments/phase6n/**/README.md'
+```
+
+[合成テストと回帰](#合成テストと回帰)の実構文検査、Phase 1〜3.5の反復・再採点と図、
+Phase 4・5cの保存記録、5b・5dの検証と判定、6bの変異検出も確認します。
+
+### 7方式を新規に測定する
+
+導入済みのローカルOllamaを使います。`--balanced` が7方式の `features-4` です。
+4集合は下記の順で実行し、シード11、23、47ごとにA、C、D1、E3、F1、F2、F3を測定します。
+E3の固定応答からの増減は同じコマンド内で別集計します。出力先は新規のディレクトリにします。
+
+```sh
+model=qwen4:35b-a3b-nvfp4
+uv run python -m tools.feature_experiment --balanced --model "$model" \
+  --output-dir "$out/live/synthetic"
+uv run python -m tools.feature_experiment --balanced --model "$model" \
+  --archives "$archives" --parent-cache "$parents" --output-dir "$out/live/oss"
+for suite in known holdout
+do
+  uv run python -m tools.feature_experiment --balanced --model "$model" \
+    --controls "$suite" --output-dir "$out/live/$suite"
+done
+```
+
+終了コードは[従来どおり](#導入済みのollamaで測定する)です。採用条件と追加目標の達否は
+`comparison.json` の `checks`、`eligible`、`goals` で確認します。
+
+[READMEに戻る](README.md)

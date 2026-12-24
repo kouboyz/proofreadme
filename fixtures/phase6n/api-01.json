@@ -1,0 +1,153 @@
+{
+  "required_features": [
+    "discovery",
+    "calling-points",
+    "platform",
+    "delay"
+  ],
+  "facts": [
+    {
+      "id": "browse",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "browse",
+      "technology": "Jakarta REST",
+      "feature": "discovery"
+    },
+    {
+      "id": "search",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips/search",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "search",
+      "technology": "Jakarta REST",
+      "feature": "discovery"
+    },
+    {
+      "id": "trip",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips/{trip}",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "trip",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "amenities",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips/{trip}/amenities",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "amenities",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "bicycles",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips/{trip}/bicycles",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "bicycles",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "calls",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips/{trip}/calls",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "calls",
+      "technology": "Jakarta REST",
+      "feature": "calling-points"
+    },
+    {
+      "id": "delay",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips/{trip}/delay",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "delay",
+      "technology": "Jakarta REST",
+      "feature": "delay"
+    },
+    {
+      "id": "operator",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips/{trip}/operator",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "operator",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "platform",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips/{trip}/platform",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "platform",
+      "technology": "Jakarta REST",
+      "feature": "platform"
+    },
+    {
+      "id": "routemap",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips/{trip}/map",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "routeMap",
+      "technology": "Jakarta REST",
+      "feature": null
+    },
+    {
+      "id": "vehicles",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "rail.Trips",
+      "relation": "declares",
+      "object": "GET /trips/{trip}/vehicles",
+      "file": "src/main/java/rail/Trips.java",
+      "symbol": "vehicles",
+      "technology": "Jakarta REST",
+      "feature": null
+    }
+  ]
+}

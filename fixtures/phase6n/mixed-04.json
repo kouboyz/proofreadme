@@ -1,0 +1,89 @@
+{
+  "required_features": [
+    "report",
+    "warning",
+    "shelter",
+    "bulletin",
+    "region"
+  ],
+  "facts": [
+    {
+      "id": "report",
+      "module": "field",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "storm.Reports",
+      "relation": "declares",
+      "object": "POST /reports",
+      "file": "field/src/main/java/storm/Reports.java",
+      "symbol": "report",
+      "technology": "Jakarta REST",
+      "feature": "report"
+    },
+    {
+      "id": "list",
+      "module": "publications",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "storm.Warnings",
+      "relation": "declares",
+      "object": "GET /warnings",
+      "file": "publications/src/main/java/storm/Warnings.java",
+      "symbol": "list",
+      "technology": "Spring MVC",
+      "feature": "warning"
+    },
+    {
+      "id": "nearest",
+      "module": "refuge",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "storm.Shelters",
+      "relation": "declares",
+      "object": "GET /shelters/nearest",
+      "file": "refuge/src/main/java/storm/Shelters.java",
+      "symbol": "nearest",
+      "technology": "Jakarta REST",
+      "feature": "shelter"
+    },
+    {
+      "id": "printbulletin",
+      "module": "printing",
+      "usage": "production",
+      "fact_type": "job",
+      "subject": "storm.PrintPlan",
+      "relation": "declares_job_bean",
+      "object": "printBulletin",
+      "file": "printing/src/main/java/storm/PrintPlan.java",
+      "symbol": "printBulletin",
+      "technology": "Spring Batch",
+      "feature": "bulletin"
+    },
+    {
+      "id": "region",
+      "module": "districts",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": "districts",
+      "relation": "declares_record",
+      "object": "storm.Region",
+      "file": "districts/src/main/java/storm/Region.java",
+      "symbol": "Region",
+      "technology": "Java",
+      "feature": "region"
+    },
+    {
+      "id": "pagelayout",
+      "module": "formats",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": "formats",
+      "relation": "declares_interface",
+      "object": "storm.PageLayout",
+      "file": "formats/src/main/java/storm/PageLayout.java",
+      "symbol": "PageLayout",
+      "technology": "Java",
+      "feature": null
+    }
+  ]
+}

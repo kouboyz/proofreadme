@@ -1,0 +1,4 @@
+<job xmlns="https://jakarta.ee/xml/ns/jakartaee" id="importReceipts" version="2.0">
+  <step id="readReceipts" next="parseReceipts"><batchlet ref="reader"/></step>
+  <step id="parseReceipts"><batchlet ref="parser"/></step>
+</job>

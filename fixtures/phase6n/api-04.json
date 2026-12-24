@@ -1,0 +1,89 @@
+{
+  "required_features": [
+    "start",
+    "answer",
+    "finish",
+    "result",
+    "appeal"
+  ],
+  "facts": [
+    {
+      "id": "start",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "exam.Attempts",
+      "relation": "declares",
+      "object": "POST /attempts",
+      "file": "src/main/java/exam/Attempts.java",
+      "symbol": "start",
+      "technology": "Spring MVC",
+      "feature": "start"
+    },
+    {
+      "id": "answer",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "exam.Attempts",
+      "relation": "declares",
+      "object": "PUT /attempts/{id}/answers/{item}",
+      "file": "src/main/java/exam/Attempts.java",
+      "symbol": "answer",
+      "technology": "Spring MVC",
+      "feature": "answer"
+    },
+    {
+      "id": "finish",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "exam.Attempts",
+      "relation": "declares",
+      "object": "POST /attempts/{id}/submit",
+      "file": "src/main/java/exam/Attempts.java",
+      "symbol": "finish",
+      "technology": "Spring MVC",
+      "feature": "finish"
+    },
+    {
+      "id": "result",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "exam.Results",
+      "relation": "declares",
+      "object": "GET /results/{id}",
+      "file": "src/main/java/exam/Results.java",
+      "symbol": "result",
+      "technology": "Spring MVC",
+      "feature": "result"
+    },
+    {
+      "id": "appeal",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "exam.Results",
+      "relation": "declares",
+      "object": "POST /results/{id}/appeals",
+      "file": "src/main/java/exam/Results.java",
+      "symbol": "appeal",
+      "technology": "Spring MVC",
+      "feature": "appeal"
+    },
+    {
+      "id": "hide",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "exam.Results",
+      "relation": "declares",
+      "object": "PATCH /results/{id}/visibility",
+      "file": "src/main/java/exam/Results.java",
+      "symbol": "hide",
+      "technology": "Spring MVC",
+      "feature": null
+    }
+  ]
+}

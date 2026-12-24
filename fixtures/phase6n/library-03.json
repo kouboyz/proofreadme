@@ -1,0 +1,114 @@
+{
+  "required_features": [
+    "allocation",
+    "routing",
+    "merging",
+    "ordering"
+  ],
+  "facts": [
+    {
+      "id": "allocationpolicy",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "queueing.AllocationPolicy",
+      "file": "src/main/java/queueing/AllocationPolicy.java",
+      "symbol": "AllocationPolicy",
+      "technology": "Java",
+      "feature": "allocation"
+    },
+    {
+      "id": "deliverylistener",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "queueing.DeliveryListener",
+      "file": "src/main/java/queueing/DeliveryListener.java",
+      "symbol": "DeliveryListener",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "lanemerger",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "queueing.LaneMerger",
+      "file": "src/main/java/queueing/LaneMerger.java",
+      "symbol": "LaneMerger",
+      "technology": "Java",
+      "feature": "merging"
+    },
+    {
+      "id": "lanerouter",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "queueing.LaneRouter",
+      "file": "src/main/java/queueing/LaneRouter.java",
+      "symbol": "LaneRouter",
+      "technology": "Java",
+      "feature": "routing"
+    },
+    {
+      "id": "queueobserver",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "queueing.QueueObserver",
+      "file": "src/main/java/queueing/QueueObserver.java",
+      "symbol": "QueueObserver",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "requestorder",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "queueing.RequestOrder",
+      "file": "src/main/java/queueing/RequestOrder.java",
+      "symbol": "RequestOrder",
+      "technology": "Java",
+      "feature": "ordering"
+    },
+    {
+      "id": "retrylistener",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_interface",
+      "object": "queueing.RetryListener",
+      "file": "src/main/java/queueing/RetryListener.java",
+      "symbol": "RetryListener",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "workqueue",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_class",
+      "object": "queueing.WorkQueue",
+      "file": "src/main/java/queueing/WorkQueue.java",
+      "symbol": "WorkQueue",
+      "technology": "Java",
+      "feature": null
+    }
+  ]
+}

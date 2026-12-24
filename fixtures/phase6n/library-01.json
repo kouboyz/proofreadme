@@ -1,0 +1,127 @@
+{
+  "required_features": [
+    "pattern",
+    "clipping",
+    "nesting",
+    "waste"
+  ],
+  "facts": [
+    {
+      "id": "clothsize",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "cutting.ClothSize",
+      "file": "src/main/java/cutting/ClothSize.java",
+      "symbol": "ClothSize",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "cutpattern",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "cutting.CutPattern",
+      "file": "src/main/java/cutting/CutPattern.java",
+      "symbol": "CutPattern",
+      "technology": "Java",
+      "feature": "pattern"
+    },
+    {
+      "id": "margin",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "cutting.Margin",
+      "file": "src/main/java/cutting/Margin.java",
+      "symbol": "Margin",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "patternclipper",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_class",
+      "object": "cutting.PatternClipper",
+      "file": "src/main/java/cutting/PatternClipper.java",
+      "symbol": "PatternClipper",
+      "technology": "Java",
+      "feature": "clipping"
+    },
+    {
+      "id": "patternnester",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_class",
+      "object": "cutting.PatternNester",
+      "file": "src/main/java/cutting/PatternNester.java",
+      "symbol": "PatternNester",
+      "technology": "Java",
+      "feature": "nesting"
+    },
+    {
+      "id": "rotatingnester",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_class",
+      "object": "cutting.RotatingNester",
+      "file": "src/main/java/cutting/RotatingNester.java",
+      "symbol": "RotatingNester",
+      "technology": "Java",
+      "feature": "nesting"
+    },
+    {
+      "id": "stripnester",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_class",
+      "object": "cutting.StripNester",
+      "file": "src/main/java/cutting/StripNester.java",
+      "symbol": "StripNester",
+      "technology": "Java",
+      "feature": "nesting"
+    },
+    {
+      "id": "threadcount",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_record",
+      "object": "cutting.ThreadCount",
+      "file": "src/main/java/cutting/ThreadCount.java",
+      "symbol": "ThreadCount",
+      "technology": "Java",
+      "feature": null
+    },
+    {
+      "id": "wasteestimator",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "java_type",
+      "subject": ".",
+      "relation": "declares_class",
+      "object": "cutting.WasteEstimator",
+      "file": "src/main/java/cutting/WasteEstimator.java",
+      "symbol": "WasteEstimator",
+      "technology": "Java",
+      "feature": "waste"
+    }
+  ]
+}

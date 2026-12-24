@@ -1,0 +1,4 @@
+<job xmlns="https://jakarta.ee/xml/ns/jakartaee" id="assignSeats" version="2.0">
+  <step id="placeStudents" next="printChart"><batchlet ref="seats"/></step>
+  <step id="printChart"><batchlet ref="chart"/></step>
+</job>

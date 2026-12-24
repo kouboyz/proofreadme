@@ -1,0 +1,140 @@
+{
+  "required_features": [
+    "create",
+    "revision",
+    "publish",
+    "withdraw"
+  ],
+  "facts": [
+    {
+      "id": "open",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "press.Drafts",
+      "relation": "declares",
+      "object": "POST /drafts",
+      "file": "src/main/java/press/Drafts.java",
+      "symbol": "open",
+      "technology": "Spring MVC",
+      "feature": "create"
+    },
+    {
+      "id": "amend",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "press.Drafts",
+      "relation": "declares",
+      "object": "PATCH /drafts/{draft}",
+      "file": "src/main/java/press/Drafts.java",
+      "symbol": "amend",
+      "technology": "Spring MVC",
+      "feature": "revision"
+    },
+    {
+      "id": "replace",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "press.Drafts",
+      "relation": "declares",
+      "object": "PUT /drafts/{draft}",
+      "file": "src/main/java/press/Drafts.java",
+      "symbol": "replace",
+      "technology": "Spring MVC",
+      "feature": "revision"
+    },
+    {
+      "id": "discard",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "press.Drafts",
+      "relation": "declares",
+      "object": "DELETE /drafts/{draft}",
+      "file": "src/main/java/press/Drafts.java",
+      "symbol": "discard",
+      "technology": "Spring MVC",
+      "feature": null
+    },
+    {
+      "id": "assign",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "press.Drafts",
+      "relation": "declares",
+      "object": "PUT /drafts/{draft}/editor",
+      "file": "src/main/java/press/Drafts.java",
+      "symbol": "assign",
+      "technology": "Spring MVC",
+      "feature": null
+    },
+    {
+      "id": "addfootnote",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "press.Drafts",
+      "relation": "declares",
+      "object": "POST /drafts/{draft}/footnotes",
+      "file": "src/main/java/press/Drafts.java",
+      "symbol": "addFootnote",
+      "technology": "Spring MVC",
+      "feature": null
+    },
+    {
+      "id": "rename",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "press.Drafts",
+      "relation": "declares",
+      "object": "PUT /drafts/{draft}/title",
+      "file": "src/main/java/press/Drafts.java",
+      "symbol": "rename",
+      "technology": "Spring MVC",
+      "feature": null
+    },
+    {
+      "id": "publish",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "press.Editions",
+      "relation": "declares",
+      "object": "POST /editions",
+      "file": "src/main/java/press/Editions.java",
+      "symbol": "publish",
+      "technology": "Spring MVC",
+      "feature": "publish"
+    },
+    {
+      "id": "withdraw",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "press.Editions",
+      "relation": "declares",
+      "object": "DELETE /editions/{edition}",
+      "file": "src/main/java/press/Editions.java",
+      "symbol": "withdraw",
+      "technology": "Spring MVC",
+      "feature": "withdraw"
+    },
+    {
+      "id": "correct",
+      "module": ".",
+      "usage": "production",
+      "fact_type": "endpoint",
+      "subject": "press.Editions",
+      "relation": "declares",
+      "object": "POST /editions/{edition}/errata",
+      "file": "src/main/java/press/Editions.java",
+      "symbol": "correct",
+      "technology": "Spring MVC",
+      "feature": null
+    }
+  ]
+}
