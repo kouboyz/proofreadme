@@ -174,3 +174,125 @@ def test_preview_audit_cannot_redirect_writer(tmp_path):
     slots[-1]["evidence"] = slots[1]["evidence"]
     with pytest.raises(ValueError):
         verify_slots(store, data, slots)
+
+
+@pytest.mark.parametrize("change", ["reassigned", "declared_later"])
+def test_transform_uses_alias_value_at_construction(tmp_path, change):
+    repo = shutil.copytree(SOURCE, tmp_path / "repo")
+    path = repo / "Capitalize.java"
+    src = path.read_text()
+    alias = "final String firstName = item.firstName().toUpperCase();"
+    if change == "reassigned":
+        src = src.replace(
+            alias,
+            "String firstName = item.firstName().toUpperCase();\n"
+            "        String ignored = (firstName = item.firstName());",
+        )
+    else:
+        # The constructor reads the field. The local is declared afterwards.
+        src = (
+            src.replace(alias, "")
+            .replace(
+                "@Override", 'private String firstName = "literal";\n    @Override'
+            )
+            .replace("return result;", alias + "\n        return result;")
+        )
+    path.write_text(src)
+    _, data = analyze_flow(repo)
+    assert all("firstName" not in f.values for f in data.facts if f.kind == "uppercase")
+    assert {"input", "insert"} <= {f.kind for f in data.facts}
+
+
+@pytest.mark.parametrize("rival", ["nested", "wildcard"])
+def test_unresolved_writer_competitor_blocks_connection(tmp_path, rival):
+    from proofreadme.generation.flow import passages
+
+    repo = shutil.copytree(SOURCE, tmp_path / "repo")
+    path = repo / "ImportConfig.java"
+    src = path.read_text()
+    other = """
+    @Bean @org.springframework.context.annotation.Primary
+    public JdbcBatchItemWriter<Name> other(DataSource source) {
+        return new JdbcBatchItemWriterBuilder<Name>()
+            .sql("INSERT INTO others (first_name, last_name) VALUES (:firstName, :lastName)")
+            .dataSource(source).beanMapped().build();
+    }
+"""
+    if rival == "nested":
+        path.write_text(
+            src.rstrip()[:-1] + "@Configuration static class More {" + other + "}}"
+        )
+    else:
+        imports = src.split("@Configuration")[0].replace(
+            "import org.springframework.batch.infrastructure.item.database.JdbcBatchItemWriter;",
+            "import org.springframework.batch.infrastructure.item.database.*;\nimport java.util.*;",
+        )
+        (repo / "More.java").write_text(
+            imports + "@Configuration public class More {" + other + "}"
+        )
+    store, data = analyze_flow(repo)
+    assert any(f.kind == "insert" and f.values[0] == "people" for f in data.facts)
+    assert not any(f.kind == "writer" for f in data.facts)
+    assert any(i.reason == "unresolved_batch_writer" for i in data.unresolved)
+    assert not passages(store, data)
+
+
+def test_package_processor_precedes_spring_wildcard(tmp_path):
+    repo = shutil.copytree(SOURCE, tmp_path / "repo")
+    path = repo / "Capitalize.java"
+    path.write_text(path.read_text().replace("item.ItemProcessor;", "item.*;"))
+    (repo / "ItemProcessor.java").write_text(
+        "package sample; public interface ItemProcessor<I, O> { O process(I in); }"
+    )
+    _, data = analyze_flow(repo)
+    kinds = {f.kind for f in data.facts}
+    assert not {"processor", "uppercase"} & kinds
+    assert {"input", "insert"} <= kinds
+
+
+@pytest.mark.parametrize(
+    ("extra", "component", "expected"),
+    [
+        ("", "String", False),
+        ("import other.String;", "String", False),
+        ("import java.lang.String;", "String", True),
+        ("", "java.lang.String", True),
+    ],
+)
+def test_record_component_type(tmp_path, extra, component, expected):
+    repo = shutil.copytree(SOURCE, tmp_path / "repo")
+    (repo / "String.java").write_text(
+        "package sample; public class String { public String toUpperCase(){return this;} }"
+    )
+    for fname in ("Name.java", "Capitalize.java"):
+        path = repo / fname
+        path.write_text(
+            path.read_text()
+            .replace("String ", component + " ")
+            .replace("package sample;", f"package sample; {extra}")
+        )
+    _, data = analyze_flow(repo)
+    assert ("uppercase" in {f.kind for f in data.facts}) is expected
+    assert (
+        "unresolved_batch_uppercase" in {i.reason for i in data.unresolved}
+    ) is not expected
+    out = tmp_path / "out"
+    run(repo, out, template=BATCH / "template.md")
+    assert ("大文字" in (out / "README.md").read_text()) is expected
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "import other.String; public record Name(String firstName, String lastName) {}",
+        "import other.*; public record Name(String firstName, String lastName) {}",
+        "public record Name<String>(String firstName, String lastName) {}",
+        "public record Name(String firstName[], String lastName) {}",
+    ],
+)
+def test_uncertain_record_components(tmp_path, change):
+    repo = shutil.copytree(SOURCE, tmp_path / "repo")
+    (repo / "Name.java").write_text("package sample; " + change)
+    _, data = analyze_flow(repo)
+    assert "uppercase" not in {f.kind for f in data.facts}
+    assert "input" in {f.kind for f in data.facts}

@@ -157,3 +157,34 @@ def test_explicit_keys_only(monkeypatch, spec, endpoint, key):
         monkeypatch.setenv(f"PROOFREADME_{name.upper()}_API_KEY", name)
     c = configure()
     assert (c.url, c.key) == (endpoint, key)
+
+
+def test_ai_requires_exact_opt_in(repo, monkeypatch, tmp_path):
+    monkeypatch.setattr("proofreadme.connection.ask", lambda *_: pytest.fail("network"))
+    out = tmp_path / "abbreviated"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "proofreadme",
+            "generate",
+            "--repo",
+            str(repo),
+            "--output-dir",
+            str(out),
+            "--a",
+        ],
+    )
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("source", ["## アーキテクチャ\n", "## 主要機能\n\n手書き\n"])
+def test_no_selection_for_unused_features(repo, monkeypatch, tmp_path, source):
+    monkeypatch.setattr("proofreadme.connection.ask", lambda *_: pytest.fail("network"))
+    template = tmp_path / "template.md"
+    template.write_text(source)
+    result = run(repo, tmp_path / "out", template=template, ai=True)
+    assert result["ai"]["calls"] == 0
