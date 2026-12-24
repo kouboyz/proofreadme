@@ -4,8 +4,8 @@ import tempfile
 from pathlib import Path
 
 from .analysis import analyze
-from .generation import generate, save
-from .generation.templates import custom, plan
+from .generation import generate, render, save
+from .generation.templates import Preview, custom, plan
 from .paths import overlaps
 
 
@@ -25,14 +25,35 @@ def destination(repo: Path, output: Path | None) -> Path:
     return output
 
 
-def run(repo: Path, output: Path | None, *, template: Path | None = None) -> dict:
+def run(
+    repo: Path, output: Path | None, *, template: Path | None = None, ai: bool = False
+) -> dict:
+    from .direct import configure, select
+
+    client = configure() if ai else None
+    layout = plan(template) if template else None
     store = analyze(repo)
     audit, files = generate(store)
-    extra = {}
-    if template is not None:
-        audit, files = custom(store, audit, plan(template))
-        extra = {"preview": True, "slots": [s.model_dump() for s in audit.slots]}
     directory = destination(repo, output)
+    extra = {}
+    if client:
+        audit, selection, info = select(store, client)
+        files = render(store, audit)
+        extra["ai"] = info
+    if layout:
+        audit, files = custom(store, audit, layout)
+    elif client:
+        audit = Preview(
+            template_version="ai-preview-1",
+            template_id="ja-1",
+            slots=[],
+            selection=audit,
+        )
+    if isinstance(audit, Preview):
+        if client:
+            audit.ai = info
+            audit.plan = selection.model_dump()
+        extra.update(preview=True, slots=[s.model_dump() for s in audit.slots])
     save(directory, audit, files, store)
     return {
         **extra,

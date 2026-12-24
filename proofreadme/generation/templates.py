@@ -32,9 +32,13 @@ class Preview(Record):
     template_id: str
     slots: list[Slot]
     selection: SerializeAsAny[Audit]
+    ai: dict | None = Field(default=None, exclude_if=lambda x: x is None)
+    plan: dict | None = Field(default=None, exclude_if=lambda x: x is None)
 
     @property
     def missing(self):
+        if self.template_id == "ja-1":
+            return self.selection.missing
         return [s.line for s in self.slots if s.status not in ("filled", "handwritten")]
 
 

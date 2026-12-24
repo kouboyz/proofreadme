@@ -70,6 +70,11 @@ def main() -> int:
     generate_parser.add_argument(
         "--template", type=Path, help="Markdown書式でプレビュー"
     )
+    mode = generate_parser.add_mutually_exclusive_group()
+    mode.add_argument("--ai", action="store_true", help="設定済みの接続先でプレビュー")
+    mode.add_argument(
+        "--no-ai", dest="ai", action="store_false", help="固定ルールを使用（既定）"
+    )
     policy = commands.add_parser(
         "decide-publication", help="検証結果の判定入力を厳密に照合"
     )
@@ -256,11 +261,19 @@ def main() -> int:
             from .generation import generate, save
 
             if args.evidence is None:
+                from .direct import ConfigurationError
                 from .single import run
 
                 try:
                     summary = run(
-                        args.repo or Path.cwd(), args.output_dir, template=args.template
+                        args.repo or Path.cwd(),
+                        args.output_dir,
+                        template=args.template,
+                        ai=args.ai,
+                    )
+                except ConfigurationError:
+                    parser.error(
+                        "PROOFREADME_MODEL と接続設定を確認してください（例 PROOFREADME_MODEL=ollama:demo:7b）"
                     )
                 except (OSError, ValueError):
                     parser.error(
@@ -268,8 +281,8 @@ def main() -> int:
                     )
                 write_report(None, summary, None)
                 return int(bool(summary["unresolved"]))
-            if args.template:
-                parser.error("--template はソースからの生成に指定してください")
+            if args.template or args.ai:
+                parser.error("--template と --ai はソースからの生成に指定してください")
             if args.output_dir is None:
                 parser.error("--evidence には --output-dir を指定してください")
             store = load(args.evidence, EvidenceStore)
