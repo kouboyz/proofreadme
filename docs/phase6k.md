@@ -4,6 +4,8 @@
 既存の4件を各回で維持し、誤記は0件でした。掲載IDまで3回一致したのは3/5件です。
 合成では固定版にあった必須機能の欠落があり、追加費用も未測定です。**通常生成にはAの固定ルールを維持します。**
 
+次の[Phase 6l](phase6l.md)では、固定ルールから最大1件・2件を保護する方式も比較しました。
+
 [固定OSSの比較](experiments/phase6k/oss/comparison.json) ·
 [OSSの選定記録](experiments/phase6k/oss/recording.json) ·
 [合成の比較](experiments/phase6k/synthetic/comparison.json) ·
