@@ -7,7 +7,14 @@ from pathlib import Path
 from .analysis import analyze
 from .analysis.batch_store import analyze_flow
 from .generation import generate, json_text, render, save
-from .generation.descriptions import ALIASES, SYSTEM, Reply, build_request, review
+from .generation.descriptions import (
+    ALIASES,
+    SYSTEM,
+    Reply,
+    build_request,
+    fields,
+    review,
+)
 from .generation.flow import passages
 from .generation.selection import prepare
 from .generation.staged import Plan, choose_features
@@ -23,9 +30,14 @@ def destination(repo: Path, output: Path | None) -> Path:
         if overlaps(parent, repo):
             raise ValueError("choose an external output")
         return Path(tempfile.mkdtemp(prefix="proofreadme-", dir=parent))
-    if any(p.is_symlink() for p in (output, *output.absolute().parents)):
-        raise ValueError("unsafe output")
-    output = output.resolve()
+    # Resolve ".." one component at a time. A nonexistent prefix can hide a
+    # later symlink from lstat, while resolve() would still follow it.
+    absolute = output.absolute()
+    output = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        output = output.parent if part == ".." else output / part
+        if output.is_symlink():
+            raise ValueError("unsafe output")
     if overlaps(output, repo) or overlaps(repo, output):
         raise ValueError("unsafe output")
     output.mkdir(mode=0o700, parents=True)
@@ -141,10 +153,15 @@ def run(
     else:
         store = analyze(repo)
     audit, files = generate(store)
+    features = any(key == "features" for _, key, _ in fields(layout))
     if replay:
         plan_data, reply, expected = read_record(replay)
         audit, selection = choose_features(
-            store, prepare(store), "staged", 0, replay=plan_data
+            store,
+            prepare(store),
+            "staged" if features else "rules",
+            0,
+            replay=plan_data,
         )
         if audit.model_dump() != expected.get("selection"):
             raise ValueError("wrong replay selection")
@@ -162,7 +179,7 @@ def run(
         )
     directory = destination(repo, output)
     if client:
-        audit, selection, info = select(store, client)
+        audit, selection, info = select(store, client, features=features)
         request = build_request(repo, store, flow, layout, audit, selection.selected)
         reply, calls, issues = request_descriptions(client, request, selection)
         preview, files = describe(store, flow, layout, audit, request, reply)

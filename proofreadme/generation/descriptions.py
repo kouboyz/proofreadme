@@ -39,11 +39,14 @@ class Description(Record):
     evidence: list[str] = Field(max_length=32)
 
 
+DESCRIPTION_LIMIT = 256
+
+
 class Reply(Record):
     version: Literal["proposal-1"]
     request_id: str
     features: list[int] = Field(max_length=FEATURE_LIMIT)
-    descriptions: list[Description] = Field(max_length=256)
+    descriptions: list[Description] = Field(max_length=DESCRIPTION_LIMIT)
 
 
 def option(passage: Passage, **extra):
@@ -111,15 +114,18 @@ def build_request(repo: Path, store, data, layout, audit, selected: list[int] | 
     """None lets a session choose from the whole eligible pool."""
     facts = validate_selection(store, audit)
     candidates = prepare(store).candidates
+    slots = fields(layout)
+    if selected is None and not any(key == "features" for _, key, _ in slots):
+        candidates = []
     eligible = selected if selected is not None else list(range(1, len(candidates) + 1))
     details = batch_text(data, passages(store, data))
     if selected is None and (
         len(eligible) > 512
-        or len(eligible) * sum(k == "features" for _, k, _ in fields(layout)) > 1024
+        or len(eligible) * sum(k == "features" for _, k, _ in slots) > 1024
     ):
         raise ValueError("candidate budget")
     items = []
-    for field, key, heading in fields(layout):
+    for field, key, heading in slots:
         options = []
         if key in details:
             options = [option(details[key])]

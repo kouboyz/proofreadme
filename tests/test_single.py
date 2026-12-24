@@ -78,7 +78,8 @@ def test_unresolved_and_conflict(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "dest", ["inside", "existing", "link/new", "link", "../repo/new"]
+    "dest",
+    ["inside", "existing", "link/new", "missing/../link/new", "link", "../repo/new"],
 )
 def test_reject_overlap_and_links(tmp_path, dest):
     repo = tmp_path / "repo"

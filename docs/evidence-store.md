@@ -244,3 +244,7 @@ Phase 6jでは、検査済みの外部親がある場合だけ次の2項目を�
   [verify_flow](../proofreadme/analysis/batch_store.py) は元ツリーを再走査し、
   版1と拡張の全記録を照合します。[verify_slots](../proofreadme/generation/flow.py)
   は再構成した関係と掲載欄のID列を照合します。IDだけを根拠に未知の保存物を信用しません。
+
+大文字変換は、レコードの対象項目が `java.lang.String` と確認できる場合に限ります。
+別の同名型、解決できない一括インポート、再代入や参照後のローカル宣言は根拠に使いません。
+入れ子の設定や戻り値型が不明なBeanも同じ型の候補になる場合は、Stepとの接続を保留します。

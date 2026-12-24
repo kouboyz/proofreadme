@@ -8,8 +8,7 @@ from pathlib import Path
 from .analysis.batch_store import analyze_flow
 from .generation import generate
 from .generation.ai import reconstruct
-from .generation.contract import FEATURE_LIMIT
-from .generation.descriptions import Reply, build_request
+from .generation.descriptions import DESCRIPTION_LIMIT, Reply, build_request
 from .generation.selection import prepare
 from .generation.templates import plan
 from .models import unique_keys
@@ -44,6 +43,12 @@ def exchange(repo, template=None, *, reply=None, output=None):
     store, flow = analyze_flow(repo)
     audit, _ = generate(store)
     request = build_request(repo, store, flow, layout, audit, None)
+    rows = sum(
+        request["limit"] if field["target"] == "features" else 1
+        for field in request["fields"]
+    )
+    if rows > DESCRIPTION_LIMIT:
+        raise ValueError("too many descriptions")
     if len(json.dumps(request, ensure_ascii=False, indent=2).encode()) >= LIMIT:
         raise ValueError("oversized request")
     if reply is None:
@@ -51,7 +56,7 @@ def exchange(repo, template=None, *, reply=None, output=None):
     if reply.request_id != request["request_id"]:
         raise ValueError("stale response")
     pool = prepare(store)
-    count = min(FEATURE_LIMIT, len(pool.candidates))
+    count = request["limit"]
     if (
         len(reply.features) != count
         or len(set(reply.features)) != count
