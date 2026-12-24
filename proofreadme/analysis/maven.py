@@ -22,6 +22,7 @@ COORDINATES = ("groupId", "artifactId", "version")
 PROJECT_FIELDS = {"project." + name for name in COORDINATES}
 MAX_INTERPOLATION = 12
 MAX_EXTERNAL_ELEMENTS = 500_000
+COMPILER_FIELDS = ("release", "source", "target")
 TECH = {
     "org.apache.kafka:kafka-clients": "Kafka",
     "jakarta.ws.rs:jakarta.ws.rs-api": "Jakarta REST",
@@ -179,26 +180,29 @@ def dependency_key(node: Element, project: Project) -> str:
     return f"{group}:{artifact}"
 
 
-def dependency_values(
-    node: Element, ga: str, project: Project, *, managing: bool = False
-) -> tuple[str, str]:
-    props = project.properties
-    managed = project.managed.get(ga, ("", "compile"))
-    if managed is None:
-        # A complete explicit override needs neither invalid field.
-        managed = ("", "")
+def dependency_values(node: Element, ga: str, project: Project) -> tuple[str, str]:
+    """Inject missing fields of a direct dependency from the winning entry."""
     if node.find("scope") is None and (
         "*" in project.managed
-        or (
-            not managing and project.incomplete_management and ga not in project.managed
-        )
+        or (project.incomplete_management and ga not in project.managed)
     ):
         raise ValueError("unknown management")
-    ver, scope = managed
+    managed = project.managed.get(ga, ("", "compile"))
+    # A complete explicit override needs neither invalid field.
+    return jar_values(node, project, managed or ("", ""))
+
+
+def jar_values(
+    node: Element, project: Project, defaults: tuple[str, str] | None = None
+) -> tuple[str, str]:
+    """A management entry may omit the version. A direct jar must obtain one."""
+    props = project.properties
+    ver, scope = defaults or ("", "compile")
     version = resolve(field(node, "version", ver), props)
     scope = resolve(field(node, "scope", scope), props)
+    version_required = defaults is not None or node.find("version") is not None
     if (
-        not identifier(version)
+        (version_required and not identifier(version))
         or version in {"LATEST", "RELEASE"}
         or scope not in {"test", "compile", "runtime", "provided"}
         or field(node, "type", "jar") != "jar"
@@ -208,15 +212,57 @@ def dependency_values(
     return version, scope
 
 
+def normalize_namespaces(xml: Element) -> None:
+    """Plugin payloads are arbitrary XML except for the fields we interpret."""
+    namespaced = xml.tag.startswith(NS)
+    foreign = False
+    for item in xml.iter():
+        if namespaced and item.tag.startswith(NS):
+            item.tag = item.tag.removeprefix(NS)
+        elif namespaced or item.tag.startswith("{"):
+            foreign = True
+            # Also distinguish an explicit xmlns="" from a Maven field.
+            if not item.tag.startswith("{"):
+                item.tag = "{}" + item.tag
+    if not foreign:
+        return
+
+    # Compiler fields are checked after resolving the plugin coordinates.
+    opaque = set(xml.findall(".//plugins/plugin/configuration"))
+    opaque.update(xml.findall(".//plugins/plugin/executions/execution/configuration"))
+    opaque.update(xml.findall(".//plugins/plugin/reportSets/reportSet/configuration"))
+    pending = [xml]
+    for plugin in xml.findall("build/plugins/plugin"):
+        if build_helper(plugin):
+            for config in plugin_configurations(plugin):
+                pending.extend(c for c in config if local_name(c) == "sources")
+    while pending:
+        node = pending.pop()
+        if node.tag.startswith("{"):
+            raise ValueError("foreign element")
+        if node not in opaque:
+            pending.extend(node)
+
+
+def local_name(node: Element) -> str:
+    return node.tag.rsplit("}", 1)[-1]
+
+
+def plugin_configurations(plugin: Element) -> list[Element]:
+    return plugin.findall("configuration") + plugin.findall(
+        "executions/execution/configuration"
+    )
+
+
+def mixed_content(node: Element) -> bool:
+    return bool((node.text or "").strip() or any((c.tail or "").strip() for c in node))
+
+
 def parse_project(text: str) -> Element:
     xml = parse_xml(text)
     if xml.tag not in {"project", NS + "project"}:
         raise ValueError("invalid root")
-    if xml.tag.startswith(NS):
-        for item in xml.iter():
-            item.tag = (
-                item.tag.removeprefix(NS) if item.tag.startswith(NS) else "_foreign"
-            )
+    normalize_namespaces(xml)
     if field(xml, "modelVersion") != "4.0.0":
         raise ValueError("unsupported model")
     for key in (
@@ -228,10 +274,12 @@ def parse_project(text: str) -> Element:
     ):
         if len(xml.findall(key)) > 1:
             raise ValueError("duplicate section")
-    if any(n.tag == "_foreign" or n.tag.startswith("{") for n in xml.iter()):
-        raise ValueError("foreign element")
     management = xml.find("dependencyManagement")
-    if management is not None and [n.tag for n in management] != ["dependencies"]:
+    if management is not None and (
+        mixed_content(management)
+        or len(management) > 1
+        or any(n.tag != "dependencies" for n in management)
+    ):
         raise ValueError("invalid management section")
     fields = {
         "groupId",
@@ -247,8 +295,14 @@ def parse_project(text: str) -> Element:
     for deps in xml.findall("dependencies") + xml.findall(
         "dependencyManagement/dependencies"
     ):
+        if mixed_content(deps):
+            raise ValueError("invalid dependencies")
         for dep in deps:
-            if dep.tag != "dependency" or any(n.tag not in fields for n in dep):
+            if (
+                dep.tag != "dependency"
+                or mixed_content(dep)
+                or any(n.tag not in fields for n in dep)
+            ):
                 raise ValueError("invalid managed dependency")
     return xml
 
@@ -263,14 +317,17 @@ def local_only(node: Element) -> bool:
     )
 
 
+def build_helper(plugin: Element) -> bool:
+    return (
+        field(plugin, "groupId") == "org.codehaus.mojo"
+        and field(plugin, "artifactId") == "build-helper-maven-plugin"
+    )
+
+
 def additional_tests(xml: Element, *, inherited: bool) -> Iterator[Element | None]:
     """None indicates a missing or malformed build-helper source list."""
     for plugin in xml.findall("build/plugins/plugin"):
-        if (
-            (inherited and local_only(plugin))
-            or field(plugin, "groupId") != "org.codehaus.mojo"
-            or field(plugin, "artifactId") != "build-helper-maven-plugin"
-        ):
+        if (inherited and local_only(plugin)) or not build_helper(plugin):
             continue
         shared_read = False
         for execution in plugin.findall("executions/execution"):
@@ -403,6 +460,7 @@ def resolve_management(project: Project, out: Collector) -> None:
         current = current.parent
 
     invalid = {}
+    raw_keys: dict[str, tuple[str, str] | None] = {}
     for origin in reversed(lineage):
         external = origin.source.file.startswith("maven:")
         seen = set()
@@ -415,9 +473,8 @@ def resolve_management(project: Project, out: Collector) -> None:
                     if external:
                         out.issue(project.source.file, "unresolved_bom_import")
                         continue
-                if external and (
-                    (kind != "jar" and identifier(kind))
-                    or identifier(field(node, "classifier"))
+                if (kind != "jar" and identifier(kind)) or identifier(
+                    field(node, "classifier")
                 ):
                     # Distinct Maven type/classifier keys cannot manage a plain jar.
                     out.issue(project.source.file, "unresolved_management")
@@ -432,12 +489,18 @@ def resolve_management(project: Project, out: Collector) -> None:
                     out.issue(project.source.file, "unresolved_management")
                     continue
                 key = dependency_key(node, project)
+                # Maven performs inheritance before interpolation. Distinct raw
+                # keys that only coincide afterwards are not whole-row overrides.
+                raw = field(node, "groupId"), field(node, "artifactId")
+                if raw_keys.setdefault(key, raw) != raw:
+                    raw_keys[key] = None
+                    raise ValueError("ambiguous interpolated management")
                 if key in seen:
                     raise ValueError("ambiguous management")
                 seen.add(key)
-                project.managed[key] = dependency_values(
-                    node, key, project, managing=True
-                )
+                # Inheritance replaces a whole management entry. Only direct
+                # dependencies receive defaults from another declaration.
+                project.managed[key] = jar_values(node, project)
                 invalid.pop(key, None)
             except ValueError:
                 # An unresolved managed scope must never fall back to compile.
@@ -542,41 +605,118 @@ def compiler_inherited(node: Element) -> bool:
     return flag == "true"
 
 
+def compiler_plugin(origin: Project, path: str, project: Project) -> Element | None:
+    group = "org.apache.maven.plugins"
+    found = None
+    for plugin in origin.xml.findall(path):
+        aid = resolve(field(plugin, "artifactId"), project.properties)
+        gid = resolve(field(plugin, "groupId", group), project.properties)
+        if (identifier(aid) and aid != "maven-compiler-plugin") or (
+            identifier(gid) and gid != group
+        ):
+            continue
+        if aid != "maven-compiler-plugin" or gid != group:
+            # Even without a level, a merge or inheritance flag can mask defaults.
+            if plugin.find("inherited") is None and not any(
+                any(k.startswith("combine.") for k in config.attrib)
+                or any(local_name(c) in COMPILER_FIELDS for c in config)
+                for config in plugin_configurations(plugin)
+            ):
+                continue
+            raise ValueError("unknown compiler plugin")
+        if found is not None:
+            raise ValueError("duplicate compiler plugin")
+        found = plugin
+    return found
+
+
+def compiler_override(config: Element) -> bool:
+    mode = config.get("combine.self", "merge")
+    if (
+        mode not in {"merge", "override"}
+        or config.get("combine.children", "merge") != "merge"
+        or any(
+            k.startswith("combine.") and k not in {"combine.self", "combine.children"}
+            for k in config.attrib
+        )
+    ):
+        raise ValueError("unsupported configuration merge")
+    return mode == "override"
+
+
+def compiler_owners(
+    project: Project, path: str
+) -> Iterator[tuple[Element, SourceFile]]:
+    """Apply inheritance boundaries before comparing compiler settings."""
+    lineage = []
+    current = project
+    while current:
+        plugin = compiler_plugin(current, path, project)
+        if plugin is not None:
+            lineage.append((plugin, current))
+        current = current.parent
+
+    defaults = []
+    executions: dict[str, list[tuple[Element, SourceFile]]] = {}
+    opted_in = set()
+    for plugin, origin in reversed(lineage):
+        defaults.append((plugin, origin.source))
+        seen = set()
+        for execution in plugin.findall("executions/execution"):
+            key = field(execution, "id", "default")
+            if not identifier(key) or key in seen:
+                raise ValueError("ambiguous compiler execution")
+            seen.add(key)
+            # An execution's explicit flag takes priority over its plugin's
+            # flag and survives later merges of the same id.
+            if origin is not project and execution.find("inherited") is not None:
+                if not compiler_inherited(execution):
+                    opted_in.discard(key)
+                    executions.pop(key, None)
+                    continue
+                opted_in.add(key)
+            executions.setdefault(key, []).append((execution, origin.source))
+        if origin is not project and not compiler_inherited(plugin):
+            defaults.clear()
+            executions = {k: v for k, v in executions.items() if k in opted_in}
+
+    yield from reversed(defaults)
+    for entries in executions.values():
+        yield from reversed(entries)
+
+
 def compiler_settings(project: Project) -> Iterator[tuple[str, str, SourceFile]]:
     """Prefer nearer plugin defaults. Keep distinct executions for conflict checks."""
-    current = project
-    overridden = set()
-    group = "org.apache.maven.plugins"
-    while current:
-        declared = set()
-        for path in ("build/plugins/plugin", "build/pluginManagement/plugins/plugin"):
-            for plugin in current.xml.findall(path):
-                if not any(
-                    plugin.find(".//configuration/" + key) is not None
-                    for key in ("release", "source", "target")
-                ):
+    # Plugin management supplies defaults after normal plugin inheritance.
+    # An override in the active plugin also stops that second source of defaults.
+    replaced = False
+    for path in ("build/plugins/plugin", "build/pluginManagement/plugins/plugin"):
+        overridden = set()
+        for owner, source in compiler_owners(project, path):
+            execution = owner.tag == "execution"
+            configs = owner.findall("configuration")
+            if not configs or (not execution and replaced):
+                continue
+            if len(configs) != 1:
+                raise ValueError("duplicate compiler configuration")
+            config = configs[0]
+            if compiler_override(config):
+                if execution:
+                    raise ValueError("unsupported execution override")
+                replaced = True
+            if any(
+                local_name(c) in COMPILER_FIELDS and c.tag not in COMPILER_FIELDS
+                for c in config
+            ):
+                raise ValueError("foreign compiler field")
+            for key in COMPILER_FIELDS:
+                child = config.find(key)
+                if child is None or (not execution and key in overridden):
                     continue
-                if current is not project and not compiler_inherited(plugin):
-                    continue
-                aid = resolve(field(plugin, "artifactId"), project.properties)
-                gid = resolve(field(plugin, "groupId", group), project.properties)
-                if not identifier(aid) or not identifier(gid):
-                    raise ValueError("unknown compiler plugin")
-                if aid != "maven-compiler-plugin" or gid != group:
-                    continue
-                for config in (plugin, *plugin.findall("executions/execution")):
-                    if current is not project and not compiler_inherited(config):
-                        continue
-                    for key in ("release", "source", "target"):
-                        if config is plugin and (path, key) in overridden:
-                            continue
-                        name = "configuration/" + key
-                        if config.find(name) is not None:
-                            yield key, field(config, name), current.source
-                            if config is plugin:
-                                declared.add((path, key))
-        overridden.update(declared)
-        current = current.parent
+                compiler_override(child)  # Validate directives on the scalar too.
+                yield key, field(config, key), source
+                if not execution:
+                    overridden.add(key)
 
 
 def java_version(project: Project, out: Collector) -> None:

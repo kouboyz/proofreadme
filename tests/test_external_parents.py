@@ -2,9 +2,9 @@
 
 import hashlib
 import json
-import socket
 
 import pytest
+from maven_sources import offline_parents
 from pydantic import ValidationError
 
 from proofreadme.analysis import analyze, extract
@@ -56,31 +56,7 @@ BASE = (
 
 @pytest.fixture
 def setup(tmp_path, monkeypatch):
-    from proofreadme import parent_poms
-
-    def offline(*args, **kwargs):
-        pytest.fail("network in analysis")
-
-    monkeypatch.setattr(socket, "socket", offline)
-    repo = tmp_path / "src"
-    cache = tmp_path / "parents"
-    repo.mkdir()
-    cache.mkdir()
-    approved = {}
-    monkeypatch.setattr(parent_poms, "pins", lambda: approved)
-
-    def pin(name, body):
-        gav = f"org.demo:{name}:1"
-        sha = hashlib.sha256(body.encode()).hexdigest()
-        approved[gav] = parent_poms.ParentPin(
-            gav=gav,
-            sha256=sha,
-            url=f"https://repo.maven.apache.org/maven2/org/demo/{name}/1/{name}-1.pom",
-        )
-        path = cache / f"{sha}.pom"
-        path.write_text(body)
-        return path
-
+    repo, cache, pin = offline_parents(tmp_path, monkeypatch)
     pin("defaults", model("defaults", DEFAULTS))
     pin("base", model("base", BASE))
     (repo / "pom.xml").write_text(child())

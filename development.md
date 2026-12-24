@@ -947,7 +947,7 @@ Pydanticの `exclude_if` を使います。依存の下限を2.12に合わせ、
 export UV_OFFLINE=1
 uv sync --locked
 uv run pytest tests/test_parent_poms.py tests/test_external_parents.py \
-  tests/test_parent_cli.py tests/test_phase6j.py
+  tests/test_parent_cli.py tests/test_phase6j.py tests/test_maven_inheritance.py
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
@@ -956,7 +956,7 @@ PROOFREADME_REAL_SYNTAX=1 uv run pytest tests/test_metamorphic.py \
   tests/test_fault_injection.py tests/test_maven_test_sources.py \
   tests/test_maven_production_sources.py tests/test_android_java_scope.py \
   tests/test_batch_methods.py tests/test_java_safety.py \
-  tests/test_parent_cli.py tests/test_external_parents.py
+  tests/test_parent_cli.py tests/test_external_parents.py tests/test_maven_inheritance.py
 reports/tools/node_modules/.bin/markdownlint-cli2 README.md development.md \
   docs/architecture.md docs/evidence-store.md docs/evaluation.md \
   docs/verification.md docs/phase6j.md 'docs/experiments/phase6j/*/README.md'
@@ -1027,5 +1027,27 @@ done
 `comparison.json` の `unscored` が0件、`analysis.external_parents` がREST・Batchで各2段、
 `unresolved_parent` がGuavaの3件だけであることも確認します。
 [固定結果テスト](tests/test_phase6j.py)は保存した版の事実・出典と判断理由を検査します。
+
+### Phase 6jの追加レビューを再現する
+
+[合成テスト](tests/test_maven_inheritance.py)は同じ宣言をローカル親と固定した合成外部親の両方で試します。
+版だけを指定する場所を管理宣言と直接依存で切り替え、用途、依存図、Kafkaバッジ、
+保存した監査記録の再検証を確認します。外部の取得やMavenの起動は不要です。
+
+固定OSSの比較元は追加修正前の `86a578e` です。前節の `out` と同じ入力を使い、
+両版で同じ親キャッシュを指定します。計測値を除き差分はありません。
+
+```sh
+uv run --offline pytest -q tests/test_maven_inheritance.py
+mkdir -p "$out/review-base/reports"
+review=86a578e9699f22d2cd79d85381404fc33edd8f1a
+git archive "$review" proofreadme tools fixtures/oss | \
+  tar -x -C "$out/review-base"
+ln -s "$PWD/reports/tools" "$out/review-base/reports/tools"
+PYTHONPATH="$out/review-base" uv run --offline python -P -m tools.oss_pilot \
+  --archives "$work/archives" --parent-cache "$work/parents" \
+  --output-dir "$out/review-before" || test "$?" = 1
+diff -r -x metrics.json "$out/review-before" "$out/phase6j-first"
+```
 
 [READMEに戻る](README.md)

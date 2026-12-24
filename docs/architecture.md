@@ -89,6 +89,35 @@ Maven CentralのHTTPS URLを組み立て、SHA-256が一致したPOMだけを新
 
 [出典の記録](evidence-store.md#外部親pomの出典) · [測定結果](phase6j.md)
 
+### ローカル親と外部親に共通の継承規則
+
+[POMモデル4.0.0のスキーマ](https://maven.apache.org/xsd/maven-4.0.0.xsd)に合わせて、
+`dependencyManagement` の中の `dependencies` は省略できます。
+空の管理セクションは祖先の管理宣言を消しません。重複したセクション、想定外の子要素、
+要素間の空白以外の文字列は拒否します。
+プラグイン、実行、レポートセットの `configuration` 内ではプラグイン固有のXMLを許します。
+依存宣言、Build Helperのソース一覧、コンパイラの版など、読み取る項目は名前空間も検査します。
+
+依存の版とscopeはMaven 3.9.11の処理順に沿って決めます。
+
+1. [親子の統合](https://github.com/apache/maven/blob/maven-3.9.11/maven-model-builder/src/main/java/org/apache/maven/model/inheritance/DefaultInheritanceAssembler.java#L59-L66)で
+   [管理リスト](https://github.com/apache/maven/blob/maven-3.9.11/maven-model/src/main/java/org/apache/maven/model/merge/ModelMerger.java#L1081-L1088)の
+   同一キーには[子の宣言全体](https://github.com/apache/maven/blob/maven-3.9.11/maven-model/src/main/java/org/apache/maven/model/merge/ModelMerger.java#L2357-L2389)を使います。
+   [管理キー](https://github.com/apache/maven/blob/maven-3.9.11/maven-model-builder/src/main/java/org/apache/maven/model/merge/MavenModelMerger.java#L542-L544)は
+   groupId、artifactId、type、classifierの組で、解析対象はclassifierなしの通常jarです。
+   異なるキーが子のプロパティ展開後に初めて一致する場合は、
+   管理値を確定せず `unresolved_management` に残します。
+2. [直接依存への適用](https://github.com/apache/maven/blob/maven-3.9.11/maven-model-builder/src/main/java/org/apache/maven/model/management/DefaultDependencyManagementInjector.java#L59-L78)では、
+   直接宣言にない項目だけを補います。版は[補完後の直接依存に必要](https://github.com/apache/maven/blob/maven-3.9.11/maven-model-builder/src/main/java/org/apache/maven/model/validation/DefaultModelValidator.java#L890-L895)です。
+   未解決の管理値がなく、scopeがどちらにもない場合は `compile` です。
+
+[コンパイラ設定の結合](https://maven.apache.org/pom.html#plugins)では、
+子のプラグインの `configuration` に `combine.self="override"` があれば、
+親の既定設定と `pluginManagement` から不足分を補いません。
+独立したプロパティと[実行IDごとの継承指定](https://github.com/apache/maven/blob/maven-3.9.11/maven-model-builder/src/main/java/org/apache/maven/model/merge/MavenModelMerger.java#L468-L496)は別に確認します。
+実行単位の `override`、`combine.children="append"`、未知の結合指定、版の競合がある場合は
+`unresolved_java_version` を残し、版の事実を作りません。完全な実効POMは構築しません。
+
 ### Javaの同名型を探す範囲
 
 本番の解析ではテスト専用の宣言と依存を除きます。同じモジュールに加え、
