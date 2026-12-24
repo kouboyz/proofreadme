@@ -1,7 +1,7 @@
 """Preselect baseline declarations using only the validated production pool."""
 
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from typing import Literal
 
 from pydantic import Field
@@ -25,9 +25,11 @@ def protect(pool: Pool, capacity: int) -> list[Protection]:
         for f in pool.candidates
         if f.fact_type == "endpoint"
     )
-    types = {
-        (f.module, f.object) for f in pool.candidates if f.fact_type == "java_type"
-    }
+    types = defaultdict(set)
+    for fact in pool.candidates:
+        if fact.fact_type == "java_type":
+            package, _, name = fact.object.rpartition(".")
+            types[fact.module, package].add(name)
     ranked = {}
     for index, fact in enumerate(pool.candidates[:FEATURE_LIMIT], 1):
         if fact.fact_type == "job":
@@ -45,10 +47,9 @@ def protect(pool: Pool, capacity: int) -> list[Protection]:
                 ranked[index] = ((2,), "package_type")
             elif (
                 sum(
-                    module == fact.module
-                    and other.startswith(fact.object)
-                    and other[len(fact.object) : len(fact.object) + 1].isupper()
-                    for module, other in types
+                    other.startswith(name)
+                    and other[len(name) : len(name) + 1].isupper()
+                    for other in types[fact.module, package]
                 )
                 >= 2
             ):

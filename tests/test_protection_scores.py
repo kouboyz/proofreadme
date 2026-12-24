@@ -136,17 +136,27 @@ def test_missing_or_changed_reference_never_counts_as_an_improvement():
     assert not report["staged"]["checks"]["comparable"]
 
 
-def test_abandoned_protections_get_no_credit_and_provider_applies_to_both_hybrids():
-    report = comparison(fallback=True, provider="changed")
+def test_abandoned_protections_get_no_credit():
+    report = comparison(fallback=True)
     stats = report["protect_two"]["trials"][0]["protection"]
     assert stats["applied_cases"] == stats["fallback_cases"] == 1
     assert stats["credited_groups"] == 1 and stats["gained_over_staged"] == 0
     assert not report["protect_two"]["checks"]["accuracy"]
     assert report["protect_two"]["stable_cases"] == 5
     assert not report["protect_two"]["goals"]["stable"]
+    assert report["protect_two"]["trials"][0]["vs_staged"]["json"] is None
+
+
+def test_changed_provider_prevents_credit_for_gains_and_goals():
+    report = comparison(provider="changed")
     for method in ("staged", "protect_one", "protect_two"):
+        assert report[method]["goals"]["coverage"] is None
         assert not report[method]["checks"]["comparable"]
         assert report[method]["provider_check"] == "changed"
+    assert report["rules"]["trials"][0]["vs_staged"]["json"] is None
+    first = report["protect_two"]["trials"][0]
+    assert first["vs_rules"]["json"] is None
+    assert first["protection"]["gained_over_staged"] is None
 
 
 @pytest.mark.parametrize(

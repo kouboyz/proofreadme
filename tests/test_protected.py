@@ -230,3 +230,26 @@ def test_tampering_with_protection_or_stage_is_detected(tmp_path):
             bad.selected.reverse()
         with pytest.raises(ValueError):
             select(store, replay=bad)
+
+
+def test_family_requires_same_package_and_module(tmp_path):
+    types(tmp_path, ["Atom", "B", "C", "D"], "org.demo")
+    types(tmp_path, ["Reader", "Writer"], "org.demo.AtomTools")
+    store = analyze(tmp_path)
+    assert len(prepare(store).candidates) == 6
+    assert select(store, model=Tail()) == select(store, "staged", model=Tail())
+
+
+@pytest.mark.parametrize("method", ["protect_one", "protect_two"])
+@pytest.mark.parametrize("change", ["order", "evidence"])
+def test_corrupt_pool_rejected_before_protection(tmp_path, method, change):
+    store = fixture(tmp_path)
+    pool = prepare(store)
+    if change == "order":
+        pool.candidates.reverse()
+    else:
+        pool.candidates[3].evidence_id = pool.candidates[0].evidence_id
+    model = Tail()
+    with pytest.raises(ValueError):
+        choose_features(store, pool, method, 11, model=model)
+    assert not model.requests

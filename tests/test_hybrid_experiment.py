@@ -87,3 +87,17 @@ def test_missing_inputs_remain_in_all_denominators(tmp_path):
     for item in report.values():
         assert item["totals"]["unscored"] == 15
         assert not item["checks"]["comparable"] and not any(item["goals"].values())
+
+
+def test_transport_failure_is_not_a_comparison_against_staged(tmp_path):
+    model = Tail({1: OSError("hidden"), 5: OSError("hidden")})
+    report = experiment(tmp_path / "output", model=model, hybrid=True)
+    for method in ("staged", "protect_one"):
+        assert report[method]["totals"]["fallbacks"] == 1
+        assert not report[method]["checks"]["accuracy"]
+        assert report[method]["replayed"] == [True] * 3
+    trial = report["protect_two"]["trials"][0]
+    assert trial["vs_staged"]["api-many"] is None
+    assert trial["vs_staged"]["library-many"] is not None
+    assert trial["protection"]["gained_over_staged"] is None
+    assert "hidden" not in (tmp_path / "output/recording.json").read_text()

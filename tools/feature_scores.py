@@ -246,11 +246,17 @@ def compare_oss(runs, logs, replayed):
     return methods
 
 
-def paired_changes(reference, trial):
+def paired_changes(reference, trial, provider_ok):
     """Compare only cases that matched the frozen inputs in both trials."""
     pairs = {}
     for key, row in trial["results"].items():
-        if trial["cases"].get(key) is None or reference["cases"].get(key) is None:
+        if (
+            not provider_ok
+            or trial["cases"].get(key) is None
+            or reference["cases"].get(key) is None
+            or row["protection"]["fallback"]
+            or reference["results"][key]["protection"]["fallback"]
+        ):
             pairs[key] = None
             continue
         before = reference["results"][key]
@@ -297,11 +303,13 @@ def protection_summary(rows, vs_staged):
 def hybrid_comparison(item, report, oss):
     """Keep Phase 6l diagnostics separate from the original adoption checks."""
     trials = item["trials"]
+    provider_ok = item.get("provider_check", "ok") == "ok"
+    staged_ok = report["staged"]["provider_check"] == "ok"
     for trial, rules, staged in zip(
         trials, report["rules"]["trials"], report["staged"]["trials"], strict=True
     ):
-        trial["vs_rules"] = paired_changes(rules, trial)
-        trial["vs_staged"] = paired_changes(staged, trial)
+        trial["vs_rules"] = paired_changes(rules, trial, provider_ok)
+        trial["vs_staged"] = paired_changes(staged, trial, provider_ok and staged_ok)
         trial["protection"] = protection_summary(trial["results"], trial["vs_staged"])
 
     summaries = [t["summary"] for t in trials]
@@ -341,6 +349,9 @@ def hybrid_comparison(item, report, oss):
     else:
         goals["coverage"] = reaches("coverage", 23, 30)
         goals["primary"] = reaches("primary", 18, 20)
+    # Preserve observed scores and the replay verdict even if conditions drift.
+    if not item["checks"]["comparable"]:
+        goals = {k: value if k == "replay" else None for k, value in goals.items()}
     item["goals"] = goals
 
 
@@ -382,6 +393,7 @@ def compare(runs, results, logs, replayed, provider_check, oss):
             item["provider_check"] = provider_check
             if provider_check != "ok":
                 item["checks"]["comparable"] = item["eligible"] = False
-        if {"protect_one", "protect_two"} <= results.keys():
+    if {"protect_one", "protect_two"} <= results.keys():
+        for item in report.values():
             hybrid_comparison(item, report, oss)
     return report
