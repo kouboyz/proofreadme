@@ -237,3 +237,34 @@ def test_batch_exchange_cannot_remove_a_protected_public_type(tmp_path):
     protected = [Protection(id=5, reason="package_type")]
     chosen, changes = supplement(pool, [1, 3, 4, 5, 6], protected, batch=True)
     assert chosen == [1, 2, 3, 5, 6] and changes[0].removed == 4
+
+
+def test_every_five_of_six_batch_bean_choices(tmp_path):
+    from itertools import combinations
+    from pathlib import Path
+
+    source = Path("fixtures/phase6m/survey/source")
+    bean = next(source.rglob("SurveyFlow.java"))
+    (tmp_path / bean.name).write_bytes(bean.read_bytes())
+    types(tmp_path, ["A", "B", "C", "D"], "census")
+    store = analyze(tmp_path)
+    assert [f.fact_type for f in prepare(store).candidates] == [
+        "job",
+        "step",
+        "java_type",
+        "java_type",
+        "java_type",
+        "java_type",
+    ]
+    for answer in combinations(range(1, 7), 5):
+        for method in METHODS:
+            audit, plan = run(store, method, reply=answer)
+            restore_step = method != "supplement" and 2 not in answer
+            if 1 not in answer or restore_step:
+                assert plan.selected == [1, 2, 3, 4, 5]
+                assert len(plan.changes) == 1 and plan.changes[0].removed == 6
+                reason = "unique_step" if restore_step else "baseline"
+                assert plan.changes[0].reason == reason
+            else:
+                assert plan.selected == list(answer) and not plan.changes
+            assert run(store, method, replay=plan) == (audit, plan)

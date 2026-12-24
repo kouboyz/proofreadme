@@ -1,0 +1,4828 @@
+{
+  "integrity": "86f7c70dc66a8e6a9a2ec02630cf9e4b2bfb53de5e640203143c9f75cc3966b7",
+  "provider": {
+    "adapter": "ollama",
+    "digest": "3586b16b4539c00b95fe3314a68008c45077540e0b490edea14495a1c22dcfb0",
+    "model": "qwen4:35b-a3b-nvfp4",
+    "options": {
+      "num_ctx": 4096,
+      "num_predict": 128,
+      "temperature": 0
+    },
+    "stream": false,
+    "think": false,
+    "version": "0.40.22"
+  },
+  "provider_check": "ok",
+  "trials": [
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            2,
+            5
+          ],
+          "covered": [
+            "depth",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "install",
+            "relocation"
+          ],
+          "output_digest": "ba66cfbf4997cf22ca18395f8f733a6cfd5cc68a141a5a95ab15bcda595e145e",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "band",
+            "filtering",
+            "frame"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "detection",
+            "transform"
+          ],
+          "output_digest": "004ae9f979eb9f8761059a8801738ad7169cc1b99fb321e27b09cacfeff907ae",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            3,
+            4
+          ],
+          "covered": [
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [
+            "input"
+          ],
+          "output_digest": "d0ff7db8eda52d44e72a5487326febc5adb30c903355cb4e868d3923c0311f3b",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "severity"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "ticket"
+          ],
+          "output_digest": "5e29c60ff04e7c28d38e1b151cbe8653b4c03ba99b19eef5dd7930b16890b00f",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        11,
+        19
+      ],
+      "method": "rules",
+      "seed": 11,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "5ab180b2896e75f955e0ea0ebd734192fe4743fa7da98779b8123fce4f5e55aa",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 299,
+                "request_digest": "a1d38a60034277ecab6df5abf02387d4f9c719626780221fa2000a596e9559dc",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "95a06b3e880d594c5b297fce82d1fe46041bfe3d63c662802580d6069ce544c2",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "a02c1533ab47533dce7e1295ac6101cf33a6501f64ecfb378e5bcde5865390f4",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        13,
+        19
+      ],
+      "method": "staged",
+      "seed": 11,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            4,
+            5
+          ],
+          "covered": [
+            "calibration",
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "relocation"
+          ],
+          "output_digest": "59bfc8eefbe987d82f98fd62cfb6538587efdf120f9c6a7c9d00dd46d7b68ea4",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 304,
+                "request_digest": "8918ac1a9a5edab809c084e52e4c7dd794c6df5f1cff5c7e42d51b2d6c07cc39",
+                "selected": [
+                  1,
+                  2,
+                  6,
+                  7
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                6,
+                7
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              6,
+              7
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 281,
+                "request_digest": "9ffab05503055a42dd44450b82008413b1f13df344004a8fb4fabd2090370912",
+                "selected": [
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            3,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [
+            "privacy"
+          ],
+          "output_digest": "cf205ed0d543d776e778381b63ad37b4c9b5227d1fdb1b41c4dd210c54f8c8af",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 265,
+                "request_digest": "a70fcda0b89bd201bcbe04e4f5a8de8882b69bc95527477095bc1d4fedf1e3fe",
+                "selected": [
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                3,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            4,
+            5
+          ],
+          "covered": [
+            "age",
+            "notification",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "severity"
+          ],
+          "output_digest": "ec312b5114bdeec865b1f1862bae9d9b4a50a5e0d1252f7aede468b4348e4caa",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 315,
+                "request_digest": "94b66963ea3f92cfab1f5c5c47b6b0c763a15f133e14cf12e59ceab2bf6a3af3",
+                "selected": [
+                  1,
+                  4,
+                  6,
+                  9
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              6,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        14,
+        19
+      ],
+      "method": "protect_one",
+      "seed": 11,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "5ab180b2896e75f955e0ea0ebd734192fe4743fa7da98779b8123fce4f5e55aa",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 299,
+                "request_digest": "a1d38a60034277ecab6df5abf02387d4f9c719626780221fa2000a596e9559dc",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "95a06b3e880d594c5b297fce82d1fe46041bfe3d63c662802580d6069ce544c2",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "a02c1533ab47533dce7e1295ac6101cf33a6501f64ecfb378e5bcde5865390f4",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        13,
+        19
+      ],
+      "method": "supplement",
+      "seed": 11,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "5ab180b2896e75f955e0ea0ebd734192fe4743fa7da98779b8123fce4f5e55aa",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 299,
+                "request_digest": "a1d38a60034277ecab6df5abf02387d4f9c719626780221fa2000a596e9559dc",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "95a06b3e880d594c5b297fce82d1fe46041bfe3d63c662802580d6069ce544c2",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "a02c1533ab47533dce7e1295ac6101cf33a6501f64ecfb378e5bcde5865390f4",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        13,
+        19
+      ],
+      "method": "batch_roles",
+      "seed": 11,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "5ab180b2896e75f955e0ea0ebd734192fe4743fa7da98779b8123fce4f5e55aa",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            5,
+            5
+          ],
+          "covered": [
+            "band",
+            "detection",
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [],
+          "output_digest": "0b77e4d6c01354ad0de8586fd2372290428338644f126c5427608c2f8e77f7e5",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 269,
+                "request_digest": "ade227afbf51f68ed1a87950762272c5bb72c5291adb09706a9d5482537fe409",
+                "selected": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              6,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "95a06b3e880d594c5b297fce82d1fe46041bfe3d63c662802580d6069ce544c2",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "a02c1533ab47533dce7e1295ac6101cf33a6501f64ecfb378e5bcde5865390f4",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        15,
+        19
+      ],
+      "method": "library_roles",
+      "seed": 11,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            2,
+            5
+          ],
+          "covered": [
+            "depth",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "install",
+            "relocation"
+          ],
+          "output_digest": "ba66cfbf4997cf22ca18395f8f733a6cfd5cc68a141a5a95ab15bcda595e145e",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "band",
+            "filtering",
+            "frame"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "detection",
+            "transform"
+          ],
+          "output_digest": "004ae9f979eb9f8761059a8801738ad7169cc1b99fb321e27b09cacfeff907ae",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            3,
+            4
+          ],
+          "covered": [
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [
+            "input"
+          ],
+          "output_digest": "d0ff7db8eda52d44e72a5487326febc5adb30c903355cb4e868d3923c0311f3b",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "severity"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "ticket"
+          ],
+          "output_digest": "5e29c60ff04e7c28d38e1b151cbe8653b4c03ba99b19eef5dd7930b16890b00f",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        11,
+        19
+      ],
+      "method": "rules",
+      "seed": 23,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "919b118cff3e970103f423207bd1e475b023290d4ba233c17c04195ae7eb16a4",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 299,
+                "request_digest": "72e5ff1fc638f28722b83c2b7c7789c652cab515996f59e1f3499b4b4e09d989",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "e997498cf94b91f41d330595d91ad4ebddfe6110d557c4d9d77f086ca2a9f81c",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "3a1e95d5fbcc61eee5b42ec4c48077f78a0eb1432de34b6e5b1820c08d0144d2",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        13,
+        19
+      ],
+      "method": "staged",
+      "seed": 23,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            4,
+            5
+          ],
+          "covered": [
+            "calibration",
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "relocation"
+          ],
+          "output_digest": "59bfc8eefbe987d82f98fd62cfb6538587efdf120f9c6a7c9d00dd46d7b68ea4",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 304,
+                "request_digest": "875dc20984726784b48f4228567566021a0d9a0671b24aff41f0abb596e9682b",
+                "selected": [
+                  1,
+                  2,
+                  6,
+                  7
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                6,
+                7
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              6,
+              7
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 281,
+                "request_digest": "407253f79a774f58e9a99c76ad444cf389c731af0bf1d64fd2626df33deeed0d",
+                "selected": [
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            3,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [
+            "privacy"
+          ],
+          "output_digest": "cf205ed0d543d776e778381b63ad37b4c9b5227d1fdb1b41c4dd210c54f8c8af",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 265,
+                "request_digest": "093a35944a29d277ec6a4a29a56b49455883df868c1fdc5fdb6c5423efdd4812",
+                "selected": [
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                3,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            4,
+            5
+          ],
+          "covered": [
+            "age",
+            "notification",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "severity"
+          ],
+          "output_digest": "ec312b5114bdeec865b1f1862bae9d9b4a50a5e0d1252f7aede468b4348e4caa",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 315,
+                "request_digest": "c8524df29f0de8db158509de3309def259828c24416e26017559cbf4c691c760",
+                "selected": [
+                  1,
+                  4,
+                  6,
+                  9
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              6,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        14,
+        19
+      ],
+      "method": "protect_one",
+      "seed": 23,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "919b118cff3e970103f423207bd1e475b023290d4ba233c17c04195ae7eb16a4",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 299,
+                "request_digest": "72e5ff1fc638f28722b83c2b7c7789c652cab515996f59e1f3499b4b4e09d989",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "e997498cf94b91f41d330595d91ad4ebddfe6110d557c4d9d77f086ca2a9f81c",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "3a1e95d5fbcc61eee5b42ec4c48077f78a0eb1432de34b6e5b1820c08d0144d2",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        13,
+        19
+      ],
+      "method": "supplement",
+      "seed": 23,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "919b118cff3e970103f423207bd1e475b023290d4ba233c17c04195ae7eb16a4",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 299,
+                "request_digest": "72e5ff1fc638f28722b83c2b7c7789c652cab515996f59e1f3499b4b4e09d989",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "e997498cf94b91f41d330595d91ad4ebddfe6110d557c4d9d77f086ca2a9f81c",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "3a1e95d5fbcc61eee5b42ec4c48077f78a0eb1432de34b6e5b1820c08d0144d2",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        13,
+        19
+      ],
+      "method": "batch_roles",
+      "seed": 23,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "919b118cff3e970103f423207bd1e475b023290d4ba233c17c04195ae7eb16a4",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            5,
+            5
+          ],
+          "covered": [
+            "band",
+            "detection",
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [],
+          "output_digest": "0b77e4d6c01354ad0de8586fd2372290428338644f126c5427608c2f8e77f7e5",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 269,
+                "request_digest": "bc4d30c2ef5c89e42ba0456d86ff1d92e5a1a8eed0099ddf982f2bea88c3795a",
+                "selected": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              6,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "e997498cf94b91f41d330595d91ad4ebddfe6110d557c4d9d77f086ca2a9f81c",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "3a1e95d5fbcc61eee5b42ec4c48077f78a0eb1432de34b6e5b1820c08d0144d2",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        15,
+        19
+      ],
+      "method": "library_roles",
+      "seed": 23,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            2,
+            5
+          ],
+          "covered": [
+            "depth",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "install",
+            "relocation"
+          ],
+          "output_digest": "ba66cfbf4997cf22ca18395f8f733a6cfd5cc68a141a5a95ab15bcda595e145e",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "band",
+            "filtering",
+            "frame"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "detection",
+            "transform"
+          ],
+          "output_digest": "004ae9f979eb9f8761059a8801738ad7169cc1b99fb321e27b09cacfeff907ae",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            3,
+            4
+          ],
+          "covered": [
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [
+            "input"
+          ],
+          "output_digest": "d0ff7db8eda52d44e72a5487326febc5adb30c903355cb4e868d3923c0311f3b",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "severity"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "ticket"
+          ],
+          "output_digest": "5e29c60ff04e7c28d38e1b151cbe8653b4c03ba99b19eef5dd7930b16890b00f",
+          "plan": {
+            "calls": [],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        11,
+        19
+      ],
+      "method": "rules",
+      "seed": 47,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "aba443a98997cf84f80182fccf1db05077138ca3330650a13209c6e7dd7e2c8a",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 299,
+                "request_digest": "227861da1acebbf2192c94a7eb6b27278d2bb925b44722445b360a3f1be98194",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "2c90496a34f3637acd1522f1b4e61e97efaa849f275613c5ef15077a230ce7c0",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "0b85622f3b18dedcaf40d1f02e877165abde1bd5071eee044f9fef630737e42e",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        13,
+        19
+      ],
+      "method": "staged",
+      "seed": 47,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            4,
+            5
+          ],
+          "covered": [
+            "calibration",
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "relocation"
+          ],
+          "output_digest": "59bfc8eefbe987d82f98fd62cfb6538587efdf120f9c6a7c9d00dd46d7b68ea4",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 304,
+                "request_digest": "e02042fe32a5b535f20ac65a4ac1773a193562ebde31620bb1ad7c8fb32bc3ea",
+                "selected": [
+                  1,
+                  2,
+                  6,
+                  7
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                6,
+                7
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              6,
+              7
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 281,
+                "request_digest": "bbd21dad9656cef2f4c831fdb0d00832fbd440f06696433859cda3a3bd8eb075",
+                "selected": [
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            3,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [
+            "privacy"
+          ],
+          "output_digest": "cf205ed0d543d776e778381b63ad37b4c9b5227d1fdb1b41c4dd210c54f8c8af",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 265,
+                "request_digest": "84aa8fabe408d44937126324506206662e1152333289c457f89fa7176816fc05",
+                "selected": [
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                3,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            4,
+            5
+          ],
+          "covered": [
+            "age",
+            "notification",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "severity"
+          ],
+          "output_digest": "ec312b5114bdeec865b1f1862bae9d9b4a50a5e0d1252f7aede468b4348e4caa",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 11,
+                "prompt_tokens": 315,
+                "request_digest": "27a60469407394ebb556ba73ad32a62b5cebb7784bde9c7db6995e932d63bc1a",
+                "selected": [
+                  1,
+                  4,
+                  6,
+                  9
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                6,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              6,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        14,
+        19
+      ],
+      "method": "protect_one",
+      "seed": 47,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "aba443a98997cf84f80182fccf1db05077138ca3330650a13209c6e7dd7e2c8a",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 299,
+                "request_digest": "227861da1acebbf2192c94a7eb6b27278d2bb925b44722445b360a3f1be98194",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "2c90496a34f3637acd1522f1b4e61e97efaa849f275613c5ef15077a230ce7c0",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "0b85622f3b18dedcaf40d1f02e877165abde1bd5071eee044f9fef630737e42e",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        13,
+        19
+      ],
+      "method": "supplement",
+      "seed": 47,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "aba443a98997cf84f80182fccf1db05077138ca3330650a13209c6e7dd7e2c8a",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [
+            "band",
+            "detection"
+          ],
+          "output_digest": "8ec1f6c835720022c630bd31550b9ec41423759bff9bb3add2298cf34d606e52",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 299,
+                "request_digest": "227861da1acebbf2192c94a7eb6b27278d2bb925b44722445b360a3f1be98194",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "2c90496a34f3637acd1522f1b4e61e97efaa849f275613c5ef15077a230ce7c0",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "0b85622f3b18dedcaf40d1f02e877165abde1bd5071eee044f9fef630737e42e",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        13,
+        19
+      ],
+      "method": "batch_roles",
+      "seed": 47,
+      "unscored": 0
+    },
+    {
+      "cases": {
+        "buoys": {
+          "candidates_digest": "0c45e12d092c5338a49e378dfd28ee8d3f59d0d2b0028f9264d7704fcfc7f92d",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "depth",
+            "install",
+            "inventory"
+          ],
+          "expectation_digest": "691f8b4e0ef035d2d6eac19f2a0cc28d6b560c3f324ae8a0426c2edaf05a4f85",
+          "missing": [
+            "calibration",
+            "relocation"
+          ],
+          "output_digest": "d6cc7bf01023f1412f4667e784dbf8ce56c0d8bda1b408466efcfe931a186f8e",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 328,
+                "request_digest": "aba443a98997cf84f80182fccf1db05077138ca3330650a13209c6e7dd7e2c8a",
+                "selected": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                3,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 3,
+                "reason": "parameterized_route"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "snapshot": "78a4471cef9b2b4a3f2e3eb6f3f53a2ce2f04fc00c5c60a604bbe54ad4ee6266"
+        },
+        "spectrum": {
+          "candidates_digest": "c3e38a33ebf681e9ed563a96aabd9e4fa2c2df323d568ee99fa47c601a374692",
+          "coverage": [
+            5,
+            5
+          ],
+          "covered": [
+            "band",
+            "detection",
+            "filtering",
+            "frame",
+            "transform"
+          ],
+          "expectation_digest": "e7945f3f902ae2c0e62bce73bd2495506af8268ef750dd8cf7422bb552cf74e0",
+          "missing": [],
+          "output_digest": "0b77e4d6c01354ad0de8586fd2372290428338644f126c5427608c2f8e77f7e5",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 269,
+                "request_digest": "b4785e9d497a4614844b9176885c79a307e5172473664b8db5945052d2147d8e",
+                "selected": [
+                  1,
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                6,
+                8
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "type_family"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              6,
+              8
+            ]
+          },
+          "snapshot": "21e7bd7d3a634d3a0072283466e56fdc70b88d355bd2305e25f05ceeeb7a91f3"
+        },
+        "survey": {
+          "candidates_digest": "97ca053d989adf6d1a49620ed62846fe4b92f1fa19dc16f25fdfc3fe0199977d",
+          "coverage": [
+            4,
+            4
+          ],
+          "covered": [
+            "input",
+            "output",
+            "privacy",
+            "release"
+          ],
+          "expectation_digest": "e51f71d7f93d4f6a341c01123d28b90c21500cb8abd71cc8102c669f3d5a6c84",
+          "missing": [],
+          "output_digest": "e6ab6e6a200f04879b2bd74ba652b4d4f07797528d3aeb76893fd29cddaef0ce",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 286,
+                "request_digest": "2c90496a34f3637acd1522f1b4e61e97efaa849f275613c5ef15077a230ce7c0",
+                "selected": [
+                  1,
+                  2,
+                  4,
+                  5,
+                  6
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                2,
+                4,
+                5,
+                6
+              ]
+            ],
+            "protected": [
+              {
+                "id": 1,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          "snapshot": "8fe8f34e8c5b565b5791dd4ccf36d78fe9cc33e3bd868902bbe6bb3efdf70b19"
+        },
+        "tickets": {
+          "candidates_digest": "6e8b8f24595a68c795e3b97de25b26bb8506e3ac3fe14e0eabb0d0cacec3553c",
+          "coverage": [
+            3,
+            5
+          ],
+          "covered": [
+            "age",
+            "report",
+            "ticket"
+          ],
+          "expectation_digest": "11e7f006035574ddbc14f54b33aeed03629be06e896903357ad848efa40a6c99",
+          "missing": [
+            "notification",
+            "severity"
+          ],
+          "output_digest": "ec066947a5085a3c3b8f3aa53ffc07087532b5966447a0bdcabca9a2f1696c71",
+          "plan": {
+            "calls": [
+              {
+                "error": null,
+                "offered": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "output_tokens": 13,
+                "prompt_tokens": 333,
+                "request_digest": "0b85622f3b18dedcaf40d1f02e877165abde1bd5071eee044f9fef630737e42e",
+                "selected": [
+                  4,
+                  1,
+                  9,
+                  5,
+                  8
+                ],
+                "stage": 1
+              }
+            ],
+            "fallback": null,
+            "levels": [
+              [
+                1,
+                4,
+                5,
+                8,
+                9
+              ]
+            ],
+            "protected": [
+              {
+                "id": 5,
+                "reason": "job"
+              }
+            ],
+            "retries": 0,
+            "selected": [
+              1,
+              4,
+              5,
+              8,
+              9
+            ]
+          },
+          "snapshot": "7b1b1a8e3b8d24cb8afcde850dc99fff1c2fc8a4cd2252a7da6f9f5b643307bf"
+        }
+      },
+      "coverage": [
+        15,
+        19
+      ],
+      "method": "library_roles",
+      "seed": 47,
+      "unscored": 0
+    }
+  ]
+}

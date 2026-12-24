@@ -1185,7 +1185,7 @@ Phase 4・5cの再生、5b・5dの検証と判定、6bの変異検出も同じ�
 
 ### 5方式の新規測定
 
-`--hybrid` を付けた測定は `features-2` の5方式、付けない測定はPhase 6kの
+`--hybrid` を付けた測定は `features-2` の5方式、方式指定なしの測定はPhase 6kの
 `features-1` の3方式です。再生は版を自動判別します。導入済みのローカルモデルだけを使います。
 同じシードで同じ要求になっても、試行間・方式間の選定の使い回しは行いません。
 
@@ -1202,5 +1202,78 @@ uv run python -m tools.feature_experiment --hybrid --model "$model" \
 `levels` は途中の保護を含む残存ID、`selected` は最終掲載IDです。
 `comparison.json` の `trials[].results` で保護理由と独立照合の結果、段階ごとの残存、
 見本とAからの本文差分をたどれます。追加目標を達成しても通常生成や公開判定に反映しません。
+
+[READMEに戻る](README.md)
+
+## Phase 6mの再現手順
+
+[比較結果](docs/phase6m.md) · [補完の順序](docs/generation.md#phase-6mの選定後の補完) ·
+[採点と見送り](docs/evaluation.md#phase-6mの補完と最重要機能の採点) ·
+[別集計の合成4件](docs/phase6m-controls.md)
+
+### モデルなしで6方式を再生する
+
+Python 3.13とロック済みの依存を使います。通常テストは実モデル、OSSのアーカイブとも不要です。
+合成では比較・生成物を再計算し、追加4件では選定・採点と生成物のハッシュを照合します。
+
+```sh
+export UV_OFFLINE=1 UV_PYTHON_DOWNLOADS=never UV_CACHE_DIR="$PWD/.uv-cache"
+uv sync --locked
+mkdir -p reports
+out=$(mktemp -d "$PWD/reports/phase6m.XXXXXXXX")
+uv run pytest tests/test_supplement*.py tests/test_phase6m.py
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m compileall -q proofreadme tools tests
+for phase in phase6k phase6l phase6m
+do
+  saved="docs/experiments/$phase/synthetic"
+  uv run python -m tools.feature_experiment --recording "$saved/recording.json" \
+    --output-dir "$out/$phase/synthetic"
+  diff -r "$saved" "$out/$phase/synthetic"
+done
+```
+
+OSSでは[構文検査ツール](#markdownと図の検査)と[固定入力](#取得処理とオフライン利用)を用意します。
+各版で全見本とJSONを照合し、さらにAをPhase 6kと突き合わせます。
+
+```sh
+archives="$work/archives"
+parents="$work/parents"
+for phase in phase6k phase6l phase6m
+do
+  saved="docs/experiments/$phase/oss"
+  uv run python -m tools.feature_experiment --recording "$saved/recording.json" \
+    --archives "$archives" --parent-cache "$parents" --output-dir "$out/$phase/oss"
+  diff -r "$saved" "$out/$phase/oss"
+  diff -r docs/experiments/phase6k/oss/rules "$out/$phase/oss/rules"
+done
+reports/tools/node_modules/.bin/markdownlint-cli2 README.md development.md \
+  docs/generation.md docs/benchmark.md docs/evaluation.md \
+  docs/phase6l.md docs/phase6m*.md 'docs/experiments/phase6m/**/README.md'
+```
+
+[合成テストと回帰](#合成テストと回帰)の実構文検査、Phase 1〜3.5の反復と再採点、固定基準、
+図、Phase 4・5cの再生、5b・5dの検証と判定、6bの変異検出も引き続き確認します。
+
+### 6方式を新規に測定する
+
+`--post-select` で `features-3` を指定します。`--hybrid` と併用できません。
+出力先は未作成のディレクトリです。各シードでA、C、D1、E1、E2、E3の順に測定します。
+同じ要求が発生しても応答を再利用しません。終了コードは[従来どおり](#導入済みのollamaで測定する)です。
+
+```sh
+model=qwen4:35b-a3b-nvfp4
+uv run python -m tools.feature_experiment --post-select --model "$model" \
+  --output-dir "$out/live/synthetic"
+uv run python -m tools.feature_experiment --post-select --model "$model" \
+  --archives "$archives" --parent-cache "$parents" --output-dir "$out/live/oss"
+```
+
+合成180件と固定OSS90件の測定後、[追加4件の測定](docs/phase6m-controls.md#新規測定)を別途行います。
+`recording.json` の `trials.<方式>[回].cases.<ケース>.plan` で補完前後のIDと理由を、
+`comparison.json` の各ケースで採点後の増減とREADMEへのパスを確認できます。
+同一方式内で同じ本文と図は同じ見本を参照します。
 
 [READMEに戻る](README.md)
