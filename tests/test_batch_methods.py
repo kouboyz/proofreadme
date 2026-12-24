@@ -544,3 +544,31 @@ public class Other {{
             "ambiguous_batch_method"
         ] * conflict
         assert ("syncOrders" in {f[3] for f in batch(store)}) is not conflict
+
+
+@pytest.mark.parametrize("qualified", ["Job", "Bean"])
+def test_private_nested_prefix_does_not_hide_a_qualified_competitor(
+    tmp_path, qualified
+):
+    source(tmp_path)
+    flags = "package flags; public class Flags { public static int INFO; private static class org {} }"
+    source(tmp_path, flags, "src/main/java/flags/Flags.java")
+    other = FILE.replace("Config", "Other")
+    peer = f"""package demo;
+import org.springframework.context.annotation.Bean;
+import {CORE}.job.Job;
+public class Other {{
+    @Bean protected Job syncOrders() {{ return null; }}
+}}"""
+    if qualified == "Job":
+        peer = peer.replace("protected Job", f"protected {CORE}.job.Job")
+    else:
+        peer = peer.replace("@Bean", "@org.springframework.context.annotation.Bean")
+    for extra in ("", "import static flags.Flags.*;"):
+        store = analyze(
+            source(
+                tmp_path, peer.replace("public class", extra + "\npublic class"), other
+            )
+        )
+        assert [i.reason for i in store.unresolved] == ["ambiguous_batch_method"]
+        assert "syncOrders" not in generate(store)[1]["README.md"]
