@@ -130,14 +130,28 @@ def architecture(facts: list[Fact]) -> str:
         )
         pairs[f.subject, f.object].append(label)
     modules = sorted({m for pair in pairs for m in pair})
-    nodes = {name: f'm{i}["{name}"]' for i, name in enumerate(modules)}
-    graph, lines = ["```mermaid", "flowchart LR"], []
-    for (src, dst), labels in sorted(pairs.items()):
-        relation = " / ".join(labels)
-        graph.append(f'    {nodes[src]} -->|"{relation}"| {nodes[dst]}')
-        lines.append(f"- `{src}` から `{dst}` への {'、'.join(labels)}")
+    ids = {name: f"m{i}" for i, name in enumerate(modules)}
+    nodes = {name: f'{key}["{name}"]' for name, key in ids.items()}
+    ordered = sorted(pairs.items())
+
+    def edges(names: dict[str, str]) -> list[str]:
+        return [
+            f'    {names[src]} -->|"{" / ".join(labels)}"| {names[dst]}'
+            for (src, dst), labels in ordered
+        ]
+
+    graph = edges(nodes)
+    if any(len(line) > 80 for line in graph):
+        graph = [f"    {node}" for node in nodes.values()] + edges(ids)
+    lines = []
+    for (src, dst), labels in ordered:
+        parts = (f"- `{src}` から", f"`{dst}` への", "、".join(labels))
+        summary = " ".join(parts)
+        lines.append(summary if len(summary) <= 80 else "\n  ".join(parts))
     return "\n".join(
         [
+            "```mermaid",
+            "flowchart LR",
             *graph,
             "```",
             "",
