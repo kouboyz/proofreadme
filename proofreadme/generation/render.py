@@ -1,9 +1,11 @@
 """Japanese template. Resolve the ordered citations without choosing new facts."""
 
-from collections import defaultdict
+import re
+from collections import Counter, defaultdict
 from pathlib import PurePosixPath
 
 from ..analysis.evidence import Evidence, EvidenceStore, Execution, Fact
+from ..analysis.safety import SENSITIVE, safe_type
 from .contract import FEATURES, Audit, in_scope, tree_path
 from .validation import validate_selection
 
@@ -159,6 +161,45 @@ def command(f: Fact, *, tests: bool) -> str:
     )
 
 
+def sensitive_output(store: EvidenceStore, audit: Audit, files: dict[str, str]) -> bool:
+    """Only the cited Java code spans, with their exact spelling and multiplicity."""
+    if any(
+        SENSITIVE.search(text) for name, text in files.items() if name != "README.md"
+    ):
+        return True
+    markdown = files["README.md"]
+    if not SENSITIVE.search(markdown):
+        return False
+
+    facts = {f.id: f for f in store.facts}
+    refs = {e.id: e for e in store.evidence}
+    allowed = Counter()
+    for section in ("overview", "features", "tree"):
+        for citation in getattr(audit.sections, section):
+            fact, ref = facts[citation.fact_id], refs[citation.evidence_id]
+            if ref.extractor != "java":
+                continue
+            if section == "tree":
+                value = PurePosixPath(ref.file).name
+                owner = fact.object if fact.fact_type == "java_type" else fact.subject
+                if value != owner.rpartition(".")[2] + ".java":
+                    continue
+            elif fact.fact_type == "java_type":
+                owner = value = fact.object
+            else:
+                continue
+            if safe_type(owner, ref.file):
+                allowed[value] += 1
+
+    def protect(match: re.Match) -> str:
+        if allowed[match[1]]:
+            allowed[match[1]] -= 1
+            return "``"
+        return match[0]
+
+    return bool(SENSITIVE.search(re.sub(r"`([^`\n]+)`", protect, markdown)))
+
+
 def render(store: EvidenceStore, audit: Audit) -> dict[str, str]:
     facts = validate_selection(store, audit)
     refs = {e.id: e for e in store.evidence}
@@ -196,4 +237,6 @@ def render(store: EvidenceStore, audit: Audit) -> dict[str, str]:
             body = "\n\n".join(command(f, tests=False) for f in selected)
         blocks.extend([f"## {HEADINGS[section]}", body])
     files["README.md"] = "\n\n".join(blocks) + "\n"
+    if sensitive_output(store, audit, files):
+        raise ValueError("sensitive output")
     return files

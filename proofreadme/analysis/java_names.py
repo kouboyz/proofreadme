@@ -11,6 +11,7 @@ from tree_sitter import Language, Node, Parser
 
 from .evidence import Collector, SourceFile, Usage
 from .maven import LocalDependencies
+from .safety import MAX_VALUE
 
 if TYPE_CHECKING:
     from .scanner import Snapshot
@@ -213,7 +214,7 @@ class Unit:
             current, expanding = pending.pop()
             if current in seen:
                 continue
-            if len(current) > 512:
+            if len(current) > MAX_VALUE:
                 result.complete = False
                 continue
             seen.add(current)
@@ -418,10 +419,10 @@ def index_types(unit: Unit, root: Node) -> None:
     while pending:
         prefix, container = pending.pop()
         for name, node in type_declarations(container).items():
-            owner = prefix + name
-            if len(owner) > 512:
+            if len(prefix) + len(name) > MAX_VALUE:
                 unit.out.issue(unit.source.file, "unsafe_value", line(node))
                 continue
+            owner = prefix + name
             body = node.child_by_field_name("body")
             members, package_members = set(), set()
             nested = type_declarations(body)

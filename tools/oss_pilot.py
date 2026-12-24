@@ -12,8 +12,8 @@ from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 from proofreadme.analysis import analyze
-from proofreadme.analysis.evidence import SENSITIVE
 from proofreadme.generation import generate, json_text
+from proofreadme.generation.render import sensitive_output
 from proofreadme.publication_report import publication
 from proofreadme.verification import Context, run_verification
 from proofreadme.verification.checks import sections
@@ -131,6 +131,7 @@ def evaluate_preview(source, key, store, audit, files):
     overview = sections(body)["overview"].partition("\n")[2].strip()
     return {
         "claims": claims,
+        "java_name_signals": reference.java_name_signals({s.file for s in store.files}),
         "unchecked": statuses["unchecked"],
         "errors": [checked_count - statuses["supported"], checked_count],
         "features": features,
@@ -188,7 +189,7 @@ def measure(source, key, counts, output):
         if (
             audit.sections.build
             or audit.sections.test
-            or any(SENSITIVE.search(text) for text in files.values())
+            or sensitive_output(store, audit, files)
         ):
             raise ValueError("unsafe preview")
         if read_claims(sections(files["README.md"]), store, audit, files):

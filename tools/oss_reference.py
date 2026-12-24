@@ -33,6 +33,23 @@ class Reference:
                 node.tag = node.tag.split("}")[-1]
             self.poms[name] = xml
 
+    def java_name_signals(self, indexed):
+        """Count the two Phase 6h basename signals independently, never emit names."""
+        counts = {key: {"matched": 0, "indexed": 0} for key in ("token", "long_run")}
+        for name in self.files:
+            path = PurePosixPath(name)
+            if path.suffix != ".java":
+                continue
+            if re.search("token", path.stem, re.IGNORECASE):
+                reason = "token"
+            elif re.search(r"[a-z0-9_+-]{48}", path.stem, re.IGNORECASE):
+                reason = "long_run"
+            else:
+                continue
+            counts[reason]["matched"] += 1
+            counts[reason]["indexed"] += int(name in indexed)
+        return counts
+
     def declaration_scope(self, name):
         return self.imports.source_kind(
             PurePosixPath(name), self.owner(name), declaration=True

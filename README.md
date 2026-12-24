@@ -4,14 +4,20 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
-**Phase 6hでSpring Batchの代表宣言2件を概要と主要機能に掲載できました。**
-`importUserJob` と `step1` は、JobとStepを返すBean宣言メソッドの名前です。実行時の名前は未確認です。
-固定した公開OSS5件で、代表宣言の抽出は9/13件から11/13件、主要機能への掲載は3/13件から5/13件に増えました。
-見本の掲載事実37件に誤記・未測定はありません。公開判定は引き続き5件とも REJECT です。
+**Phase 6iで、固定OSS5件の安全検査が除外していたJavaファイル35件を解析目録に戻しました。**
+ファイル名と構文木の型宣言を照合し、`unsafe_name` は35件から0件になりました。
+合成例で通常の型名の誤検出は0/6件、機密相当の名前の見逃しは0/13件です。
+固定OSSに含まれる秘密値の総数は分かりません。
 
-[比較と出典](docs/phase6h.md) ·
-[Batchの変更前](docs/experiments/phase6h-before/batch/README.md) ·
-[変更後](docs/experiments/phase6h/batch/README.md) ·
+代表宣言の抽出は11/13件から12/13件に増えました。主要機能への掲載は **5/13件から4/13件** に減りました。
+JSON-javaで候補が増え、従来の並び順と5件の上限で `JSONArray` が枠外になったためです。
+見本の掲載事実は誤記0/37件、未測定0件です。5件とも抽出の未解決が残り、公開判定は REJECT です。
+
+[Phase 6iの結果と停止理由](docs/phase6i.md) ·
+[JSON-javaの変更前](docs/experiments/phase6h/json/README.md) ·
+[変更後](docs/experiments/phase6i/json/README.md) ·
+[安全検査の範囲](docs/architecture.md#javaファイル名と型宣言の安全検査) ·
+[BatchのBean宣言](docs/phase6h.md) ·
 [GuavaのJava import参照](docs/phase6g.md) ·
 [本番ソースの認識とAndroid Javaの除外](docs/phase6f.md) ·
 [テスト用途の分離](docs/phase6e.md) · [初回の評価](docs/phase6d.md) · [再解析の注意](docs/evidence-store.md#spring-batchの名前と出典)

@@ -16,6 +16,7 @@ from ..analysis.evidence import (
 from ..analysis.java import VERBS
 from ..analysis.maven import MAX_PARENT_DEPTH, TECH, source_path
 from ..analysis.records import FLAGS, GOALS, identifier, relative
+from ..analysis.safety import java_file, safe_fields
 from ..analysis.scanner import TOOLS, classify, declared_usage, module_for
 from .contract import (
     BADGES,
@@ -75,6 +76,8 @@ def check_ci(
         return bool(
             f.relation == "recorded"
             and f.object == ref.symbol
+            and safe(str(cmd.exit_code))
+            and (cmd.tests_run is None or safe(str(cmd.tests_run)))
             and cmd.tests_verified == (cmd.exit_code == 0 and (cmd.tests_run or 0) > 0)
             and identifier(f.object)
             and (not cmd.artifact or relative(cmd.artifact))
@@ -319,13 +322,21 @@ def check_inputs(store: EvidenceStore) -> None:
             usage = declared_usage(
                 path, src.module, roots[src.module], packages.get(ref.file, "")
             )
+        valid_path = relative(ref.file) or (
+            ref.extractor == "java"
+            and src.language == "Java"
+            and relative(str(path.parent))
+            and java_file(ref.file)
+            and ref.file == str(path)
+        )
         if not (
-            relative(ref.file)
+            valid_path
             and src.module == f.module
             and path.is_relative_to(f.module)
             and src.usage == usage
-            and safe(f.object)
-            and safe(f.subject)
+            and safe_fields(
+                ref.file, ref.extractor, f.relation, ref.symbol, f.subject, f.object
+            )
             and check_declaration(f, ref, src.usage, active)
         ):
             raise ValueError("invalid declaration")

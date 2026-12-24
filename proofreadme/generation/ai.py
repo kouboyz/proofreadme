@@ -9,7 +9,7 @@ from pydantic import Field
 from ..analysis.evidence import EvidenceStore
 from ..models import unique_keys
 from .contract import FEATURE_LIMIT, OVERVIEW_LIMIT, Audit, Citation
-from .selection import Pool, exclude, fixed
+from .selection import Pool, exclude, fixed, prepare
 from .validation import check_inputs
 
 Mode = Literal["features", "overview", "both"]
@@ -126,6 +126,8 @@ def choose(
     on_validated: Callable[[dict[str, list[int]]], None] | None = None,
 ) -> Audit:
     check_inputs(store)
+    if pool.candidates != prepare(store).candidates:
+        raise ValueError("invalid model candidates")
     payload, schema = request(pool, mode)
     for _ in range(3):
         try:

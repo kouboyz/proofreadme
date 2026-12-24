@@ -2,12 +2,16 @@
 
 import hashlib
 import json
-import re
 from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
 from ..models import Command, Record, Text, require_unique
+from . import safety
+
+# Retain the existing strict API for non-Java consumers.
+safe = safety.safe
+SENSITIVE = safety.SENSITIVE
 
 Usage = Literal["production", "test", "sample", "generated", "build", "unknown"]
 FileUsage = Usage | Literal["excluded"]
@@ -18,18 +22,6 @@ EXTRACTOR_VERSIONS: dict[Extractor, str] = {
     "batch_xml": "1",
     "ci": "1",
 }
-
-# Never serialize unbounded free text, exception details or source excerpts.
-SENSITIVE = re.compile(
-    r"password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|"
-    r"credential|bearer|token|gh[pousr]_|github_pat_|AKIA[A-Z0-9]{16}|"
-    r"sk[-_](?:live|test|proj)[_-]|sk-[a-z0-9_-]{12}|xox[baprs]-|AIza[\w-]{20}|[a-z0-9_+-]{48}",
-    re.IGNORECASE,
-)
-
-
-def safe(value: str) -> bool:
-    return 0 < len(value) <= 512 and not SENSITIVE.search(value)
 
 
 def digest(value: object) -> str:
@@ -194,7 +186,9 @@ class Collector:
         command: Execution | Command | None = None,
         technology: str | None = None,
     ) -> None:
-        if not all(safe(s) for s in (symbol, subject, target)):
+        if not safety.safe_fields(
+            source.file, extractor, relation, symbol, subject, target
+        ):
             self.issue(source.file, "unsafe_value", line)
             return
         claim = Claim(

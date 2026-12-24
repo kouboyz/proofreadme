@@ -2,11 +2,11 @@
 
 from dataclasses import dataclass, field
 
-from ..analysis.evidence import SENSITIVE, EvidenceStore, Execution
+from ..analysis.evidence import EvidenceStore, Execution
 from ..generation import render
 from ..generation.ai import SelectionAudit, reconstruct
 from ..generation.contract import FEATURE_LIMIT, Audit, Sections
-from ..generation.render import HEADINGS
+from ..generation.render import HEADINGS, sensitive_output
 from ..generation.selection import exclude, fixed, prepare
 from .claims import read_claims
 from .syntax import check_syntax
@@ -74,7 +74,7 @@ def check_bundle(
     if set(files) != set(canonical):
         result.fail("change_scope")
         return
-    if any(SENSITIVE.search(text) for text in files.values()):
+    if sensitive_output(store, audit, files):
         result.fail("sensitive_output")
         return
     if any(

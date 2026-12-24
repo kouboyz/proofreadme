@@ -10,8 +10,9 @@ from pathlib import Path, PurePosixPath
 from tree_sitter import Parser
 
 from .evidence import FileUsage, Issue, SourceFile, digest, safe
-from .java_names import JAVA, package_name
+from .java_names import JAVA, TYPE_DECLARATIONS, modifiers, package_name, text
 from .maven import SourceLayout, source_layouts
+from .safety import MAX_VALUE, java_file
 
 MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 64 * 1024 * 1024
@@ -42,6 +43,7 @@ class Snapshot:
     source_layouts: dict[str, SourceLayout] = field(default_factory=dict)
     excluded_java_modules: set[str] = field(default_factory=set)
     uncertain_java_names: set[str] = field(default_factory=set)
+    withheld_public_types: set[str] = field(default_factory=set)
     package_dependent: set[str] = field(default_factory=set)
 
 
@@ -128,33 +130,76 @@ def open_directory(path: Path) -> int:
     return fd
 
 
+class ReadError(Exception):
+    """A fixed reason code, without the path or OS error text."""
+
+
 def scan(repo: Path) -> Snapshot:
     contents: dict[str, str] = {}
     issues: list[Issue] = []
     directories = []
     paths = []
+    withheld: dict[PurePosixPath, tuple[str | None, set[str] | None]] = {}
+    parser = Parser(JAVA)
     size = count = 0
 
-    def read(fd: int, path: PurePosixPath) -> None:
+    def read(fd: int, path: PurePosixPath) -> str:
         nonlocal size
         flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
         with os.fdopen(os.open(path.name, flags, dir_fd=fd), "rb") as stream:
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-                issues.append(Issue(file=str(path), reason="unsafe_file"))
-                return
+                raise ReadError("unsafe_file")
             if info.st_size > min(MAX_FILE, MAX_TOTAL - size):
-                issues.append(Issue(file=str(path), reason="size_limit"))
-                return
+                raise ReadError("size_limit")
             data = stream.read(info.st_size)
             size += len(data)
             if (
                 len(data) != info.st_size
                 or os.fstat(stream.fileno()).st_size != info.st_size
             ):
-                issues.append(Issue(file=str(path), reason="changed_file"))
-                return
-            contents[str(path)] = data.decode("utf-8")
+                raise ReadError("changed_file")
+            return data.decode("utf-8")
+
+    def confirmed(fd: int, path: PurePosixPath) -> bool:
+        # No tentative name may enter the inventory or an error message.
+        try:
+            if not stat.S_ISREG(
+                os.stat(path.name, dir_fd=fd, follow_symlinks=False).st_mode
+            ):
+                return False
+            content = read(fd, path)
+        except (OSError, ReadError, UnicodeDecodeError):
+            withheld[path] = None, None
+            return False
+        root = parser.parse(content.encode()).root_node
+        if root.has_error:
+            withheld[path] = content, None
+            return False
+        matches = 0
+        public = set()
+        for node in root.named_children:
+            if node.type in TYPE_DECLARATIONS:
+                name = text(node.child_by_field_name("name"))
+                matches += name == path.stem
+                if any(m.type == "public" for m in modifiers(node)):
+                    public.add(name)
+        if matches != 1 or public - {path.stem}:
+            if public:
+                package = package_name(root)
+                # Bound before joining a potentially large package to each name.
+                prefix = package + "." if package else ""
+                rivals = {
+                    prefix + name
+                    for name in public
+                    if len(prefix) + len(name) <= MAX_VALUE
+                }
+                if rivals:
+                    withheld[path] = content, rivals
+            return False
+        paths.append(path)
+        contents[str(path)] = content
+        return True
 
     def walk(fd: int, directory: PurePosixPath) -> None:
         nonlocal count
@@ -169,7 +214,10 @@ def scan(repo: Path) -> Snapshot:
             if name.startswith(".") or name.lower() in SKIP:
                 continue
             path = directory / name
-            if not NAME.fullmatch(name) or not safe(str(path)):
+            valid_name = NAME.fullmatch(name)
+            if not valid_name or not safe(str(path)):
+                if valid_name and java_file(str(path)) and confirmed(fd, path):
+                    continue
                 issues.append(Issue(file=str(directory), reason="unsafe_name"))
                 continue
             try:
@@ -199,7 +247,9 @@ def scan(repo: Path) -> Snapshot:
                     if parse or path.suffix in LANGUAGES or name in TOOLS:
                         paths.append(path)
                     if parse:
-                        read(fd, path)
+                        contents[str(path)] = read(fd, path)
+            except ReadError as exc:
+                issues.append(Issue(file=str(path), reason=str(exc)))
             except UnicodeDecodeError:
                 issues.append(Issue(file=str(path), reason="invalid_encoding"))
             except OSError:
@@ -233,11 +283,10 @@ def scan(repo: Path) -> Snapshot:
     }
     snapshot = Snapshot("", directories, files, contents, issues)
     tests, snapshot.source_layouts = source_layouts(snapshot)
-    parser = Parser(JAVA)
-    for path in paths:
-        src = files[str(path)]
+
+    def assign(path: PurePosixPath, src: SourceFile, content: str | None) -> None:
         if path.name in TOOLS or path.name == "ci.json":
-            continue
+            return
         # A nested build owns its sources. An inferred src/ boundary does
         # not override a test directory registered by the enclosing build.
         owner = module_for(path, build_roots)
@@ -254,7 +303,7 @@ def scan(repo: Path) -> Snapshot:
             if owner != "." or declared:
                 src.module = owner
                 snapshot.excluded_java_modules.add(owner)
-            continue
+            return
         # Package peers must share an owner even when their path-based usages
         # differ. Assign ownership before applying any test exclusions.
         if declared:
@@ -266,34 +315,60 @@ def scan(repo: Path) -> Snapshot:
             for p in relative.parents
         ):
             src.usage = "test"
-            continue
+            return
         if not declared:
-            continue
+            return
         root = PurePosixPath(owner) / layout.directory
         src.usage = classify(path, module=owner)
         if src.usage == "production" or relative.is_relative_to("src/test/java"):
-            continue
+            return
         folders = path.parent.relative_to(root).parts
         if (
             not folders
             or any("-" in part or "." in part for part in folders)
             or classify(root / path.name, module=owner) != "production"
         ):
-            continue
-        if src.file not in contents:
+            return
+        if content is None:
             snapshot.uncertain_java_names.add(path.stem)
-            continue
-        tree = parser.parse(contents[src.file].encode())
+            return
+        tree = parser.parse(content.encode())
         package = package_name(tree.root_node)
         src.usage = declared_usage(path, owner, root, package)
         if src.usage == "production":
-            snapshot.package_dependent.add(src.file)
+            if src.file in files:
+                snapshot.package_dependent.add(src.file)
         elif tree.root_node.has_error and not any(
             node.type == "package_declaration" and not node.has_error
             for node in tree.root_node.named_children
         ):
             snapshot.uncertain_java_names.add(path.stem)
-    snapshot.id = digest(
-        [directories, list(files), hashes, [i.model_dump() for i in issues]]
-    )
+
+    for path in paths:
+        assign(path, files[str(path)], contents.get(str(path)))
+    identity = [directories, list(files), hashes, [i.model_dump() for i in issues]]
+    # Withheld files may still disprove import uniqueness. Apply the same Maven
+    # boundaries without adding their paths or contents to the exported inventory.
+    for path, (content, public) in withheld.items():
+        src = SourceFile(
+            file=str(path),
+            module=module_for(path, roots),
+            usage=classify(path),
+            language="Java",
+        )
+        assign(path, src, content)
+        if src.usage == "production":
+            if public is None:
+                snapshot.uncertain_java_names.add(path.stem)
+            else:
+                snapshot.withheld_public_types.update(public)
+    if withheld:
+        identity.extend(
+            [
+                sorted(snapshot.uncertain_java_names),
+                sorted(snapshot.withheld_public_types),
+                sorted(snapshot.excluded_java_modules),
+            ]
+        )
+    snapshot.id = digest(identity)
     return snapshot
