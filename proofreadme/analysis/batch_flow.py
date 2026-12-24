@@ -55,6 +55,10 @@ def resolved(unit: Unit, node: Node) -> str:
         or node.child_by_field_name("dimensions")
     ):
         return ""
+    return resolve_type(unit, typ)
+
+
+def resolve_type(unit: Unit, typ: Node) -> str:
     raw = qualified_name(typ)
     first = raw.partition(".")[0]
     if unit.shadowed(first) or (
@@ -69,6 +73,42 @@ def resolved(unit: Unit, node: Node) -> str:
     ):
         return ""
     return target
+
+
+def string_component(unit: Unit, param: Node) -> bool:
+    typ = param.child_by_field_name("type")
+    if (
+        not typ
+        or typ.type not in {"type_identifier", "scoped_type_identifier"}
+        or param.child_by_field_name("dimensions")
+        or unit.declared("java.lang.String")
+    ):
+        return False
+    raw = qualified_name(typ)
+    if raw == "java.lang.String":
+        return (
+            resolve_type(unit, typ) == raw
+            and not unit.static_conflict("java", unit.static_stars)
+            and not any(unit.declared(pkg + ".java") for pkg in unit.stars)
+        )
+    if raw != "String" or unit.shadowed(raw):
+        return False
+    if raw in unit.imports:
+        return unit.imports[raw] == "java.lang.String"
+    # An unknown on-demand import may also provide a String class.
+    return (
+        not unit.declared(unit.package + raw)
+        and not unit.static_conflict(raw, unit.static_stars)
+        and unit.stars <= {"java.lang"}
+    )
+
+
+def walk(node: Node):
+    pending = [node]
+    while pending:
+        current = pending.pop()
+        yield current
+        pending.extend(children(current))
 
 
 def creation(node: Node) -> bool:
@@ -143,7 +183,12 @@ def source_types(snapshot, store):
             continue
         root = parser.parse(source.encode()).root_node
         for node in children(root):
-            if node.type not in {"class_declaration", "record_declaration"}:
+            if node.type not in {
+                "class_declaration",
+                "record_declaration",
+                "interface_declaration",
+                "enum_declaration",
+            }:
                 continue
             owner = unit.package + name(node)
             body = node.child_by_field_name("body")
@@ -222,6 +267,11 @@ def transformed(unit, method, records):
     body = children(method.child_by_field_name("body"))
     if not body or body[-1].type != "return_statement" or not children(body[-1]):
         return
+    if any(
+        n.type in {"assignment_expression", "update_expression"}
+        for n in walk(method.child_by_field_name("body"))
+    ):
+        return
     aliases = {}
     for stmt in body[:-1]:
         if stmt.type == "expression_statement" and children(stmt):
@@ -246,7 +296,10 @@ def transformed(unit, method, records):
         aliases[name(decl)] = decl.child_by_field_name("value")
 
     def follow(node):
-        return aliases.get(text(node)) if node.type == "identifier" else node
+        if node.type != "identifier":
+            return node
+        value = aliases.get(text(node))
+        return value if value and value.end_byte < node.start_byte else None
 
     result = follow(children(body[-1])[0])
     if (
@@ -275,7 +328,23 @@ def transformed(unit, method, records):
         return upper[0][1], [field for field, _ in upper]
 
 
-def binding(bean, role, by_type):
+class Beans:
+    def __init__(self):
+        self.by_type = defaultdict(list)
+        self.uncertain = set()
+
+    def block(self, method):
+        typ = method.child_by_field_name("type")
+        if typ:
+            self.uncertain.add(qualified_name(typ).rpartition(".")[2])
+
+    def unique(self, typ):
+        choices = self.by_type.get(typ, [])
+        if typ and typ.rpartition(".")[2] not in self.uncertain and len(choices) == 1:
+            return choices[0]
+
+
+def binding(bean, role, beans):
     call = bean.calls.get(role)
     if not call or len(args(call)) != 1 or args(call)[0].type != "identifier":
         return
@@ -288,9 +357,7 @@ def binding(bean, role, by_type):
         m.type.endswith("annotation") for m in modifiers(params[0])
     ):
         return
-    choices = by_type.get(resolved(bean.unit, params[0]), [])
-    if len(choices) == 1:
-        return choices[0]
+    return beans.unique(resolved(bean.unit, params[0]))
 
 
 def collect(snapshot: Snapshot, store: EvidenceStore, emit, issue) -> None:
@@ -314,24 +381,42 @@ def collect(snapshot: Snapshot, store: EvidenceStore, emit, issue) -> None:
     for module, types in modules.items():
         records = {}
         processors = {}
-        by_type = defaultdict(list)
+        beans = Beans()
         counts = Counter()
         owners = Counter(owner for owner, _, _ in types)
         for owner, unit, node in types:
             file = unit.source.file
+            # A nested configuration or unresolved return type can compete
+            # for an injection point even when we cannot model its builder.
+            body = node.child_by_field_name("body")
+            for nested in walk(body):
+                if nested.type != "method_declaration" or (
+                    nested.parent == body and node.type == "class_declaration"
+                ):
+                    continue
+                if any(
+                    m.type.endswith("annotation")
+                    and qualified_name(m.child_by_field_name("name")).split(".")[-1]
+                    == "Bean"
+                    for m in modifiers(nested)
+                ):
+                    beans.block(nested)
+                    counts[name(nested)] += 1
             if node.type == "record_declaration":
                 params = children(node.child_by_field_name("parameters"))
                 if (
                     owners[owner] == 1
                     and not children(node.child_by_field_name("body"))
                     and all(
-                        text(p.child_by_field_name("type")) == "String"
+                        string_component(unit, p)
                         and safe(name(p))
                         and re.fullmatch(IDENT, name(p))
                         for p in params
                     )
                 ):
                     records[owner] = [name(p) for p in params]
+                continue
+            if node.type != "class_declaration":
                 continue
             methods = [
                 m
@@ -345,9 +430,7 @@ def collect(snapshot: Snapshot, store: EvidenceStore, emit, issue) -> None:
                 and owners[owner] == 1
                 and interfaces
                 and any(
-                    unit.qualify(qualified_name(t)) == ITEM + "ItemProcessor"
-                    and not unit.shadowed("ItemProcessor")
-                    and not unit.declared(ITEM + "ItemProcessor")
+                    resolve_type(unit, t) == ITEM + "ItemProcessor"
                     for t in children(interfaces[0])
                 )
             ):
@@ -360,6 +443,9 @@ def collect(snapshot: Snapshot, store: EvidenceStore, emit, issue) -> None:
                 counts[label] += 1
                 scope = replace(unit, local=unit.local | type_parameters(method))
                 result = resolved(scope, method)
+                if not result:
+                    beans.block(method)
+                    continue
                 calls, new = chain(method)
                 anchor = method.child_by_field_name("name")
                 symbol = label
@@ -386,13 +472,15 @@ def collect(snapshot: Snapshot, store: EvidenceStore, emit, issue) -> None:
                     )
                 ):
                     new = None
-                by_type[result].append(Bean(scope, method, result, ref, calls, new))
-        for group in by_type.values():
+                beans.by_type[result].append(
+                    Bean(scope, method, result, ref, calls, new)
+                )
+        for group in beans.by_type.values():
             for bean in group:
-                inspect(bean, module, records, processors, by_type, counts, emit, issue)
+                inspect(bean, module, records, processors, beans, counts, emit, issue)
 
 
-def inspect(bean, module, records, processors, by_type, counts, emit, issue):
+def inspect(bean, module, records, processors, beans, counts, emit, issue):
     file = bean.unit.source.file
     result = bean.result
     calls = bean.calls
@@ -435,7 +523,7 @@ def inspect(bean, module, records, processors, by_type, counts, emit, issue):
         else:
             unresolved("uppercase")
     elif result in BATCH_RESULTS["Job"]:
-        step = binding(bean, "start", by_type)
+        step = binding(bean, "start", beans)
         if (
             bean.ref
             and builder == BUILDERS["JobBuilder"]
@@ -491,7 +579,7 @@ def inspect(bean, module, records, processors, by_type, counts, emit, issue):
             ("processor", processors, None),
             ("writer", {WRITER}, ITEM + "database.builder.JdbcBatchItemWriterBuilder"),
         ):
-            target = binding(bean, role, by_type)
+            target = binding(bean, role, beans)
             if (
                 target
                 and target.result in allowed

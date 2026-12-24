@@ -59,7 +59,7 @@ def main() -> int:
     score_parser.add_argument("--dataset", type=Path, default=Path("fixtures"))
     score_parser.add_argument("--output", **output)
     generate_parser = commands.add_parser(
-        "generate", help="根拠からREADMEと掲載記録を生成"
+        "generate", allow_abbrev=False, help="根拠からREADMEと掲載記録を生成"
     )
     inputs = generate_parser.add_mutually_exclusive_group()
     inputs.add_argument("--repo", type=Path, help="対象1件（既定は現在のディレクトリ）")
