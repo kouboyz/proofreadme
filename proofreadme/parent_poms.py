@@ -45,7 +45,9 @@ class ParentPin(Record):
         return self
 
 
-def _regular_bytes(directory: Path, name: str) -> bytes:
+def _regular_bytes(
+    directory: Path, name: str, *, installed_manifest: bool = False
+) -> bytes:
     # Import here because scanning Maven projects also uses the pin schema.
     from .analysis.scanner import open_directory
 
@@ -60,7 +62,8 @@ def _regular_bytes(directory: Path, name: str) -> bytes:
             if (
                 not os.path.samestat(entry, info)
                 or not stat.S_ISREG(info.st_mode)
-                or info.st_nlink != 1
+                or info.st_nlink < 1
+                or (not installed_manifest and info.st_nlink != 1)
                 or info.st_size > LIMIT
             ):
                 raise ValueError("invalid parent input")
@@ -74,7 +77,9 @@ def _regular_bytes(directory: Path, name: str) -> bytes:
 
 def pins() -> dict[str, ParentPin]:
     """Trust only the installed allowlist, never metadata in a target or cache."""
-    raw = _regular_bytes(MANIFEST.parent, MANIFEST.name)
+    # uv may hard-link wheel contents to its cache. This exception is only
+    # for our packaged allowlist, never for user-supplied parent POMs.
+    raw = _regular_bytes(MANIFEST.parent, MANIFEST.name, installed_manifest=True)
     try:
         records = json.loads(raw, object_pairs_hook=unique_keys)
     except RecursionError:

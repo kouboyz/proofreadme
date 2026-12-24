@@ -989,6 +989,10 @@ uv run --offline python -m tools.fetch_parents "$work/parents"
 出典を確認してください。対象のPOMやキャッシュ内のメタデータを使って固定表を更新しません。
 対象リポジトリ、外部POMの本文、キャッシュをGitに追加しません。
 
+uvが配布物をハードリンクで導入した場合も、同梱の固定表は読み取れます。
+利用者が渡す親POMのキャッシュは引き続き、複数のハードリンクを持つファイルを拒否します。
+`uv run --offline pytest tests/test_parent_cli.py tests/test_parent_poms.py` で両方の条件を確認できます。
+
 単独解析には `analyze --repo "$source" --parent-cache "$work/parents"` を使います。
 検証時も `verify-readme` に同じ `--parent-cache` を指定し、
 取得記録には外部親を含めた `snapshot` を使います。
