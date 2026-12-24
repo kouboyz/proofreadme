@@ -4,15 +4,17 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
-**Phase 6iで、固定OSS5件の安全検査が除外していたJavaファイル35件を解析目録に戻しました。**
-ファイル名と構文木の型宣言を照合し、`unsafe_name` は35件から0件になりました。
-合成例で通常の型名の誤検出は0/6件、機密相当の名前の見逃しは0/13件です。
-固定OSSに含まれる秘密値の総数は分かりません。
+**Phase 6jで、固定OSSのRESTとBatchの外部親POMをオフラインで解決し、
+Javaの設定や依存宣言など11件の事実を追加しました。**
+5件合計の `unresolved_parent` は5件から3件になりました。親で指定されたBOMの取込などが
+新たに見つかり、未解決全体は345件から461件に増えました。公開判定は全件REJECTです。
 
-代表宣言の抽出は11/13件から12/13件に増えました。主要機能への掲載は **5/13件から4/13件** に減りました。
-JSON-javaで候補が増え、従来の並び順と5件の上限で `JSONArray` が枠外になったためです。
-見本の掲載事実は誤記0/37件、未測定0件です。5件とも抽出の未解決が残り、公開判定は REJECT です。
+[REST](docs/experiments/phase6j/rest/README.md) と
+[Batch](docs/experiments/phase6j/batch/README.md) の見本にMavenバッジと
+`pom.xml` が加わりました。代表宣言の抽出は12/13件、掲載は4/13件で変わりません。
+掲載事実は誤記0/39件、未測定0件です。依存の版や実際の動作はこの採点の範囲外です。
 
+[Phase 6jの比較と残課題](docs/phase6j.md) · [外部親POMの準備](development.md#phase-6jの再現手順) ·
 [Phase 6iの結果と停止理由](docs/phase6i.md) ·
 [JSON-javaの変更前](docs/experiments/phase6h/json/README.md) ·
 [変更後](docs/experiments/phase6i/json/README.md) ·
@@ -72,7 +74,9 @@ uv run --offline python -m proofreadme evaluate-benchmark --output reports/bench
 cmp fixtures/benchmark/baseline.json reports/benchmark.json
 ```
 
-`analyze` には解析対象のディレクトリだけを渡し、JSONはその外に保存します。
+`analyze` は既定では対象ディレクトリだけを読みます。外部親を使う場合は、
+[固定した4件](proofreadme/parent_pins.json)を別途取得し、`analyze` と `verify-readme` に
+同じ `--parent-cache` を指定します。解析結果のJSONは両方の入力の外に保存します。
 `reports/evidence.json` の `facts` から `evidence_id` を引くと、宣言の場所と抽出器をたどれます。
 たとえば `api` と `batch` はどちらも `common` を参照し、Kafkaはテスト専用です。対象コードやビルドは実行しません。
 
