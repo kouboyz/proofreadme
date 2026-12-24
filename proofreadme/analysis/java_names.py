@@ -298,10 +298,10 @@ class Unit:
                 return targets[0]
         return ""
 
-    def batch_candidate(self, name: str) -> bool:
+    def spring_candidate(self, name: str) -> bool:
         """An import or qualified use can signal intent even when shadowed."""
         simple = name.rpartition(".")[2]
-        if simple not in BATCH_RESULTS and simple not in BUILDERS:
+        if simple not in SPRING_BEAN_TYPES:
             return False
         targets = SPRING_BEAN_TYPES[simple]
         if "." in name:
@@ -309,6 +309,18 @@ class Unit:
         if name in self.imports:
             return not self.imports[name] or self.imports[name] in targets
         return any(t.rpartition(".")[0] in self.stars for t in targets)
+
+    def possible_spring_type(self, name: str) -> bool:
+        """An ambiguous wildcard can hide a competitor. A known local type cannot."""
+        if "." in name:
+            return self.qualify(name) in SPRING_NAMES
+        if (
+            name in self.local
+            or self.declared(self.static_imports.get(name, ""))
+            or (name not in self.imports and self.declared(self.package + name))
+        ):
+            return False
+        return self.spring_candidate(name)
 
     def qualify(self, name: str) -> str:
         # JLS 6.4.1, 7.5. A member type can shadow even a single import.
@@ -323,7 +335,12 @@ class Unit:
                 or first in self.imports
                 or self.declared(self.package + first)
                 or any(
-                    self.declared(pkg + "." + first)
+                    (
+                        self.declared(pkg + "." + first)
+                        and (
+                            not self.declared(pkg) or self.static_conflict(first, {pkg})
+                        )
+                    )
                     or (self.has_bases(pkg) and first in self.inherited(pkg).names)
                     for pkg in self.stars | self.static_stars
                 )
@@ -346,9 +363,10 @@ class Unit:
 
     def annotations(
         self, node: Node, *, report: bool = True
-    ) -> tuple[dict[str, Node], bool]:
+    ) -> tuple[dict[str, Node], bool, bool]:
         annotations = {}
         unresolved = False
+        possible_bean = False
         for mod in modifiers(node):
             if mod.type not in {"annotation", "marker_annotation"}:
                 continue
@@ -362,20 +380,13 @@ class Unit:
             ):
                 unresolved = True
                 self.out.issue(self.source.file, "unresolved_annotation", line(mod))
-            elif (
-                report
-                and not resolved
-                and simple == "Bean"
-                and (
-                    name == BEAN
-                    or self.imports.get(name) in {BEAN, ""}
-                    or BEAN.rpartition(".")[0] in self.stars
-                )
-            ):
-                self.out.issue(self.source.file, "unresolved_annotation", line(mod))
+            elif not resolved and simple == "Bean" and self.spring_candidate(name):
+                possible_bean |= self.possible_spring_type(name)
+                if report:
+                    self.out.issue(self.source.file, "unresolved_annotation", line(mod))
             if resolved:
                 annotations[resolved] = mod
-        return annotations, unresolved
+        return annotations, unresolved, possible_bean
 
 
 def read_imports(unit: Unit, root: Node, references: list[Reference]) -> None:

@@ -236,7 +236,8 @@ def spring_batch(
     kind = simple.lower()
     name = method.child_by_field_name("name")
     key = (src.module, src.usage, kind, text(name))
-    candidate = unit.batch_candidate(result)
+    signature = replace(unit, local=unit.local | type_parameters(method))
+    candidate = signature.possible_spring_type(result)
     if candidate:
         methods.counts[key] += 1
     if not eligible:
@@ -245,11 +246,12 @@ def spring_batch(
     body = method.child_by_field_name("body")
     creation = returned_builder(body) if body else None
     builder = batch_type(creation) if creation else ""
-    if not (candidate or unit.batch_candidate(builder)):
+    if not candidate and not (
+        builder.rpartition(".")[2] in BUILDERS and unit.spring_candidate(builder)
+    ):
         return
 
     # A block-local class can hide the builder, but not the return type.
-    signature = replace(unit, local=unit.local | type_parameters(method))
     if creation and signature.qualify(result) in BATCH_RESULTS[simple]:
         local = {
             name
@@ -313,7 +315,7 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
         )
         if unit.incomplete_scope:
             continue
-        annotations, ambiguous_base = unit.annotations(node)
+        annotations, ambiguous_base, _ = unit.annotations(node)
         body = node.child_by_field_name("body")
         member = replace(
             unit,
@@ -327,9 +329,13 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
                 continue
             mods = {m.type for m in modifiers(method)}
             eligible = not mods.intersection({"private", "protected"})
-            attrs, ambiguous_method = member.annotations(method, report=eligible)
-            if BEAN in attrs:
-                spring_batch(member, owner, method, methods, eligible=eligible)
+            attrs, ambiguous_method, possible_bean = member.annotations(
+                method, report=eligible
+            )
+            if BEAN in attrs or possible_bean:
+                spring_batch(
+                    member, owner, method, methods, eligible=eligible and BEAN in attrs
+                )
             if (
                 eligible
                 and not ambiguous_base

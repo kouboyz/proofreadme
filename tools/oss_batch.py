@@ -6,10 +6,8 @@ from pathlib import PurePosixPath
 from .oss_imports import (
     IDENTIFIER,
     IMPORT,
-    additional_tests,
     code,
     declaration,
-    literal,
 )
 
 CORE = "org.springframework.batch.core"
@@ -24,51 +22,58 @@ CHAIN = rf"(?:\s*{CALL})*\s*\.build\(\);"
 
 def source_kind(reference, name):
     path = PurePosixPath(name)
-    if path.is_relative_to("android"):
-        return "excluded"
-    module = reference.owner(name)
-    boundary = next(
-        (p for p in path.parents if p in reference.imports.boundaries), None
-    )
-    relative = path.relative_to(module)
-    if boundary is None:
-        # Single-unit synthetic inputs have no build file.
-        if relative.is_relative_to("src/test"):
-            return "test_source"
-        if len(relative.parts) == 1 or relative.is_relative_to("src/main/java"):
-            return "production"
-        return "unchecked"
+    scope = reference.declaration_scope(name)
+    if scope != "production":
+        return scope
+    if any(p in reference.imports.boundaries for p in path.parents):
+        return scope
+    # A standalone synthetic witness must be a single unit or use the
+    # conventional main tree. An arbitrary directory does not prove ownership.
+    if len(path.parts) == 1 or path.is_relative_to("src/main/java"):
+        return scope
+    return "unchecked"
 
-    project = reference.poms.get(str(boundary / "pom.xml"))
-    if boundary != PurePosixPath(module) or project is None or project.tag != "project":
-        return "unchecked"
-    if len(project.findall("build")) > 1 or len(project.findall("parent")) > 1:
-        return "unchecked"
-    if reference.imports.layouts.get(module) is not None:
-        return reference.imports.source_kind(path, module)
 
-    # The pinned Batch project has an external parent. Allow the conventional
-    # local tree only when the parent is explicitly external and the local
-    # layout is unambiguous. Never fall back across a nested build.
-    tests = project.findall("build/testSourceDirectory")
-    roots = project.findall("build/sourceDirectory")
-    if len(tests) > 1 or len(roots) > 1:
-        return "unchecked"
-    for node in [*tests, *additional_tests(project, False)]:
-        if literal(node) in relative.parents:
-            return "test_source"
-    if relative.is_relative_to("src/test"):
-        return "test_source"
-    parent = project.find("parent")
-    if (
-        parent is None
-        or parent.findtext("relativePath", "../pom.xml").strip()
-        or not all(v and "$" not in v for v in reference.coordinates(parent))
-        or (roots and literal(roots[0]) != PurePosixPath("src/main/java"))
-        or not relative.is_relative_to("src/main/java")
-    ):
-        return "unchecked"
-    return "production"
+def competing_method(body, signature):
+    """Only disregard a peer when its own declaration rules out a collision."""
+    bean = r"@\s*(?:[\w$]+\s*\.\s*)*Bean\b"
+    matches = list(signature.finditer(body))
+    if not matches or not re.search(bean, body):
+        return False
+    if len(matches) != 1:
+        return True
+    match = matches[0]
+    # Inspect direct members of a single class. Annotation arguments may
+    # contain array initializers, so ignore braces inside parentheses.
+    start = depth = parentheses = classes = 0
+    member = None
+    local = set()
+    for mark in re.finditer(r"[(){};]", body):
+        token = mark[0]
+        if token == "(":
+            parentheses += 1
+        elif token == ")":
+            parentheses -= 1
+        elif not parentheses:
+            header = body[start : mark.start()]
+            if token == "{" and not depth:
+                classes += 1
+            if depth == 1 and token != "}":
+                if start <= match.start() < mark.start():
+                    member = body[start : match.start()]
+                if token == "{":
+                    local.update(TYPE.findall(header))
+            depth += (token == "{") - (token == "}")
+            start = mark.end()
+    if classes != 1 or member is None or parentheses or depth:
+        return True
+    if not re.search(bean, member):
+        return False
+    result = match[1]
+    if member.rstrip().endswith("."):
+        return True
+    # A nested type or method type parameter hides an unused Spring import.
+    return result not in local and not re.search(rf"<\s*{result}\s*>\s*$", member)
 
 
 def shadowed(reference, path, targets, signature):
@@ -88,12 +93,14 @@ def shadowed(reference, path, targets, signature):
         prefix = "".join(package[1].split()) + "." if package else ""
         if any(prefix + t in targets for t in TYPE.findall(body)):
             return True
-        if reference.owner(path) == reference.owner(name) and signature.search(body):
+        if reference.owner(path) == reference.owner(name) and competing_method(
+            body, signature
+        ):
             return True
     return False
 
 
-def supported_layout(reference, path, lines, owner, kind, value, literal):
+def supported_layout(reference, path, lines, owner, kind, value, literal, qualified):
     """Only simple public classes with ordinary, single-type imports."""
     body = "\n".join(lines)
     name = kind.title()
@@ -112,10 +119,15 @@ def supported_layout(reference, path, lines, owner, kind, value, literal):
         expected.add(f"{CORE}.{kind}.builder.{builder}")
     else:
         peers.add(owner[0].rpartition(".")[0] + "." + builder)
-    if not literal:
+    if qualified:
+        # A type named org can hide the first component of the apparent FQN.
+        if any(i.endswith(".org") for i in imports) or owner[0].endswith(".org"):
+            return False
+        peers.update({owner[0].rpartition(".")[0] + ".org", REPOSITORY})
+    elif not literal:
         expected.add(REPOSITORY)
     short = {t.split(".")[-1] for t in expected}
-    signature = re.compile(rf"\b{name}\s+{re.escape(value)}\s*\(")
+    signature = re.compile(rf"\b({name})\s+{re.escape(value)}\s*\(")
     return (
         {i for i in imports if i.split(".")[-1] in short} == expected
         and re.fullmatch(rf"public class {IDENTIFIER}\s*{{", lines[owner[1] - 1])
@@ -124,6 +136,34 @@ def supported_layout(reference, path, lines, owner, kind, value, literal):
         and len(signature.findall(body)) == 1
         and not shadowed(reference, path, expected | peers, signature)
     )
+
+
+def parameter_types(parameters):
+    """Read names only at the ends of complete formal declarations."""
+    if not parameters.strip():
+        return {}
+    formals = {}
+    start = depth = 0
+    for index, token in enumerate(parameters + ","):
+        if token == "<":
+            depth += 1
+        elif token == ">":
+            depth -= 1
+            if depth < 0:
+                raise ValueError("unmatched generic")
+        elif token == "," and not depth:
+            formal = re.fullmatch(
+                rf"(?:final\s+)?({IDENTIFIER}(?:\.{IDENTIFIER})*(?:\s*<.+>)?)\s+({IDENTIFIER})",
+                parameters[start:index].strip(),
+                re.DOTALL,
+            )
+            if not formal or formal[2] in formals:
+                raise ValueError("unsupported or duplicate parameter")
+            formals[formal[2]] = formal[1]
+            start = index + 1
+    if depth:
+        raise ValueError("unclosed generic")
+    return formals
 
 
 def check_bean(reference, item, groups):
@@ -156,7 +196,7 @@ def check_bean(reference, item, groups):
         item.get("technology") != "Spring Batch"
         or type(line) is not int
         or item.get("symbol", value if literal else None) != value
-        or (literal and line <= start)
+        or (literal and line < start)
         or (
             not literal
             and (item["relation"] != f"declares_{kind}_bean" or line != start)
@@ -164,11 +204,13 @@ def check_bean(reference, item, groups):
     ):
         return WRONG
 
-    raw = reference.files[path].read_text()
     try:
-        # A literal next to an identifier is not whitespace. Preserve a
-        # non-identifier token without retaining any of the literal's value.
-        lines = code(raw, literal_marker='""')
+        raw = reference.files[path].read_text()
+        # Keep only the exact expected literal, never matches inside comments,
+        # text blocks or another string. Other literals remain non-identifiers.
+        lines = code(
+            raw, literal_marker='""', expected_literal=f'"{value}"' if literal else None
+        )
         owner = declaration(lines)
         if not owner or not 2 <= start <= len(lines) or owner[1] >= start:
             return "unchecked"
@@ -177,52 +219,57 @@ def check_bean(reference, item, groups):
         prefix = "\n".join(lines[: start - 2])
         if prefix.count("{") - prefix.count("}") != 1:
             return "unchecked"
-        if not supported_layout(reference, path, lines, owner, kind, value, literal):
-            return "unchecked"
     except ValueError:
         return "unchecked"
 
     name = kind.title()
     builder = name + "Builder"
-    if lines[start - 2].strip() != "@Bean":
+    if not re.fullmatch(r"@\s*Bean", lines[start - 2].strip()):
         return WRONG
-    # Match the actual text (including a possible literal) only for a real,
-    # unmasked signature. Never accept another return or a nested block.
-    signature = rf"public\s+{name}\s+{re.escape(value)}\("
+    signature = rf"public\s+{name}\s+{re.escape(value)}\s*\("
     if not re.match(signature, lines[start - 1].strip()):
         return WRONG
-    source = raw.split("\n") if literal else lines
-    method = "\n".join(source[start - 1 :]).split("}", 1)[0].strip()
+    method = "\n".join(lines[start - 1 :]).split("}", 1)[0].strip()
     match = re.fullmatch(
         signature
-        + rf"([\w\s.,<>$]*)\)\s*{{\s*return\s+new\s+{builder}\(([^(){{}};]*)\)"
+        + rf"([\w\s.,<>$]*)\)\s*{{\s*return\s+new\s+{builder}\s*\(\s*([^(){{}};]*)\)"
         + CHAIN,
         method,
     )
     if not match:
         return "unchecked"
     parameters, argument = match.groups()
+    argument = argument.strip()
+    qualified = False
     if literal:
         if line != start + method.count("\n", 0, match.start(2)):
             return WRONG
-        if not re.fullmatch(rf'"{re.escape(value)}"(?:,\s*{IDENTIFIER})?', argument):
+        # An unsupported expression cannot prove that a name is wrong.
+        token = re.fullmatch(rf'("[^"]*")(?:\s*,\s*{IDENTIFIER})?', argument)
+        if not token:
+            return WRONG if re.fullmatch(IDENTIFIER, argument) else "unchecked"
+        if token[1] != f'"{value}"':
             return WRONG
     else:
-        # code() masks comments with whitespace. Trim only the edges so that
-        # separate tokens (including a split identifier) cannot become one.
-        argument = argument.strip()
         if not re.fullmatch(IDENTIFIER, argument):
             return "unchecked"
-        occurrences = re.findall(IDENTIFIER, parameters).count(argument)
-        if not occurrences:
-            return WRONG
-        formal = re.search(
-            rf"(?:^|,)\s*(?:final\s+)?({IDENTIFIER}(?:\.{IDENTIFIER})*)"
-            rf"\s+{re.escape(argument)}\s*(?:,|$)",
-            parameters,
-        )
-        if occurrences != 1 or not formal:
+        try:
+            formals = parameter_types(parameters)
+        except ValueError:
             return "unchecked"
-        if formal[1] not in {"JobRepository", REPOSITORY}:
+        if argument not in formals:
             return WRONG
+        repository = formals[argument]
+        if "<" in repository:
+            return "unchecked"
+        if repository not in {"JobRepository", REPOSITORY}:
+            return WRONG
+        qualified = repository == REPOSITORY
+    try:
+        if not supported_layout(
+            reference, path, lines, owner, kind, value, literal, qualified
+        ):
+            return "unchecked"
+    except ValueError:
+        return "unchecked"
     return "supported"

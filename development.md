@@ -716,7 +716,7 @@ done
 ## Phase 6gの再現手順
 
 この節の実測は [#17](https://github.com/kouboyz/proofreadme/pull/17) の
-`972d2bb37f66bd7e6f576f108a27ff7e93240c3a` で再現します。
+`f8967b182e0ca1604fa03dd6735ab6bcf6d2e48d` で再現します。
 
 [独立照合の仕様](docs/evaluation.md#phase-6gのjava参照の照合) · [5件の結果と出典](docs/phase6g.md)
 
@@ -771,6 +771,7 @@ diff -u docs/experiments/phase6f/comparison.json "$work/phase6g/comparison.json"
 [追加レビュー](docs/phase6h.md#追加レビューでの再評価)の合成例は、競合するBeanの可視性・用途を変更し、
 公開候補と診断の差を検査します。独立照合では抽出済みの事実を固定し、Builderの引数表記、
 テストルートやビルド境界を変更して、誤記・未測定・網羅率の分母と分子も照合します。
+ワイルドカードの追加、独自型・型引数による名前の隠蔽、明示名の行、親座標の重複も検査します。
 
 ```sh
 export UV_OFFLINE=1
@@ -800,7 +801,7 @@ Phase 6hのルートで、#17のコードを含むGit履歴と新規出力先を
 両方に現行の `tools` と同じ構文検査ツールを使い、未掲載の抽出結果も同じ条件で照合します。
 
 ```sh
-base=972d2bb37f66bd7e6f576f108a27ff7e93240c3a
+base=f8967b182e0ca1604fa03dd6735ab6bcf6d2e48d
 out=$(mktemp -d "$work/phase6h.XXXXXXXX")
 mkdir -p "$out/base/reports"
 git archive "$base" proofreadme | tar -x -C "$out/base"
@@ -829,7 +830,7 @@ diff -u "$out/phase6h-before-first/batch/README.md" "$out/phase6h-first/batch/RE
 最後の `diff -u` だけが差分を表示し、終了コード1になります。
 比較JSONではBatchと合計だけが変わります。解析時間と最大RSSは `metrics.json` に分けています。
 
-追加修正だけの影響は、修正前の#18（`01e2539`）、#17取り込み直後（`e4d77da`）、修正後の
+直近の追加修正だけの影響は、修正前の#18（`9f689c8`）、#17取り込み直後（`420ae8e`）、修正後の
 各版で上記の `phase6h` 側を新規出力先に2回ずつ実行し、同じ保存結果と比較します。
 計測値以外の差分はありません。
 

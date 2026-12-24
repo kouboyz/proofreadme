@@ -6,7 +6,7 @@ from pathlib import PurePosixPath
 from xml.etree import ElementTree as ET
 
 from .oss_batch import check_bean
-from .oss_imports import JavaImports
+from .oss_imports import BUILD_FILES, JavaImports, code
 from .oss_sources import DATA
 
 
@@ -15,11 +15,7 @@ class Reference:
         self.files = {
             path.relative_to(root).as_posix(): path
             for path in root.rglob("*")
-            if path.is_file()
-            and (
-                path.suffix == ".java"
-                or path.name in {"pom.xml", "build.gradle", "build.gradle.kts"}
-            )
+            if path.is_file() and (path.suffix == ".java" or path.name in BUILD_FILES)
         }
         self.imports = JavaImports(self)
         self.poms = {}
@@ -114,11 +110,20 @@ class Reference:
                 )
             else:
                 bean = {"job": "Job", "step": "Step"}[kind]
+                lines = (
+                    code(self.files[path].read_text(), literal_marker='""')
+                    if path in self.files
+                    else []
+                )
                 ok = (
-                    f"import org.springframework.batch.core.{kind}.{bean};" in lines
+                    2 <= line <= len(lines)
+                    and f"import org.springframework.batch.core.{kind}.{bean};" in lines
                     and "import org.springframework.context.annotation.Bean;" in lines
-                    and lines[line - 2].strip() == "@Bean"
-                    and f"public {bean} {value}(" in lines[line - 1]
+                    and re.fullmatch(r"@\s*Bean", lines[line - 2].strip())
+                    and re.match(
+                        rf"\s*public\s+{bean}\s+{re.escape(value)}\s*\(",
+                        lines[line - 1],
+                    )
                 )
             if not ok or self.test_source(path):
                 raise ValueError("invalid reference anchor")

@@ -8,6 +8,13 @@ import re
 from functools import cached_property
 from pathlib import PurePosixPath
 
+BUILD_FILES = {
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "settings.gradle",
+    "settings.gradle.kts",
+}
 IDENTIFIER = r"[A-Za-z_$][A-Za-z0-9_$]*"
 QUALIFIED = rf"{IDENTIFIER}(?:\.{IDENTIFIER})+"
 PACKAGE = re.compile(rf"package[ \t]+({IDENTIFIER}(?:\.{IDENTIFIER})*);")
@@ -25,11 +32,13 @@ MASK = re.compile(
 )
 
 
-def code(text, *, literal_marker=" "):
+def code(text, *, literal_marker=" ", expected_literal=None):
     def mask(match):
         token = match[0]
         if len(token) == 1 or (token.startswith("/*") and not token.endswith("*/")):
             raise ValueError("incomplete Java token")
+        if token == expected_literal and token.startswith('"'):
+            return token
         marker = " " if token.startswith("/") else literal_marker
         return marker + "\n" * token.count("\n")
 
@@ -221,7 +230,7 @@ class JavaImports:
             if (
                 allow_external
                 and str(root) == module
-                and source is None
+                and source in {None, PurePosixPath("src/main/java")}
                 and not relative
             ):
                 break
@@ -256,7 +265,7 @@ class JavaImports:
         return {
             path.parent
             for path in map(PurePosixPath, self.reference.files)
-            if path.name in {"pom.xml", "build.gradle", "build.gradle.kts"}
+            if path.name in BUILD_FILES
         }
 
     def source_kind(self, path, module, *, declaration=False):
@@ -266,8 +275,13 @@ class JavaImports:
         owner = next((p for p in path.parents if p in self.boundaries), None)
         if owner is None and declaration:
             # The standalone declaration pilot also accepts plain source trees.
-            if any(p.parts[-3:] == ("src", "test", "java") for p in path.parents):
-                return "test_source"
+            # Only the outer source set is significant. A package within
+            # src/main/java may itself contain the segments src.test.java.
+            for parent in reversed(path.parents):
+                if parent.parts[-3:] == ("src", "main", "java"):
+                    return "production"
+                if parent.parts[-3:] == ("src", "test", "java"):
+                    return "test_source"
             return "test_source" if path.is_relative_to("src/test") else "production"
         if owner != PurePosixPath(module):
             return "unchecked"
