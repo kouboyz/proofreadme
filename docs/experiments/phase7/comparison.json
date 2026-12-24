@@ -1,0 +1,1167 @@
+{
+  "cases": [
+    {
+      "analysis_misses": [],
+      "case": "api",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "create",
+        "lookup",
+        "change",
+        "confirm",
+        "cancel"
+      ],
+      "format": "standard",
+      "included": [
+        "lookup",
+        "cancel"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "fixed",
+      "mock_calls": 0,
+      "preview": false,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [
+        "create",
+        "change",
+        "confirm"
+      ],
+      "snapshot": "4e241e4f508b9f0eba01eaf15135f622ffd1a0698d179b0ea5d6252e69934de6",
+      "tokens": null,
+      "unknown": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "api",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "create",
+        "lookup",
+        "change",
+        "confirm",
+        "cancel"
+      ],
+      "format": "custom",
+      "included": [
+        "lookup",
+        "cancel"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "fixed",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [
+        "create",
+        "change",
+        "confirm"
+      ],
+      "snapshot": "4e241e4f508b9f0eba01eaf15135f622ffd1a0698d179b0ea5d6252e69934de6",
+      "tokens": null,
+      "unknown": [
+        7,
+        9,
+        11,
+        13,
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "api",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "create",
+        "lookup",
+        "change",
+        "confirm",
+        "cancel"
+      ],
+      "format": "standard",
+      "included": [
+        "create",
+        "lookup",
+        "change",
+        "confirm",
+        "cancel"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "direct",
+      "mock_calls": 2,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "4e241e4f508b9f0eba01eaf15135f622ffd1a0698d179b0ea5d6252e69934de6",
+      "tokens": null,
+      "unknown": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "api",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "create",
+        "lookup",
+        "change",
+        "confirm",
+        "cancel"
+      ],
+      "format": "custom",
+      "included": [
+        "create",
+        "lookup",
+        "change",
+        "confirm",
+        "cancel"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "direct",
+      "mock_calls": 2,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "4e241e4f508b9f0eba01eaf15135f622ffd1a0698d179b0ea5d6252e69934de6",
+      "tokens": null,
+      "unknown": [
+        7,
+        9,
+        11,
+        13,
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "api",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "create",
+        "lookup",
+        "change",
+        "confirm",
+        "cancel"
+      ],
+      "format": "standard",
+      "included": [
+        "create",
+        "lookup",
+        "change",
+        "confirm",
+        "cancel"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "agent",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "4e241e4f508b9f0eba01eaf15135f622ffd1a0698d179b0ea5d6252e69934de6",
+      "tokens": null,
+      "unknown": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "api",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "create",
+        "lookup",
+        "change",
+        "confirm",
+        "cancel"
+      ],
+      "format": "custom",
+      "included": [
+        "create",
+        "lookup",
+        "change",
+        "confirm",
+        "cancel"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "agent",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "4e241e4f508b9f0eba01eaf15135f622ffd1a0698d179b0ea5d6252e69934de6",
+      "tokens": null,
+      "unknown": [
+        7,
+        9,
+        11,
+        13,
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "batch",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "format": "standard",
+      "included": [],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "fixed",
+      "mock_calls": 0,
+      "preview": false,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "snapshot": "6956c846910c52b9410f76945dcaf1e0bfcd637213a94afef9aaf4281a0e51b4",
+      "tokens": null,
+      "unknown": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "batch",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "format": "custom",
+      "included": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "fixed",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "6956c846910c52b9410f76945dcaf1e0bfcd637213a94afef9aaf4281a0e51b4",
+      "tokens": null,
+      "unknown": [
+        13,
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "batch",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "format": "standard",
+      "included": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "direct",
+      "mock_calls": 1,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "6956c846910c52b9410f76945dcaf1e0bfcd637213a94afef9aaf4281a0e51b4",
+      "tokens": null,
+      "unknown": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "batch",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "format": "custom",
+      "included": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "direct",
+      "mock_calls": 1,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "6956c846910c52b9410f76945dcaf1e0bfcd637213a94afef9aaf4281a0e51b4",
+      "tokens": null,
+      "unknown": [
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "batch",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "format": "standard",
+      "included": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "agent",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "6956c846910c52b9410f76945dcaf1e0bfcd637213a94afef9aaf4281a0e51b4",
+      "tokens": null,
+      "unknown": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "batch",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "format": "custom",
+      "included": [
+        "input",
+        "transform",
+        "output",
+        "chunk"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "agent",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "6956c846910c52b9410f76945dcaf1e0bfcd637213a94afef9aaf4281a0e51b4",
+      "tokens": null,
+      "unknown": [
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "library",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "money"
+      ],
+      "format": "standard",
+      "included": [
+        "money"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "fixed",
+      "mock_calls": 0,
+      "preview": false,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "ee67a02f73c9268bd3be8c5c2c16c1579b94bd5ad39425b5291606e4da0d7578",
+      "tokens": null,
+      "unknown": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "library",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "money"
+      ],
+      "format": "custom",
+      "included": [
+        "money"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "fixed",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "ee67a02f73c9268bd3be8c5c2c16c1579b94bd5ad39425b5291606e4da0d7578",
+      "tokens": null,
+      "unknown": [
+        7,
+        9,
+        11,
+        13,
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "library",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "money"
+      ],
+      "format": "standard",
+      "included": [
+        "money"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "direct",
+      "mock_calls": 1,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "ee67a02f73c9268bd3be8c5c2c16c1579b94bd5ad39425b5291606e4da0d7578",
+      "tokens": null,
+      "unknown": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "library",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "money"
+      ],
+      "format": "custom",
+      "included": [
+        "money"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "direct",
+      "mock_calls": 1,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "ee67a02f73c9268bd3be8c5c2c16c1579b94bd5ad39425b5291606e4da0d7578",
+      "tokens": null,
+      "unknown": [
+        7,
+        9,
+        11,
+        13,
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "library",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "money"
+      ],
+      "format": "standard",
+      "included": [
+        "money"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "agent",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "ee67a02f73c9268bd3be8c5c2c16c1579b94bd5ad39425b5291606e4da0d7578",
+      "tokens": null,
+      "unknown": [
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "library",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "money"
+      ],
+      "format": "custom",
+      "included": [
+        "money"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "agent",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "ee67a02f73c9268bd3be8c5c2c16c1579b94bd5ad39425b5291606e4da0d7578",
+      "tokens": null,
+      "unknown": [
+        7,
+        9,
+        11,
+        13,
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [
+        "export"
+      ],
+      "case": "mixed",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "lookup",
+        "export"
+      ],
+      "format": "standard",
+      "included": [
+        "lookup"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "fixed",
+      "mock_calls": 0,
+      "preview": false,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "fac7e0a8ea7b865b4415fbfbdfcb88ec606fd34092871a427e6a439329dd2301",
+      "tokens": null,
+      "unknown": [
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [
+        "export"
+      ],
+      "case": "mixed",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "lookup",
+        "export"
+      ],
+      "format": "custom",
+      "included": [
+        "lookup"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "fixed",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "fac7e0a8ea7b865b4415fbfbdfcb88ec606fd34092871a427e6a439329dd2301",
+      "tokens": null,
+      "unknown": [
+        7,
+        9,
+        11,
+        13,
+        15
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [
+        "export"
+      ],
+      "case": "mixed",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "lookup",
+        "export"
+      ],
+      "format": "standard",
+      "included": [
+        "lookup"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "direct",
+      "mock_calls": 1,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "fac7e0a8ea7b865b4415fbfbdfcb88ec606fd34092871a427e6a439329dd2301",
+      "tokens": null,
+      "unknown": [
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [
+        "export"
+      ],
+      "case": "mixed",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "lookup",
+        "export"
+      ],
+      "format": "custom",
+      "included": [
+        "lookup"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "direct",
+      "mock_calls": 1,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "fac7e0a8ea7b865b4415fbfbdfcb88ec606fd34092871a427e6a439329dd2301",
+      "tokens": null,
+      "unknown": [
+        7,
+        9,
+        11,
+        13,
+        15
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [
+        "export"
+      ],
+      "case": "mixed",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "lookup",
+        "export"
+      ],
+      "format": "standard",
+      "included": [
+        "lookup"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "agent",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "fac7e0a8ea7b865b4415fbfbdfcb88ec606fd34092871a427e6a439329dd2301",
+      "tokens": null,
+      "unknown": [
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [
+        "export"
+      ],
+      "case": "mixed",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [
+        "lookup",
+        "export"
+      ],
+      "format": "custom",
+      "included": [
+        "lookup"
+      ],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "agent",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "fac7e0a8ea7b865b4415fbfbdfcb88ec606fd34092871a427e6a439329dd2301",
+      "tokens": null,
+      "unknown": [
+        7,
+        9,
+        11,
+        13,
+        15
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "sparse",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [],
+      "format": "standard",
+      "included": [],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "fixed",
+      "mock_calls": 0,
+      "preview": false,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "eaab35821fce4e7e1ad174e99cd0fa99b692d011e1bbf778740aecc5c00202be",
+      "tokens": null,
+      "unknown": [
+        "badges",
+        "overview",
+        "features",
+        "tree",
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "sparse",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [],
+      "format": "custom",
+      "included": [],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "fixed",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "eaab35821fce4e7e1ad174e99cd0fa99b692d011e1bbf778740aecc5c00202be",
+      "tokens": null,
+      "unknown": [
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "sparse",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [],
+      "format": "standard",
+      "included": [],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "direct",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "eaab35821fce4e7e1ad174e99cd0fa99b692d011e1bbf778740aecc5c00202be",
+      "tokens": null,
+      "unknown": [
+        "badges",
+        "overview",
+        "features",
+        "tree",
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "sparse",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [],
+      "format": "custom",
+      "included": [],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "direct",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "eaab35821fce4e7e1ad174e99cd0fa99b692d011e1bbf778740aecc5c00202be",
+      "tokens": null,
+      "unknown": [
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15,
+        19
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "sparse",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [],
+      "format": "standard",
+      "included": [],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "agent",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "eaab35821fce4e7e1ad174e99cd0fa99b692d011e1bbf778740aecc5c00202be",
+      "tokens": null,
+      "unknown": [
+        "badges",
+        "overview",
+        "features",
+        "tree",
+        "architecture",
+        "build",
+        "test"
+      ],
+      "untraceable": []
+    },
+    {
+      "analysis_misses": [],
+      "case": "sparse",
+      "completed": true,
+      "cost": null,
+      "errors": [],
+      "expected": [],
+      "format": "custom",
+      "included": [],
+      "inference_seconds": null,
+      "inferences": 0,
+      "method": "agent",
+      "mock_calls": 0,
+      "preview": true,
+      "publication": null,
+      "reinference_change": null,
+      "rerender": true,
+      "selection_misses": [],
+      "snapshot": "eaab35821fce4e7e1ad174e99cd0fa99b692d011e1bbf778740aecc5c00202be",
+      "tokens": null,
+      "unknown": [
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15,
+        19
+      ],
+      "untraceable": []
+    }
+  ],
+  "completed": 30,
+  "controls": {
+    "altered_template": "rejected",
+    "crossed_io": "wrong_evidence",
+    "execution_failure": "failed",
+    "invalid_model": "retry_limit",
+    "schedule": "unsupported_text",
+    "stale": "rejected"
+  },
+  "failed": 0,
+  "planned": 30,
+  "source": "synthetic_mock_replay",
+  "totals": [
+    {
+      "analysis_misses": 1,
+      "completed": 5,
+      "errors": 0,
+      "expected": 12,
+      "format": "standard",
+      "included": 4,
+      "method": "fixed",
+      "mock_calls": 0,
+      "planned": 5,
+      "rerender": 5,
+      "selection_misses": 7,
+      "unknown": 17,
+      "unscored": 0,
+      "untraceable": 0
+    },
+    {
+      "analysis_misses": 1,
+      "completed": 5,
+      "errors": 0,
+      "expected": 12,
+      "format": "custom",
+      "included": 8,
+      "method": "fixed",
+      "mock_calls": 0,
+      "planned": 5,
+      "rerender": 5,
+      "selection_misses": 3,
+      "unknown": 28,
+      "unscored": 0,
+      "untraceable": 0
+    },
+    {
+      "analysis_misses": 1,
+      "completed": 5,
+      "errors": 0,
+      "expected": 12,
+      "format": "standard",
+      "included": 11,
+      "method": "direct",
+      "mock_calls": 5,
+      "planned": 5,
+      "rerender": 5,
+      "selection_misses": 0,
+      "unknown": 17,
+      "unscored": 0,
+      "untraceable": 0
+    },
+    {
+      "analysis_misses": 1,
+      "completed": 5,
+      "errors": 0,
+      "expected": 12,
+      "format": "custom",
+      "included": 11,
+      "method": "direct",
+      "mock_calls": 5,
+      "planned": 5,
+      "rerender": 5,
+      "selection_misses": 0,
+      "unknown": 27,
+      "unscored": 0,
+      "untraceable": 0
+    },
+    {
+      "analysis_misses": 1,
+      "completed": 5,
+      "errors": 0,
+      "expected": 12,
+      "format": "standard",
+      "included": 11,
+      "method": "agent",
+      "mock_calls": 0,
+      "planned": 5,
+      "rerender": 5,
+      "selection_misses": 0,
+      "unknown": 17,
+      "unscored": 0,
+      "untraceable": 0
+    },
+    {
+      "analysis_misses": 1,
+      "completed": 5,
+      "errors": 0,
+      "expected": 12,
+      "format": "custom",
+      "included": 11,
+      "method": "agent",
+      "mock_calls": 0,
+      "planned": 5,
+      "rerender": 5,
+      "selection_misses": 0,
+      "unknown": 27,
+      "unscored": 0,
+      "untraceable": 0
+    }
+  ]
+}

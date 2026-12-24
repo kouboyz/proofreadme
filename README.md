@@ -20,23 +20,24 @@ README、`badges/`（該当時）、掲載記録 `audit.json`、出典 `evidence
 未確認欄は `missing`、解析の未解決件数は `unresolved` です。
 [終了コードと検証手順](development.md#phase-7aの再現手順)も参照してください。
 
-### 普段のエージェントに依頼する
+## 普段のエージェントに依頼する
 
 > Proofreadmeで、このリポジトリのREADMEを作って。書式は手元のbatch.mdを使って。
 
 承認済みの会話で依頼します。[共通スキル](proofreadme/SKILL.md)を使えば、
 そのエージェントが案を作り、CLIが照合します。別のモデルやAPIキーは不要です。
 
-| 利用先 | 任意の個人登録 | 明示して使う例 |
-| --- | --- | --- |
-| Codex | `proofreadme agent install-skill codex` | `$proofreadme このリポジトリのREADMEを作って` |
-| Claude Code | `proofreadme agent install-skill claude` | `/proofreadme batch.md の書式を使って` |
-| GitHub Copilot CLI | `proofreadme agent install-skill copilot` | 「proofreadme スキルを使ってREADMEを作って」 |
+- Codex は `proofreadme agent install-skill codex` で登録します。
+  会話で `$proofreadme このリポジトリのREADMEを作って` と依頼します。
+- Claude Code は `proofreadme agent install-skill claude` で登録します。
+  会話で `/proofreadme batch.md の書式を使って` と依頼します。
+- GitHub Copilot CLI は `proofreadme agent install-skill copilot` で登録します。
+  会話で「proofreadme スキルを使ってREADMEを作って」と依頼します。
 
 登録せずに、会話で `proofreadme agent prepare` と `proofreadme agent render` を使うよう
 [手順を指定](development.md#phase-7fの再現手順)することもできます。
 
-### 手元のMarkdownを使う
+## 手元のMarkdownを使う
 
 `proofreadme generate --template ~/Documents/batch.md` はファイルをその都度読みます。
 たとえば空の `## 概要` を埋め、`## 連絡先` に書いた本文を保ちます。
@@ -48,7 +49,7 @@ README、`badges/`（該当時）、掲載記録 `audit.json`、出典 `evidence
 確認できた同じStepのCSV列、変換、登録先をAIなしで表示します。
 [合成例で試す手順](development.md#phase-7dの再現手順)もあります。
 
-### CLIから直接AIを使う場合
+## CLIから直接AIを使う場合
 
 同じインストールのまま、利用を承認した接続先とモデルを自分の環境変数に設定します。
 たとえばローカルに導入したモデルなら `export PROOFREADME_MODEL=ollama:demo:7b` のように
@@ -58,6 +59,15 @@ README、`badges/`（該当時）、掲載記録 `audit.json`、出典 `evidence
 採用した説明案は出典と照合し、[モデルなしで再描画](development.md#phase-7eの再現手順)できます。
 `--ai` を省いた場合と `--no-ai` は、設定後も固定ルールで動作します。
 [4種類の接続設定と送信範囲](development.md#phase-7cの再現手順)を事前に確認してください。
+
+## Phase 7の比較結果
+
+合成5件、3方式、2書式の30条件で、READMEとバッジの再描画が一致しました。
+合成Batchでは入力・変換・出力・チャンクサイズの4項目を固定ルールで確認できました。
+直接接続と会話の比較には模擬応答を使いました。実モデルでの改善は未測定です。
+
+[3方式と生成例](docs/phase7-comparison.md) · [固定OSSでの照合](docs/phase7-batch.md) ·
+[再現手順](development.md#phase-7gの再現手順)
 
 ## Phase 6nの主要機能の選定
 

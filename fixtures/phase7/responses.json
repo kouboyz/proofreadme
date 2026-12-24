@@ -1,0 +1,429 @@
+{
+  "api": {
+    "custom": {
+      "descriptions": [
+        {
+          "evidence": [
+            "f_3f5cda335aef8299c497d100ff53f32233f5f50dc3c8f89bdac9f8f492265af8",
+            "f_c031722c91758da2e52b773ebe49f71a941cbaefc6c607c13756dd145545641e"
+          ],
+          "field": "3",
+          "text": "`DELETE /reservations/{id}` と `DELETE /reservations/{id}/guests/{guestId}` の HTTP マッピングを宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_3f5cda335aef8299c497d100ff53f32233f5f50dc3c8f89bdac9f8f492265af8"
+          ],
+          "field": "5",
+          "text": "HTTP マッピング `DELETE /reservations/{id}` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_1abdfadf993dc70ad468e4c745aeaf442a0a06aa44d36103c6e2ca74b811f93a"
+          ],
+          "field": "5",
+          "text": "HTTP マッピング `GET /reservations` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_76126c416759b89a8c21fee6d5e3d7c69941e86954d300e1fd69ae7e0c56bdbc"
+          ],
+          "field": "5",
+          "text": "HTTP マッピング `PATCH /reservations/{id}/dates` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_8331ecf9bd6cb417af7b2184d7159a9f03c1e5afbc32ee0fb2a5f9e537696cf1"
+          ],
+          "field": "5",
+          "text": "HTTP マッピング `POST /reservations` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_794644d11e945c3e45efc9422ef374cf85c7bfe0cda385b53135eb8b24220492"
+          ],
+          "field": "5",
+          "text": "HTTP マッピング `POST /reservations/{id}/confirm` を宣言しています。"
+        }
+      ],
+      "features": [
+        1,
+        4,
+        13,
+        14,
+        15
+      ],
+      "snapshot": "4e241e4f508b9f0eba01eaf15135f622ffd1a0698d179b0ea5d6252e69934de6",
+      "template_id": "739a2dc2808a026ab32ae0a8ea4892e31d77f46112bfc3b0bd8e00d7994e1847",
+      "version": "proposal-1"
+    },
+    "standard": {
+      "descriptions": [
+        {
+          "evidence": [
+            "f_3f5cda335aef8299c497d100ff53f32233f5f50dc3c8f89bdac9f8f492265af8",
+            "f_c031722c91758da2e52b773ebe49f71a941cbaefc6c607c13756dd145545641e"
+          ],
+          "field": "overview",
+          "text": "`DELETE /reservations/{id}` と `DELETE /reservations/{id}/guests/{guestId}` の HTTP マッピングを宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_3f5cda335aef8299c497d100ff53f32233f5f50dc3c8f89bdac9f8f492265af8"
+          ],
+          "field": "features",
+          "text": "HTTP マッピング `DELETE /reservations/{id}` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_1abdfadf993dc70ad468e4c745aeaf442a0a06aa44d36103c6e2ca74b811f93a"
+          ],
+          "field": "features",
+          "text": "HTTP マッピング `GET /reservations` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_76126c416759b89a8c21fee6d5e3d7c69941e86954d300e1fd69ae7e0c56bdbc"
+          ],
+          "field": "features",
+          "text": "HTTP マッピング `PATCH /reservations/{id}/dates` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_8331ecf9bd6cb417af7b2184d7159a9f03c1e5afbc32ee0fb2a5f9e537696cf1"
+          ],
+          "field": "features",
+          "text": "HTTP マッピング `POST /reservations` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_794644d11e945c3e45efc9422ef374cf85c7bfe0cda385b53135eb8b24220492"
+          ],
+          "field": "features",
+          "text": "HTTP マッピング `POST /reservations/{id}/confirm` を宣言しています。"
+        }
+      ],
+      "features": [
+        1,
+        4,
+        13,
+        14,
+        15
+      ],
+      "snapshot": "4e241e4f508b9f0eba01eaf15135f622ffd1a0698d179b0ea5d6252e69934de6",
+      "template_id": "ja-1",
+      "version": "proposal-1"
+    }
+  },
+  "batch": {
+    "custom": {
+      "descriptions": [
+        {
+          "evidence": [
+            "f_d2a25966eb91df0a0dd5c13097cdb00440dab40234f2112d1d6d5d2e3cfa074f",
+            "f_e5fb0ade961a220a10c4b7091690dd3a7c46663b52bb25c74dba6f1fda7fd617",
+            "b_3c536ccecdadc932e33b14f985a7470cd29e1505677ae53da1848bf50fc0d9fd",
+            "b_945d972fe71781e09fc98a506be1b92e01b36ce094a622f63bb6fd99b2f67ab6",
+            "b_21c812e9f08b9d06060a1309fa244e19961eb1781ec53598b99e862ae03237cb",
+            "b_517f66e86629c5d49304165a87aa96985eea4d19646950509e5397eecaab8e7a",
+            "b_dbf76a5186cacf0f48b7d9f349917fee16f41e33523496c66e5b1d5921a93bc8",
+            "b_c3d811ca728a099584c04a4420c9a0f936281af584fc2d3333173315e1a5a785",
+            "b_46f47793e702a2157e67744fa65cdfdd8b72d4be6b5320b9327cc6cceb54286c",
+            "b_6f6ab299aee59966769ddffdee13769a311700811dd70ff33b1a1afdae1e6a0f"
+          ],
+          "field": "3",
+          "text": "Step の Bean 宣言メソッド `importNames` では、`sample-data.csv` から `firstName, lastName` を読み取ります。チャンクサイズは3です。`firstName, lastName` を大文字に変換します。JDBC の INSERT で `people(first_name, last_name)` に登録します。"
+        },
+        {
+          "evidence": [
+            "f_d2a25966eb91df0a0dd5c13097cdb00440dab40234f2112d1d6d5d2e3cfa074f"
+          ],
+          "field": "5",
+          "text": "Job の Bean 宣言メソッド `load` があります。"
+        },
+        {
+          "evidence": [
+            "f_e5fb0ade961a220a10c4b7091690dd3a7c46663b52bb25c74dba6f1fda7fd617"
+          ],
+          "field": "5",
+          "text": "Step の Bean 宣言メソッド `importNames` があります。"
+        },
+        {
+          "evidence": [
+            "f_fb5512ba4d458365ab4d8d10d14eae86b87bb48b19facd5e7f4d5456fe06b108"
+          ],
+          "field": "5",
+          "text": "公開クラス `sample.Capitalize` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_718edaecede1fa0f92e9bbb5d1a423870b8f74136b05edfce89cf78100e1a4b3"
+          ],
+          "field": "5",
+          "text": "公開レコード `sample.Name` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_d2a25966eb91df0a0dd5c13097cdb00440dab40234f2112d1d6d5d2e3cfa074f",
+            "f_e5fb0ade961a220a10c4b7091690dd3a7c46663b52bb25c74dba6f1fda7fd617",
+            "b_3c536ccecdadc932e33b14f985a7470cd29e1505677ae53da1848bf50fc0d9fd",
+            "b_945d972fe71781e09fc98a506be1b92e01b36ce094a622f63bb6fd99b2f67ab6",
+            "b_21c812e9f08b9d06060a1309fa244e19961eb1781ec53598b99e862ae03237cb",
+            "b_517f66e86629c5d49304165a87aa96985eea4d19646950509e5397eecaab8e7a"
+          ],
+          "field": "7",
+          "text": "`sample-data.csv` から `firstName, lastName` を読み取ります。チャンクサイズは3です。"
+        },
+        {
+          "evidence": [
+            "f_d2a25966eb91df0a0dd5c13097cdb00440dab40234f2112d1d6d5d2e3cfa074f",
+            "f_e5fb0ade961a220a10c4b7091690dd3a7c46663b52bb25c74dba6f1fda7fd617",
+            "b_3c536ccecdadc932e33b14f985a7470cd29e1505677ae53da1848bf50fc0d9fd",
+            "b_dbf76a5186cacf0f48b7d9f349917fee16f41e33523496c66e5b1d5921a93bc8",
+            "b_c3d811ca728a099584c04a4420c9a0f936281af584fc2d3333173315e1a5a785"
+          ],
+          "field": "9",
+          "text": "`firstName, lastName` を大文字に変換します。"
+        },
+        {
+          "evidence": [
+            "f_d2a25966eb91df0a0dd5c13097cdb00440dab40234f2112d1d6d5d2e3cfa074f",
+            "f_e5fb0ade961a220a10c4b7091690dd3a7c46663b52bb25c74dba6f1fda7fd617",
+            "b_3c536ccecdadc932e33b14f985a7470cd29e1505677ae53da1848bf50fc0d9fd",
+            "b_46f47793e702a2157e67744fa65cdfdd8b72d4be6b5320b9327cc6cceb54286c",
+            "b_6f6ab299aee59966769ddffdee13769a311700811dd70ff33b1a1afdae1e6a0f"
+          ],
+          "field": "11",
+          "text": "JDBC の INSERT で `people(first_name, last_name)` に登録します。"
+        },
+        {
+          "evidence": [
+            "f_d2a25966eb91df0a0dd5c13097cdb00440dab40234f2112d1d6d5d2e3cfa074f",
+            "f_e5fb0ade961a220a10c4b7091690dd3a7c46663b52bb25c74dba6f1fda7fd617",
+            "b_3c536ccecdadc932e33b14f985a7470cd29e1505677ae53da1848bf50fc0d9fd",
+            "b_46f47793e702a2157e67744fa65cdfdd8b72d4be6b5320b9327cc6cceb54286c",
+            "b_6f6ab299aee59966769ddffdee13769a311700811dd70ff33b1a1afdae1e6a0f"
+          ],
+          "field": "13",
+          "text": "JDBC の INSERT で `people(first_name, last_name)` に登録します。"
+        }
+      ],
+      "features": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "snapshot": "6956c846910c52b9410f76945dcaf1e0bfcd637213a94afef9aaf4281a0e51b4",
+      "template_id": "739a2dc2808a026ab32ae0a8ea4892e31d77f46112bfc3b0bd8e00d7994e1847",
+      "version": "proposal-1"
+    },
+    "standard": {
+      "descriptions": [
+        {
+          "evidence": [
+            "f_d2a25966eb91df0a0dd5c13097cdb00440dab40234f2112d1d6d5d2e3cfa074f",
+            "f_e5fb0ade961a220a10c4b7091690dd3a7c46663b52bb25c74dba6f1fda7fd617",
+            "b_3c536ccecdadc932e33b14f985a7470cd29e1505677ae53da1848bf50fc0d9fd",
+            "b_945d972fe71781e09fc98a506be1b92e01b36ce094a622f63bb6fd99b2f67ab6",
+            "b_21c812e9f08b9d06060a1309fa244e19961eb1781ec53598b99e862ae03237cb",
+            "b_517f66e86629c5d49304165a87aa96985eea4d19646950509e5397eecaab8e7a",
+            "b_dbf76a5186cacf0f48b7d9f349917fee16f41e33523496c66e5b1d5921a93bc8",
+            "b_c3d811ca728a099584c04a4420c9a0f936281af584fc2d3333173315e1a5a785",
+            "b_46f47793e702a2157e67744fa65cdfdd8b72d4be6b5320b9327cc6cceb54286c",
+            "b_6f6ab299aee59966769ddffdee13769a311700811dd70ff33b1a1afdae1e6a0f"
+          ],
+          "field": "overview",
+          "text": "Step の Bean 宣言メソッド `importNames` では、`sample-data.csv` から `firstName, lastName` を読み取ります。チャンクサイズは3です。`firstName, lastName` を大文字に変換します。JDBC の INSERT で `people(first_name, last_name)` に登録します。"
+        },
+        {
+          "evidence": [
+            "f_d2a25966eb91df0a0dd5c13097cdb00440dab40234f2112d1d6d5d2e3cfa074f"
+          ],
+          "field": "features",
+          "text": "Job の Bean 宣言メソッド `load` があります。"
+        },
+        {
+          "evidence": [
+            "f_e5fb0ade961a220a10c4b7091690dd3a7c46663b52bb25c74dba6f1fda7fd617"
+          ],
+          "field": "features",
+          "text": "Step の Bean 宣言メソッド `importNames` があります。"
+        },
+        {
+          "evidence": [
+            "f_fb5512ba4d458365ab4d8d10d14eae86b87bb48b19facd5e7f4d5456fe06b108"
+          ],
+          "field": "features",
+          "text": "公開クラス `sample.Capitalize` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_718edaecede1fa0f92e9bbb5d1a423870b8f74136b05edfce89cf78100e1a4b3"
+          ],
+          "field": "features",
+          "text": "公開レコード `sample.Name` を宣言しています。"
+        }
+      ],
+      "features": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "snapshot": "6956c846910c52b9410f76945dcaf1e0bfcd637213a94afef9aaf4281a0e51b4",
+      "template_id": "ja-1",
+      "version": "proposal-1"
+    }
+  },
+  "library": {
+    "custom": {
+      "descriptions": [
+        {
+          "evidence": [
+            "f_8245b3bdd8318cef6bbfbf32102f67e9c3dd02220bb100aa1c22a983f0ddc9d6"
+          ],
+          "field": "3",
+          "text": "公開レコード `money.Money` を定義しています。"
+        },
+        {
+          "evidence": [
+            "f_8245b3bdd8318cef6bbfbf32102f67e9c3dd02220bb100aa1c22a983f0ddc9d6"
+          ],
+          "field": "5",
+          "text": "公開レコード `money.Money` を宣言しています。"
+        }
+      ],
+      "features": [
+        1
+      ],
+      "snapshot": "ee67a02f73c9268bd3be8c5c2c16c1579b94bd5ad39425b5291606e4da0d7578",
+      "template_id": "739a2dc2808a026ab32ae0a8ea4892e31d77f46112bfc3b0bd8e00d7994e1847",
+      "version": "proposal-1"
+    },
+    "standard": {
+      "descriptions": [
+        {
+          "evidence": [
+            "f_8245b3bdd8318cef6bbfbf32102f67e9c3dd02220bb100aa1c22a983f0ddc9d6"
+          ],
+          "field": "overview",
+          "text": "公開レコード `money.Money` を定義しています。"
+        },
+        {
+          "evidence": [
+            "f_8245b3bdd8318cef6bbfbf32102f67e9c3dd02220bb100aa1c22a983f0ddc9d6"
+          ],
+          "field": "features",
+          "text": "公開レコード `money.Money` を宣言しています。"
+        }
+      ],
+      "features": [
+        1
+      ],
+      "snapshot": "ee67a02f73c9268bd3be8c5c2c16c1579b94bd5ad39425b5291606e4da0d7578",
+      "template_id": "ja-1",
+      "version": "proposal-1"
+    }
+  },
+  "mixed": {
+    "custom": {
+      "descriptions": [
+        {
+          "evidence": [
+            "f_085c66d69fc55778564d6ec4f5ab73a8bc57760129f37fde1d25034a88abbaed",
+            "f_7c2d9a062f560656ed975fa913f313ea7c10a5c37fad4aaa05ce81920643b13a"
+          ],
+          "field": "3",
+          "text": "`api` に HTTP マッピング `GET /entries/{id}`、`batch` に公開クラス `batch.EntryWriter` があります。"
+        },
+        {
+          "evidence": [
+            "f_085c66d69fc55778564d6ec4f5ab73a8bc57760129f37fde1d25034a88abbaed"
+          ],
+          "field": "5",
+          "text": "`api` の HTTP マッピング `GET /entries/{id}` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_7c2d9a062f560656ed975fa913f313ea7c10a5c37fad4aaa05ce81920643b13a"
+          ],
+          "field": "5",
+          "text": "`batch` の公開クラス `batch.EntryWriter` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_09667f5d6cd1da0ae4d6484ace31b900799ddb5202274deb61705e91c1087c89"
+          ],
+          "field": "5",
+          "text": "`common` の公開レコード `common.Entry` を宣言しています。"
+        }
+      ],
+      "features": [
+        1,
+        2,
+        3
+      ],
+      "snapshot": "fac7e0a8ea7b865b4415fbfbdfcb88ec606fd34092871a427e6a439329dd2301",
+      "template_id": "739a2dc2808a026ab32ae0a8ea4892e31d77f46112bfc3b0bd8e00d7994e1847",
+      "version": "proposal-1"
+    },
+    "standard": {
+      "descriptions": [
+        {
+          "evidence": [
+            "f_085c66d69fc55778564d6ec4f5ab73a8bc57760129f37fde1d25034a88abbaed",
+            "f_7c2d9a062f560656ed975fa913f313ea7c10a5c37fad4aaa05ce81920643b13a"
+          ],
+          "field": "overview",
+          "text": "`api` に HTTP マッピング `GET /entries/{id}`、`batch` に公開クラス `batch.EntryWriter` があります。"
+        },
+        {
+          "evidence": [
+            "f_085c66d69fc55778564d6ec4f5ab73a8bc57760129f37fde1d25034a88abbaed"
+          ],
+          "field": "features",
+          "text": "`api` の HTTP マッピング `GET /entries/{id}` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_7c2d9a062f560656ed975fa913f313ea7c10a5c37fad4aaa05ce81920643b13a"
+          ],
+          "field": "features",
+          "text": "`batch` の公開クラス `batch.EntryWriter` を宣言しています。"
+        },
+        {
+          "evidence": [
+            "f_09667f5d6cd1da0ae4d6484ace31b900799ddb5202274deb61705e91c1087c89"
+          ],
+          "field": "features",
+          "text": "`common` の公開レコード `common.Entry` を宣言しています。"
+        }
+      ],
+      "features": [
+        1,
+        2,
+        3
+      ],
+      "snapshot": "fac7e0a8ea7b865b4415fbfbdfcb88ec606fd34092871a427e6a439329dd2301",
+      "template_id": "ja-1",
+      "version": "proposal-1"
+    }
+  },
+  "sparse": {
+    "custom": {
+      "descriptions": [],
+      "features": [],
+      "snapshot": "eaab35821fce4e7e1ad174e99cd0fa99b692d011e1bbf778740aecc5c00202be",
+      "template_id": "739a2dc2808a026ab32ae0a8ea4892e31d77f46112bfc3b0bd8e00d7994e1847",
+      "version": "proposal-1"
+    },
+    "standard": {
+      "descriptions": [],
+      "features": [],
+      "snapshot": "eaab35821fce4e7e1ad174e99cd0fa99b692d011e1bbf778740aecc5c00202be",
+      "template_id": "ja-1",
+      "version": "proposal-1"
+    }
+  }
+}

@@ -1386,7 +1386,11 @@ uv build --wheel --out-dir "$work"
 uv venv --python 3.13 "$work/env"
 uv pip install --python "$work/env/bin/python" "$work"/*.whl
 cp -R fixtures/analysis/reactor/source "$work/sample"
-(cd "$work/sample" && ../env/bin/proofreadme --help && ../env/bin/proofreadme generate --output-dir ../out)
+(
+  cd "$work/sample" || exit 1
+  ../env/bin/proofreadme --help
+  ../env/bin/proofreadme generate --output-dir ../out
+)
 ```
 
 論理名は `local` です。従来の `analyze` と `generate --evidence … --output-dir …` でも
@@ -1428,12 +1432,15 @@ UTF-8の通常ファイル（256 KiB、見出し・変数等の合計256箇所�
 モデル名は利用できるものに置き換えます。キーは秘密管理ツールから環境変数に渡してください。
 リポジトリやテンプレート、`.env` に置かないでください。
 
-| 選択例 | 接続先 | キーの環境変数 |
-| --- | --- | --- |
-| `export PROOFREADME_MODEL=ollama:demo:7b` | 既定は `http://127.0.0.1:11434/v1`。変更は `PROOFREADME_OLLAMA_URL` | 不要 |
-| `export PROOFREADME_MODEL=strata:demo` | 例 `export PROOFREADME_STRATA_URL=http://127.0.0.1:8080/v1` を別途指定 | 必要時に `PROOFREADME_STRATA_API_KEY` |
-| `export PROOFREADME_MODEL=openai:example` | `https://api.openai.com/v1` | `PROOFREADME_OPENAI_API_KEY` |
-| `export PROOFREADME_MODEL=anthropic:example` | `https://api.anthropic.com` | `PROOFREADME_ANTHROPIC_API_KEY` |
+- Ollama は `export PROOFREADME_MODEL=ollama:demo:7b`。キーは不要です。
+  `PROOFREADME_OLLAMA_URL` の既定値は `http://127.0.0.1:11434/v1` です。
+- Strata は `export PROOFREADME_MODEL=strata:demo`。接続先も指定します。
+  例は `export PROOFREADME_STRATA_URL=http://127.0.0.1:8080/v1` です。
+  必要に応じて `PROOFREADME_STRATA_API_KEY` を設定します。
+- OpenAI は `export PROOFREADME_MODEL=openai:example`。
+  `https://api.openai.com/v1` に `PROOFREADME_OPENAI_API_KEY` を使います。
+- Anthropic は `export PROOFREADME_MODEL=anthropic:example`。
+  `https://api.anthropic.com` に `PROOFREADME_ANTHROPIC_API_KEY` を使います。
 
 Ollamaはループバックに限り、クラウドを示すモデル名を拒否します。
 Strataのループバック以外のURLにはHTTPSが必要です。転送やプロキシ環境変数を使いません。
@@ -1514,7 +1521,8 @@ cmp "$work/first/README.md" "$work/again/README.md"
 - [Codex](https://developers.openai.com/codex/skills/) は `~/.agents/skills/proofreadme/SKILL.md`
 - [Claude Code](https://code.claude.com/docs/en/skills) は `~/.claude/skills/proofreadme/SKILL.md`
 - [Copilot CLI](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#skill-locations)
-  は `~/.copilot/skills/proofreadme/SKILL.md`。必要なら `/skills reload`、`/skills get proofreadme` で確認します。
+  は `~/.copilot/skills/proofreadme/SKILL.md`。
+  必要なら `/skills reload`、`/skills get proofreadme` で確認します。
 
 登録なしの場合は、次のように同じ会話で指示できます。
 
@@ -1539,3 +1547,31 @@ proofreadme agent prepare --repo fixtures/phase7/batch/source --template fixture
 交換用ファイルは不要です。応答原文や依頼全体を検証用の保存先に入れません。
 CLIが追加でAIに問い合わせることはありません。会話自体の送信や料金は利用先の条件に従います。
 模擬往復と一時ホームへの登録を確認しました。3ホストの実セッションは未確認です。
+
+## Phase 7gの再現手順
+
+[3方式の結果とBatchの比較](docs/phase7-comparison.md)、
+[採点項目](docs/evaluation.md#phase-7の比較)、[固定OSS 1件の手順](docs/phase7-batch.md)を参照してください。
+
+```sh
+uv sync --locked
+export UV_OFFLINE=1
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest -q tests/test_phase7*.py tests/test_publication.py
+out=$(mktemp -d)
+uv run python -m tools.phase7 --output-dir "$out/one" > "$out/one-times.json"
+uv run python -m tools.phase7 --output-dir "$out/two" > "$out/two-times.json"
+diff -r "$out/one" "$out/two"
+diff -r docs/experiments/phase7 "$out/one"
+uv run python -m proofreadme evaluate-benchmark --output "$out/baseline.json"
+cmp fixtures/benchmark/baseline.json "$out/baseline.json"
+```
+
+この開発用の比較は同梱した合成5件だけを1件ずつ扱います。複数の対象を検索する機能はありません。
+外部接続は模擬し、実モデル、認証情報、OSS取得は不要です。
+正常な記録と再現結果、6反例を分けて確認します。`trial_elapsed_ns` は条件ごとの処理時間です。
+実モデルの再推論は、承認した接続先を[設定](#phase-7cの再現手順)してから
+[同じ書式と入力](#phase-7eの再現手順)で別の出力先に生成し、選定と説明の差を確認します。
+保存した応答を使う再描画と、モデルへの新しい問い合わせは別々に記録してください。

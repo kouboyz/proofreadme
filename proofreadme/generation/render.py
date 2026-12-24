@@ -249,6 +249,8 @@ def render(
         if not replacements.keys() <= {"overview", "features"}:
             raise ValueError("immutable section")
         sections.update(replacements)
+        if "overview" in replacements:
+            sections["overview"] = wrap_overview(sections["overview"])
     blocks = [f"# `{store.repository}`"]
     for section, body in sections.items():
         blocks.extend([f"## {HEADINGS[section]}", body])
