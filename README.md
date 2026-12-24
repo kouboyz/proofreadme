@@ -28,6 +28,10 @@ README、`badges/`（該当時）、掲載記録 `audit.json`、出典 `evidence
 [対応する書式](development.md#phase-7bの再現手順)を参照してください。
 書式を渡しただけでは通信しません。独自書式は公開判定の対象外のプレビューです。
 
+[Spring Batchの書式例](fixtures/phase7/batch/template.md)では「入力」「変換」「出力」を指定できます。
+確認できた同じStepのCSV列、変換、登録先をAIなしで表示します。
+[合成例で試す手順](development.md#phase-7dの再現手順)もあります。
+
 ### CLIから直接AIを使う場合
 
 同じインストールのまま、利用を承認した接続先とモデルを自分の環境変数に設定します。

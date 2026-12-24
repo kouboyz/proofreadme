@@ -4,7 +4,9 @@ import tempfile
 from pathlib import Path
 
 from .analysis import analyze
-from .generation import generate, render, save
+from .analysis.batch_store import analyze_flow
+from .generation import generate, json_text, render, save
+from .generation.flow import passages
 from .generation.templates import Preview, custom, plan
 from .paths import overlaps
 
@@ -32,7 +34,11 @@ def run(
 
     client = configure() if ai else None
     layout = plan(template) if template else None
-    store = analyze(repo)
+    flow = None
+    if layout or client:
+        store, flow = analyze_flow(repo)
+    else:
+        store = analyze(repo)
     audit, files = generate(store)
     directory = destination(repo, output)
     extra = {}
@@ -41,7 +47,7 @@ def run(
         files = render(store, audit)
         extra["ai"] = info
     if layout:
-        audit, files = custom(store, audit, layout)
+        audit, files = custom(store, audit, layout, passages(store, flow))
     elif client:
         audit = Preview(
             template_version="ai-preview-1",
@@ -50,6 +56,8 @@ def run(
             selection=audit,
         )
     if isinstance(audit, Preview):
+        files["batch.json"] = json_text(flow.model_dump())
+        extra["batch_unresolved"] = len(flow.unresolved)
         if client:
             audit.ai = info
             audit.plan = selection.model_dump()
@@ -59,5 +67,5 @@ def run(
         **extra,
         "readme": str(directory / "README.md"),
         "missing": audit.missing,
-        "unresolved": len(store.unresolved),
+        "unresolved": len(store.unresolved) + extra.get("batch_unresolved", 0),
     }

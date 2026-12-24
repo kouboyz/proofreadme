@@ -1455,3 +1455,16 @@ Strataのループバック以外のURLにはHTTPSが必要です。転送やプ
 uv sync --locked
 UV_OFFLINE=1 uv run pytest tests/test_direct.py tests/test_connection.py tests/test_staged.py
 ```
+
+## Phase 7dの再現手順
+
+```sh
+uv run --offline pytest tests/test_batch_flow.py tests/test_templates.py
+uv run --offline proofreadme generate --repo fixtures/phase7/batch/source \
+  --template fixtures/phase7/batch/template.md
+```
+
+合成例では `importNames` の入力・変換・出力とチャンクサイズ3を確認できます。
+空の「入力」「変換」「出力」のほか、単独行の `{{ input }}`、`{{ transform }}`、
+`{{ output }}` に対応します。プレビューでは `batch_unresolved` を未解決件数に含めます。
+[保存形式と物理位置の再検査](docs/evidence-store.md#phase-7dのbatch拡張)を参照してください。
