@@ -20,6 +20,14 @@ README、`badges/`（該当時）、掲載記録 `audit.json`、出典 `evidence
 未確認欄は `missing`、解析の未解決件数は `unresolved` です。
 [終了コードと検証手順](development.md#phase-7aの再現手順)も参照してください。
 
+### 手元のMarkdownを使う
+
+`proofreadme generate --template ~/Documents/batch.md` はファイルをその都度読みます。
+たとえば空の `## 概要` を埋め、`## 連絡先` に書いた本文を保ちます。
+独自の見出しの下に `{{ features }}` を1行で置くと主要機能を差し込めます。
+[対応する書式](development.md#phase-7bの再現手順)を参照してください。
+書式を渡しただけでは通信しません。独自書式は公開判定の対象外のプレビューです。
+
 ## Phase 6nの主要機能の選定
 
 **Phase 6nでは、AIの選定後に照会やJobの偏りを調べるF3で、既知の合成4件の掲載を

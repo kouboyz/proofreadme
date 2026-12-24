@@ -1,0 +1,130 @@
+"""Plan Markdown insertions without evaluating template code."""
+
+import hashlib
+import re
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+
+from pydantic import Field, SerializeAsAny
+
+from ..models import Record
+from .contract import Audit
+from .render import HEADINGS, bodies
+
+TARGETS = {label: key for key, label in HEADINGS.items()}
+HEADING = re.compile(r" {0,3}(#{1,6})[ \t]+(.+?)\s*$")
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+VARIABLE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
+
+
+class Slot(Record):
+    line: int
+    end: int
+    target: str | None
+    status: str
+    explicit: bool = False
+    heading: str = Field(default="", exclude=True)
+
+
+class Preview(Record):
+    template_version: str = "markdown-1"
+    template_id: str
+    slots: list[Slot]
+    selection: SerializeAsAny[Audit]
+
+    @property
+    def missing(self):
+        return [s.line for s in self.slots if s.status not in ("filled", "handwritten")]
+
+
+@dataclass
+class Template:
+    id: str
+    lines: list[str]
+    slots: list[Slot]
+
+
+def plan(path: Path) -> Template:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 256 * 1024:
+        raise ValueError("invalid template")
+    raw = path.read_bytes()
+    lines = raw.decode().splitlines(keepends=True)
+    headings = []
+    slots = []
+    fence = ""
+    for i, line in enumerate(lines, 1):
+        text = line.rstrip("\r\n")
+        marker = FENCE.fullmatch(text)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+            continue
+        if marker:
+            fence = marker[1]
+            continue
+        if match := HEADING.fullmatch(text):
+            headings.append((i, len(match[1]), re.sub(r"\s+#+$", "", match[2]).strip()))
+        elif "{{" in text or "{%" in text:
+            var = VARIABLE.fullmatch(text.strip())
+            target = var[1] if var and var[1] in TARGETS.values() else None
+            slots.append(
+                Slot(
+                    line=i,
+                    end=i,
+                    target=target,
+                    explicit=True,
+                    status="ready" if target else "invalid_variable",
+                )
+            )
+    if len(headings) + len(slots) > 256:
+        raise ValueError("too many insertions")
+    names = Counter(name for _, _, name in headings)
+    for index, (start, level, name) in enumerate(headings):
+        end = headings[index + 1][0] - 1 if index + 1 < len(headings) else len(lines)
+        target = TARGETS.get(name)
+        if any(line.strip() for line in lines[start:end]) or (
+            level == 1 and index == 0 and not target
+        ):
+            status = "handwritten"
+        elif names[name] > 1:
+            status = "duplicate"
+        elif target:
+            status = "ready"
+        elif sum(label in name for label in TARGETS) > 1:
+            status = "ambiguous"
+        else:
+            status = "unknown"
+        slots.append(
+            Slot(line=start, end=end, target=target, status=status, heading=name)
+        )
+    return Template(
+        hashlib.sha256(raw).hexdigest(), lines, sorted(slots, key=lambda s: s.line)
+    )
+
+
+def custom(store, audit: Audit, template: Template) -> tuple[Preview, dict[str, str]]:
+    sections, images = bodies(store, audit, standalone=True)
+    slots = [s.model_copy() for s in template.slots]
+    lines = template.lines.copy()
+    files = {}
+    for slot in slots:
+        if slot.status in ("handwritten", "invalid_variable"):
+            continue
+        body = "未確認"
+        if slot.status == "ready":
+            body = sections[slot.target]
+            slot.status = "missing" if slot.target in audit.missing else "filled"
+            if slot.target == "badges":
+                files.update(images)
+        i = slot.line - 1
+        newline = "\r\n" if lines[i].endswith("\r\n") else "\n"
+        body = body.replace("\n", newline)
+        if slot.explicit:
+            lines[i] = body + (newline if lines[i].endswith("\n") else "")
+        else:
+            lines[i] = lines[i].rstrip("\r\n") + newline * 2 + body + newline
+            if slot.end == slot.line and slot.end < len(lines):
+                lines[i] += newline
+    files["README.md"] = "".join(lines)
+    return Preview(template_id=template.id, slots=slots, selection=audit), files

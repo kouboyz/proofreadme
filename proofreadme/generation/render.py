@@ -200,11 +200,13 @@ def sensitive_output(store: EvidenceStore, audit: Audit, files: dict[str, str]) 
     return bool(SENSITIVE.search(re.sub(r"`([^`\n]+)`", protect, markdown)))
 
 
-def render(store: EvidenceStore, audit: Audit) -> dict[str, str]:
+def bodies(
+    store: EvidenceStore, audit: Audit, *, standalone: bool = False
+) -> tuple[dict[str, str], dict[str, str]]:
     facts = validate_selection(store, audit)
     refs = {e.id: e for e in store.evidence}
     files = {}
-    blocks = [f"# `{store.repository}`"]
+    sections = {}
     for section, citations in audit.sections:
         selected = [facts[item.fact_id] for item in citations]
         if not selected:
@@ -229,12 +231,20 @@ def render(store: EvidenceStore, audit: Audit) -> dict[str, str]:
             built = {c.fact_id for c in audit.sections.build}
             body = "\n\n".join(
                 f"上記のビルドで `{f.module}` のテストを{f.command.tests_run}件実行しました。"
-                if f.id in built
+                if f.id in built and not standalone
                 else command(f, tests=True)
                 for f in selected
             )
         else:
             body = "\n\n".join(command(f, tests=False) for f in selected)
+        sections[section] = body
+    return sections, files
+
+
+def render(store: EvidenceStore, audit: Audit) -> dict[str, str]:
+    sections, files = bodies(store, audit)
+    blocks = [f"# `{store.repository}`"]
+    for section, body in sections.items():
         blocks.extend([f"## {HEADINGS[section]}", body])
     files["README.md"] = "\n\n".join(blocks) + "\n"
     if sensitive_output(store, audit, files):
