@@ -16,7 +16,7 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 | 3.5 | 合成10件での固定ルールの成績と比較仕様 | 主要機能の優先度と概要を採点し、採用条件を事前に決め、保存したJSONを再現できる |
 | 4 | AIによる主要機能の選定と概要の作成 | 同一ケースでPhase 3と比較し、誤記、網羅率、出力の変動、費用を説明できる |
 | 5 | 自動検証、再生成、モデル比較、公開判定 | 失敗時の処理が決まり、未確認情報が公開候補に入らない。実際の書き込みは行わない |
-| 6 | 入力変更、ミューテーションテスト、故障注入、公開OSS5件の先行評価 | 変更への反応を検査し、実入力での誤記・欠落・停止理由を再現できる |
+| 6 | 入力変更、ミューテーションテスト、故障注入、OSS5件の評価と主要機能の選定比較 | 入力変更への反応、誤記・欠落・停止理由を再現できる |
 | 7 | 読み取り専用の一括評価 | 30件、100件、500件へ段階的に拡張し、途中再開、失敗の分類、完全版の割合を確認できる |
 | 8 | 継続的な差分更新とGitHubでの自動PR | 手書き部分の保護、最新コミットの照合、重複PR防止、権限と保護ルールの順守を確認できる |
 
@@ -310,7 +310,7 @@ Phase 5aからは保存済みの `comparison.json` もバイト単位で照合�
 この手順だけ、ローカルで起動済みのOllamaと導入済みのモデルを使います。
 `UV_OFFLINE` はuvの通信を止めます。モデル呼び出しは `127.0.0.1:11434` に限定します。
 プロキシ、リダイレクト、クラウドモデル、自動ダウンロードは使いません。
-モデル名と版を照合し、各要求の前にモデルのダイジェストを再確認します。合成10件だけを使ってください。
+モデル名と版を照合し、各要求の前にモデルのダイジェストを再確認します。Phase 4・5cの実測は合成10件に限定します。
 
 ```sh
 uv run --offline python -m proofreadme compare-selection \
@@ -1049,5 +1049,80 @@ PYTHONPATH="$out/review-base" uv run --offline python -P -m tools.oss_pilot \
   --output-dir "$out/review-before" || test "$?" = 1
 diff -r -x metrics.json "$out/review-before" "$out/phase6j-first"
 ```
+
+## Phase 6kの再現手順
+
+[方式の違い](docs/generation.md#phase-6kの主要機能選定) ·
+[段階別の採点](docs/evaluation.md#phase-6kの段階別採点) · [比較結果](docs/phase6k.md)
+
+### 回帰テストと保存結果の再生
+
+Python 3.13、ロック済みの開発環境で実行します。通常テストと合成の再生にはモデルやネットワーク、
+OSSのアーカイブは不要です。以下のコマンドは新規の作業先を用います。
+
+```sh
+export UV_OFFLINE=1 UV_PYTHON_DOWNLOADS=never
+export UV_CACHE_DIR="$PWD/.uv-cache"
+mkdir -p reports
+out=$(mktemp -d "$PWD/reports/phase6k.XXXXXXXX")
+saved=docs/experiments/phase6k
+uv run pytest tests/test_staged.py tests/test_ollama.py \
+  tests/test_feature_experiment.py tests/test_phase6k.py
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m compileall -q proofreadme tools tests
+uv run python -m tools.feature_experiment \
+  --recording "$saved/synthetic/recording.json" \
+  --output-dir "$out/synthetic"
+diff -r "$saved/synthetic" "$out/synthetic"
+```
+
+固定OSSの再生には[構文検査ツール](#markdownと図の検査)とPhase 6jで照合した5アーカイブ・親POM4件が必要です。
+`work` は手元の `archives/` と `parents/` があるディレクトリです。入力、出力ともリンクを介さないパスを使います。
+アーカイブとPOMは既存の固定SHAで検査します。これらのコマンドは不足ファイルを取得しません。
+
+```sh
+uv run python -m tools.feature_experiment \
+  --recording "$saved/oss/recording.json" \
+  --archives "$work/archives" --parent-cache "$work/parents" \
+  --output-dir "$out/oss"
+diff -r "$saved/oss" "$out/oss"
+for name in rest batch json jsoup guava
+do
+  diff -r "docs/experiments/phase6j/$name" "$out/oss/rules/$name"
+done
+reports/tools/node_modules/.bin/markdownlint-cli2 README.md development.md \
+  docs/generation.md docs/benchmark.md docs/evaluation.md docs/phase6k.md \
+  'docs/experiments/phase6k/**/README.md'
+```
+
+`diff` はいずれも差分なしを期待します。固定OSSの再生は保存時と同じ構文検査の成功も必要です。
+[Phase 6jの回帰手順](#合成テストと回帰)にある実構文検査、Phase 1〜3.5の2回比較、
+Phase 4・5cの保存物再生、5b・5dの検証、6bの変異も確認してください。
+
+### 導入済みのOllamaで測定する
+
+この2コマンドだけが `127.0.0.1:11434` の起動済みローカルOllamaを使います。
+測定前後と各要求前にモデルを照合します。固定OSSの測定では候補の宣言情報だけを送り、
+対象コード、ビルド、フックを実行しません。外部API、モデルや対象の自動取得は使いません。
+
+```sh
+model=qwen4:35b-a3b-nvfp4
+uv run python -m tools.feature_experiment --model "$model" --output-dir "$out/live-synthetic"
+uv run python -m tools.feature_experiment --model "$model" \
+  --archives "$work/archives" --parent-cache "$work/parents" --output-dir "$out/live-oss"
+```
+
+各集合でA・B・Cを共通の3シードで測り、保存した記録からモデルなしで再生します。
+`recording.json` の `catalog` は候補番号順の事実・出典ID、`trials` はケースごとの時刻、時間、
+選定、要求ごとの提示列・成功時の応答列・失敗コード・トークン数を含みます。
+`comparison.json` の `trials[].results` で段階ごとの残存、見本への相対パス、Aとの本文差分を確認できます。
+同じ方式・ケースの本文が初回と同じときは見本を共有し、異なる試行はケース名にシードを付けます。
+測定ごとに新しい出力先を選び、過去の正解、基準、測定記録を上書きしません。
+
+終了コード0は測定・再生の成功です。評価不能、選定の最終失敗、比較や内部再生の不一致では
+結果を残して1を返します。記録の不正や外部記録の再生不一致、保存先の競合等では2を返します。
+採用条件の未達や診断用見本のREJECTだけでは失敗にしません。
 
 [READMEに戻る](README.md)

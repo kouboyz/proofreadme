@@ -73,7 +73,7 @@ def fact_details(fact, ref):
     }
 
 
-def evaluate_preview(source, key, store, audit, files):
+def evaluate_preview(source, key, store, audit, files, *, confirmed_groups=None):
     reference = Reference(source)
     groups = reference.required(key)
     cited = defaultdict(list)
@@ -118,6 +118,9 @@ def evaluate_preview(source, key, store, audit, files):
             if f.id not in checks:
                 checks[f.id] = inspect(f)["check"]
         confirmed = [f for f in production if checks[f.id] == "supported"]
+        if confirmed_groups is not None:
+            for fact in confirmed:
+                confirmed_groups[fact.id] = name
         extracted += bool(confirmed)
         if not matches:
             reason = "missing_analysis"
