@@ -520,3 +520,46 @@ def test_unannotated_peer_does_not_hide_a_bean(tmp_path, monkeypatch):
     assert oss_reference.Reference(tmp_path).check(item, groups) == "supported"
     peer.write_text(java)
     assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"
+
+
+@pytest.mark.parametrize(
+    ("argument", "expected"),
+    [
+        ('"schedule", this.storage', "unchecked"),
+        ('"schedule" + suffix, storage', "unchecked"),
+        ('"different", storage', "wrong_batch_declaration"),
+    ],
+)
+def test_unsupported_literal_expression_is_not_a_proven_mismatch(
+    tmp_path, monkeypatch, argument, expected
+):
+    item, groups = fixture(tmp_path, monkeypatch)
+    java = source("step").replace("StepBuilder(storage)", f"StepBuilder({argument})")
+    (tmp_path / FILE).write_text(java[:-1] + "    private JobRepository storage;\n}")
+    literal = item | {"relation": "defines_step", "line": 11}
+    assert oss_reference.Reference(tmp_path).check(literal, groups) == expected
+
+
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        "static class Step {} @Bean protected Step",
+        "@Bean protected <Step> Step",
+        "@Bean Object another() { return null; } protected Step",
+    ],
+)
+def test_only_a_competing_bean_blocks_the_method_witness(
+    tmp_path, monkeypatch, declaration
+):
+    item, groups = fixture(tmp_path, monkeypatch)
+    peer = (tmp_path / FILE).with_name("Peer.java")
+    java = """package org.example;
+import org.springframework.context.annotation.Bean;
+import org.springframework.batch.core.step.Step;
+public class Peer {
+    @Bean protected Step schedule() { return null; }
+}"""
+    peer.write_text(java.replace("@Bean protected Step", declaration))
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "supported"
+    peer.write_text(java.replace("@Bean", '@Bean({"alias"})'))
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"

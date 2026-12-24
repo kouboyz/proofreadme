@@ -520,3 +520,27 @@ def test_same_named_literal_does_not_cover_a_method(tmp_path, monkeypatch):
     assert evaluation["extraction"] == evaluation["coverage"] == [0, 1]
     assert evaluation["features"] == {"sync": "missing_analysis"}
     assert evaluation["errors"] == [0, 2] and evaluation["unchecked"] == 0
+
+
+@pytest.mark.parametrize("kind", ["Job", "Bean"])
+def test_static_member_type_precedes_wildcard_but_field_does_not(tmp_path, kind):
+    source(tmp_path)
+    peer = f"""package demo;
+import static demo.Shadow.{kind};
+import org.springframework.context.annotation.*;
+import {CORE}.job.*;
+public class Other {{
+    @Bean protected Job syncOrders() {{ return null; }}
+}}"""
+    source(tmp_path, peer, FILE.replace("Config", "Other"))
+    name = FILE.replace("Config", "Shadow")
+    local = "class Job {}" if kind == "Job" else "@interface Bean {}"
+    for declaration, conflict in [(local, False), (f"int {kind};", True)]:
+        shadow = (
+            "package demo; public class Shadow { public static " + declaration + " }"
+        )
+        store = analyze(source(tmp_path, shadow, name))
+        assert [i.reason for i in store.unresolved] == [
+            "ambiguous_batch_method"
+        ] * conflict
+        assert ("syncOrders" in {f[3] for f in batch(store)}) is not conflict
