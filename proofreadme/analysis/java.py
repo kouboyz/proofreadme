@@ -31,6 +31,7 @@ from .java_names import (
     type_parameters,
 )
 from .maven import LocalDependencies
+from .safety import MAX_VALUE, safe_type
 from .scanner import Snapshot
 
 
@@ -291,9 +292,15 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
         ):
             continue
         name = node.child_by_field_name("name")
-        owner = unit.package + text(name)
         src = unit.source
-        if not safe(owner):
+        simple = text(name)
+        if len(unit.package) + len(simple) > MAX_VALUE:
+            unit.out.issue(src.file, "unsafe_value", line(name))
+            continue
+        owner = unit.package + simple
+        if not safe_type(owner, src.file):
+            if src.usage == "production":
+                owners[owner].append(None)
             unit.out.issue(src.file, "unsafe_value", line(name))
             continue
         # A competing public enum or annotation can block an import without
@@ -305,7 +312,7 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
         unit.out.add(
             src,
             "java",
-            text(name),
+            simple,
             "java_type",
             src.module,
             "declares_" + TYPES[node.type],
@@ -377,7 +384,11 @@ def extract_java(
         targets = owners.get(name, [])
         if not any(targets):
             continue
-        if len(targets) > 1 or name.rpartition(".")[2] in unreadable:
+        if (
+            len(targets) > 1
+            or name in snapshot.withheld_public_types
+            or name.rpartition(".")[2] in unreadable
+        ):
             out.issue(src.file, "ambiguous_import", number)
         elif targets[0] != src.module:
             # Saved evidence must also establish the package of an importer

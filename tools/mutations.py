@@ -86,7 +86,7 @@ CHANGES = [
     Change(
         "sensitive_output",
         CHECKS,
-        "if any(SENSITIVE.search(text) for text in files.values()):",
+        "if sensitive_output(store, audit, files):",
         "if False:",
     ),
     Change("reject_snapshot", POLICY, "not checks.snapshotMatches or ", ""),

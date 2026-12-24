@@ -120,6 +120,9 @@ def ci(
         or not goals
         or len(row.argv) > 32
         or set(row.argv[1:]) - GOALS - FLAGS
+        or any(
+            not safe(str(n)) for n in (row.exit_code, row.tests_run) if n is not None
+        )
         or not relative(row.module)
         or not relative(row.cwd)
         or (row.run_id is not None and not identifier(row.run_id))
