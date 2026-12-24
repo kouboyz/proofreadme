@@ -760,3 +760,47 @@ def test_impossible_package_is_excluded_even_if_unreadable(source, folder):
     write(source, name, TYPE)
     (source / name).write_bytes(b"\xff")
     assert Reference(source).check(CLAIM, []) == "supported"
+
+
+@pytest.mark.parametrize("inherited", ["false</inherited><inherited>true", "false<x/>"])
+def test_ambiguous_plugin_inheritance_does_not_prove_production(source, inherited):
+    parent_project(
+        source,
+        f"""<plugins><plugin><inherited>{inherited}</inherited>
+      <groupId>org.codehaus.mojo</groupId><artifactId>build-helper-maven-plugin</artifactId>
+      <configuration><sources><source>src/lib</source></sources></configuration>
+      <executions><execution><goals><goal>add-test-source</goal></goals>
+      </execution></executions></plugin></plugins>""",
+    )
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+@pytest.mark.parametrize(
+    ("group", "verdict"),
+    [
+        (" org.codehaus.mojo ", "test_source"),
+        ("org.codehaus.mojo</groupId><groupId>fake", "unchecked"),
+    ],
+)
+def test_local_plugin_needs_unambiguous_coordinates(source, group, verdict):
+    project(
+        source,
+        "client",
+        f"""<plugins><plugin><groupId>{group}</groupId>
+      <artifactId>build-helper-maven-plugin</artifactId>
+      <configuration><sources><source>src-super/app</source></sources></configuration>
+      <executions><execution><goals><goal>add-test-source</goal></goals>
+      </execution></executions></plugin></plugins>""",
+        parent="<parent/>",
+    )
+    assert Reference(source).check(CLAIM, []) == verdict
+
+
+def test_nested_pom_does_not_make_a_generated_tree_production(source):
+    project(source, "target/replica")
+    write(source, "target/replica/src/main/java/lib/Value.java", TYPE)
+    assert Reference(source).check(CLAIM, []) == "supported"
+    (source / TARGET).unlink()
+    assert (
+        Reference(source).check({**CLAIM, "value": "target/replica"}, []) == "unchecked"
+    )

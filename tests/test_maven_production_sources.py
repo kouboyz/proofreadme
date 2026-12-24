@@ -538,3 +538,22 @@ def test_damaged_generated_body_does_not_hide_real_target(tmp_path, folder):
     store = analyze(tmp_path)
     assert [(i.file, i.reason) for i in store.unresolved] == [(name, "invalid_java")]
     assert [f.object for f in store.facts if f.relation == "imports"] == ["core"]
+
+
+@pytest.mark.parametrize("header", [r"package org.\u0062uild;", "package org.;"])
+def test_damaged_package_is_not_a_reliable_source_exclusion(tmp_path, header):
+    pom(tmp_path, "other", SRC)
+    write(
+        tmp_path,
+        "core/src/main/java/org/build/Value.java",
+        "package org.build; public class Value {}",
+    )
+    write(tmp_path, "other/src/org/build/Value.java", header + " public class Value {}")
+    write(
+        tmp_path,
+        "app/src/main/java/App.java",
+        "import org.build.Value; public class App {}",
+    )
+    store = analyze(tmp_path)
+    assert {i.reason for i in store.unresolved} == {"invalid_java", "ambiguous_import"}
+    assert "-->" not in generate(store)[1]["README.md"]
