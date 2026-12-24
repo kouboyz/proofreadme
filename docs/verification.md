@@ -1,6 +1,6 @@
 # READMEの自動検証
 
-[検証器](../proofreadme/verification) は合成ソースだけを再走査し、管理側の
+[検証器](../proofreadme/verification) は指定されたソースを再走査し、管理側の
 [取得記録](../fixtures/verification/reactor.json) と照合します。
 掲載内容を検証する段階では採点用の正解や優先度を読みません。対象のビルドも実行しません。
 
@@ -40,6 +40,13 @@ Spring Batchの明示的なimportがあってもメソッド内の単純名は�
 この候補からJobの事実を作らず、メソッドの位置に `unresolved_batch_builder` を記録します。
 `Step` と `StepBuilder` も同様です。戻り値かBuilderの一方だけが衝突しても保留します。
 Spring Batchを示すimportや完全修飾名がない、無関係なBeanは対象外です。
+
+Phase 6hでは、[物理的な出典の検査](../proofreadme/locations.py)でJavaの構文要素も区別します。
+Bean宣言メソッドの識別子と、JobBuilder・StepBuilderの先頭引数の文字列を別々に照合します。
+同じ行の `@Bean` に書かれた別名はBuilderの明示名の根拠になりません。
+概要と主要機能の読み戻しでも関係ごとに表記を検査します。
+メソッド名だけを残して「の Bean 宣言メソッド」を削除した保存物は拒否します。
+テスト用の宣言は本番の根拠には使いません。[合成テスト](../tests/test_batch_methods.py)
 
 再解析後も衝突が残ると、取得記録と実行証明が一致していても
 `extraction_gap` で検証が停止し、[公開判定](publication-policy.md) は `REJECT` です。

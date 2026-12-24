@@ -680,6 +680,12 @@ def test_no_implicit_package_proof_for_reclassified_importer(source):
     assert "-->" not in generate(store)[1]["README.md"]
 
 
+def test_import_without_optional_technology_is_still_checked(source):
+    claim = CLAIM.copy()
+    del claim["technology"]
+    assert Reference(source).check(claim, []) == "supported"
+
+
 def test_explicit_source_root_wins_over_gwt_overlay(source):
     project(source, "other", "<sourceDirectory>src-super/main/java</sourceDirectory>")
     for module, folder in (("core", "src"), ("other", "src-super/main/java")):

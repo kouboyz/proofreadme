@@ -52,7 +52,7 @@ PydanticでJSONを検査し、CLIは標準のargparseを使います。
   フレームワークと同じ完全修飾名の型が対象ソースにある場合も所属を確定しません。
   名前の衝突を調べるために使った非公開型やネスト型は、公開型の事実に追加しません。
 - **Batch**　Jakarta名前空間の `META-INF/batch-jobs/*.xml` はJobとStepの包含関係を記録します。
-  Springは `@Bean` メソッドが直接返すBuilderの連鎖から、先頭引数の文字列リテラルを読みます。
+  Springは `@Bean` メソッドが直接返すBuilderの連鎖から、[名前の根拠](#spring-batchの宣言)を調べます。
   戻り値と生成する型の組が `Job` と `JobBuilder` または `Step` と `StepBuilder` で、
   両方がSpring Batchに属することをHTTPと共通の宣言索引で確認します。
   型パラメータや、戻り文の前に宣言されたローカルのBuilder型も確認します。
@@ -71,13 +71,44 @@ groupId・artifactIdで特定できる `exclusions` を考慮します。
 外部のクラスパスや生成コードを含むコンパイラの型検査、Mavenの完全な依存解決は行いません。
 複数のワイルドカードimportや、外部型のstatic importで候補を絞れない場合は、
 実際には有効なHTTPマッピングやBatch定義も保留することがあります。
-Springの `Bean` とBatchの4型は、対応する4パッケージ内のワイルドカードimportを
-組み合わせても、同名の宣言が競合しなければ区別できます。
+Springの `Bean` とBatchの型は、対応するパッケージのワイルドカードimportを
+組み合わせても、候補を1つに絞れる場合に限り採用します。
 `RepeatStatus.*` のstatic importは定数の参照として扱います。
 同じ完全修飾名の `RepeatStatus` がソースにあれば、そのメンバー型を調べます。
 ワイルドカードで取り込む型には、import元が継承したメンバー型も含まれます。
 たとえば `org` という型が見える場合、`org.springframework` で始まる完全修飾名も保留します。
 ローカルの宣言をたどって定数やメソッドと区別できる場合は同名でも衝突としません。
+
+### Spring Batchの宣言
+
+公開トップレベル型のメソッドで、`org.springframework.context.annotation.Bean` と次の組を確認します。
+表の型名は `org.springframework.batch.core.` からの相対名です。
+
+| 戻り値 | 直接生成する型 |
+| --- | --- |
+| `Job` または `job.Job` | `job.builder.JobBuilder` |
+| `Step` または `step.Step` | `step.builder.StepBuilder` |
+
+例えば `core.*` と `core.job.*` が並んでいて `Job` の所属を決められない場合は保留します。
+上の表にない同名型や、対象ソース内でフレームワークの完全修飾名を使う型は採用しません。
+
+1. 直接返す `new …Builder(…)` から `.build()` までを構文木でたどります。
+   引数が1個か2個で先頭が許可した文字列リテラルなら、その明示名を優先します。
+2. 引数が識別子1個なら、同じメソッドに同名の仮引数が一つあり、
+   その型が `repository.JobRepository` と解決できる場合だけ、メソッド名を記録します。
+   この形式は単一のreturn文と末尾1回の `.build()` に限定します。
+   フィールド、別メソッドの戻り値、動的な名前や途中の `.name(…)` には対応しません。
+3. 同じモジュール・用途・戻り値の種類でBeanメソッド名が重複すれば、メソッド名の掲載を保留します。
+   公開トップレベル型の `protected`・`private` メソッドも重複判定に含めます。
+   これらのメソッド自体からは名前やBuilderの事実を作りません。
+   複数のワイルドカードで `@Bean` を解決できず、Springの宣言である可能性が残る場合も、
+   同じ名前と戻り値の種類の候補に限って重複判定に含めます。
+   クラスのメンバー型、クラスやメソッドの型引数、単一のstatic importで指定された
+   独自の型が優先されるときは、未使用のSpring importがあっても競合に含めません。
+   掲載候補のBuilderにある明示名は引き続き使えます。テストの宣言は本番の候補に影響しません。
+
+Beanの別名、実行時名、JobとStepのつながりや実行順は推定しません。
+[記録形式](evidence-store.md#spring-batchの名前と出典)と[固定5件での評価](phase6h.md)を参照してください。
 
 ### 追加のテスト用ディレクトリ
 

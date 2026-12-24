@@ -4,16 +4,24 @@
 
 API、バッチ、ライブラリなど、約500のリポジトリに向けて、コードとCIの記録から短いREADMEを作り、掲載内容を自動で検査するプロジェクトです。リポジトリごとの原稿レビューを省き、根拠が足りないときは自動反映を見送ります。
 
-**Phase 6gでGuavaのJava import参照2件を独立に照合しました。**
-参照元のimport文から通常版の `Multiset` と `Ticker` の型宣言まで確認できました。
-公開OSS5件の見本で、未測定は2件から0件になり、照合した掲載事実36件に誤記はありませんでした。
-代表宣言の掲載は3/13件で、5件とも公開判定は REJECT です。
-[比較と出典](docs/phase6g.md) · [本番ソースの認識とAndroid Javaの除外](docs/phase6f.md) ·
-[テスト用途の分離](docs/phase6e.md) · [初回の評価](docs/phase6d.md) · [再解析の注意](docs/evidence-store.md#phase-6fの本番ルート)
+**Phase 6hでSpring Batchの代表宣言2件を概要と主要機能に掲載できました。**
+`importUserJob` と `step1` は、JobとStepを返すBean宣言メソッドの名前です。実行時の名前は未確認です。
+固定した公開OSS5件で、代表宣言の抽出は9/13件から11/13件、主要機能への掲載は3/13件から5/13件に増えました。
+見本の掲載事実37件に誤記・未測定はありません。公開判定は引き続き5件とも REJECT です。
 
-[追加レビュー](docs/phase6g.md#追加レビューでの再評価)では、Mavenの本番ルート直下にある
+[比較と出典](docs/phase6h.md) ·
+[Batchの変更前](docs/experiments/phase6h-before/batch/README.md) ·
+[変更後](docs/experiments/phase6h/batch/README.md) ·
+[GuavaのJava import参照](docs/phase6g.md) ·
+[本番ソースの認識とAndroid Javaの除外](docs/phase6f.md) ·
+[テスト用途の分離](docs/phase6e.md) · [初回の評価](docs/phase6d.md) · [再解析の注意](docs/evidence-store.md#spring-batchの名前と出典)
+
+[Java参照の追加レビュー](docs/phase6g.md#追加レビューでの再評価)では、Mavenの本番ルート直下にある
 `org.example` や `org.build` などをパッケージとして照合します。同名の公開型が競合する場合や、
 競合候補を読み取れない場合は図への掲載を保留します。
+[Batchの追加レビュー](docs/phase6h.md#追加レビューでの再評価)では、掲載しないメソッドを含めて
+同名のBeanを確認します。ワイルドカードの追加で所属が曖昧になった競合も掲載を保留し、
+戻り値が独自の型や型引数と分かる場合は競合から除きます。
 修正前の保存物を使う場合は、元ソースから再解析してください。
 
 Phase 6では[入力変更](docs/evaluation.md#phase-6aの入力変更)と
@@ -28,8 +36,8 @@ Java／Mavenの静的解析結果から、7項目のREADME、ローカルSVGバ�
 [JavaとMavenの根拠の確認](docs/verification.md#javaとmavenの根拠を確認する) では、
 [非標準のソース配置](docs/phase6f.md#追加レビュー後の再評価)でも同名の独自アノテーションによる
 HTTP操作の誤認を防ぎ、親POMから継承したプロパティの宣言をたどります。
-Phase 5eではSpring BatchのJobとStepについて、`@Bean` の戻り値とBuilderの両方が
-Spring Batchの型だと確認できた定義だけを掲載します。
+Spring Batchは `@Bean`、戻り値、Builderの型を照合し、Builderに明示された文字列と
+[`JobRepository` だけを渡す宣言](docs/architecture.md#spring-batchの宣言)を区別します。
 
 [生成例](docs/examples/reactor/README.md) はPhase 3の出力です。
 [Phase 5の検証](docs/verification.md) で掲載対象が変わる理由と

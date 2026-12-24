@@ -1,17 +1,19 @@
 """Java syntax only. No classpath, reflection, annotation processors or execution."""
 
 import re
-from collections import defaultdict
-from dataclasses import replace
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field, replace
 from pathlib import PurePosixPath
 
 from tree_sitter import Node, Parser
 
-from .evidence import Collector, safe
+from .evidence import Collector, SourceFile, Usage, safe
 from .java_names import (
-    BATCH_TYPES,
+    BATCH_RESULTS,
     BEAN,
+    BUILDERS,
     JAVA,
+    JOB_REPOSITORY,
     MAPPINGS,
     MVC,
     REST,
@@ -141,7 +143,7 @@ def batch_type(node: Node) -> str:
 
 
 def returned_builder(body: Node) -> Node | None:
-    # Only direct return new ...Builder("name", ...)...build() chains.
+    # Only direct return new ...Builder(...)...build() chains.
     returns = [n for n in children(body) if n.type == "return_statement"]
     if len(returns) != 1 or len(children(returns[0])) != 1:
         return None
@@ -149,29 +151,108 @@ def returned_builder(body: Node) -> Node | None:
     if (
         node.type != "method_invocation"
         or text(node.child_by_field_name("name")) != "build"
+        or children(node.child_by_field_name("arguments"))
     ):
         return None
+    node = node.child_by_field_name("object")
+    intermediate_build = False
     while node and node.type == "method_invocation":
+        call = text(node.child_by_field_name("name"))
+        if call == "name":
+            return None
+        intermediate_build |= call == "build"
         node = node.child_by_field_name("object")
-    if node and node.type == "object_creation_expression":
+    if (
+        node
+        and node.type == "object_creation_expression"
+        # Neither receiver.new Builder(...) nor an anonymous subclass.
+        and not any(c.type in {".", "class_body"} for c in node.children)
+    ):
+        # Preserve explicitly named chains with intermediate builds. For a
+        # method-only declaration require a single terminal build().
+        if intermediate_build:
+            args = children(node.child_by_field_name("arguments"))
+            if not args or not literal(args[0]):
+                return None
         return node
     return None
 
 
-def spring_batch(unit: Unit, owner: str, method: Node) -> None:
+def repository_parameter(signature: Unit, method: Node, arg: Node) -> bool:
+    """A bare name could also be a dynamic String. Require the formal type."""
+    if arg.type != "identifier":
+        return False
+    matches = [
+        p
+        for p in children(method.child_by_field_name("parameters"))
+        if text(p.child_by_field_name("name")) == text(arg)
+    ]
+    return (
+        len(matches) == 1
+        and matches[0].type == "formal_parameter"
+        and signature.qualify(batch_type(matches[0])) == JOB_REPOSITORY
+    )
+
+
+type MethodKey = tuple[str, Usage, str, str]
+
+
+@dataclass
+class BatchMethods:
+    """Defer method labels until all Bean declarations in scope are known."""
+
+    counts: Counter[MethodKey] = field(default_factory=Counter)
+    pending: list[tuple[MethodKey, SourceFile, str, int]] = field(default_factory=list)
+
+    def emit(self, out: Collector) -> None:
+        for key, src, owner, number in self.pending:
+            if self.counts[key] > 1:
+                out.issue(src.file, "ambiguous_batch_method", number)
+                continue
+            _, _, kind, name = key
+            out.add(
+                src,
+                "java",
+                name,
+                kind,
+                owner,
+                f"declares_{kind}_bean",
+                name,
+                line=number,
+                technology="Spring Batch",
+            )
+
+
+def spring_batch(
+    unit: Unit, owner: str, method: Node, methods: BatchMethods, *, eligible: bool
+) -> None:
     result = batch_type(method)
     simple = result.rpartition(".")[2]
     if simple not in {"Job", "Step"}:
         return
+    # A Bean can compete for the method label regardless of its visibility,
+    # builder shape or explicit name. Only eligible methods supply facts.
+    src = unit.source
+    kind = simple.lower()
+    name = method.child_by_field_name("name")
+    key = (src.module, src.usage, kind, text(name))
+    signature = replace(unit, local=unit.local | type_parameters(method))
+    candidate = signature.possible_spring_type(result)
+    if candidate:
+        methods.counts[key] += 1
+    if not eligible:
+        return
+
     body = method.child_by_field_name("body")
     creation = returned_builder(body) if body else None
     builder = batch_type(creation) if creation else ""
-    if not (unit.batch_candidate(result) or unit.batch_candidate(builder)):
+    if not candidate and not (
+        builder.rpartition(".")[2] in BUILDERS and unit.spring_candidate(builder)
+    ):
         return
 
     # A block-local class can hide the builder, but not the return type.
-    signature = replace(unit, local=unit.local | type_parameters(method))
-    if creation and signature.qualify(result) == BATCH_TYPES[simple]:
+    if creation and signature.qualify(result) in BATCH_RESULTS[simple]:
         local = {
             name
             for name, node in type_declarations(body).items()
@@ -179,30 +260,31 @@ def spring_batch(unit: Unit, owner: str, method: Node) -> None:
         }
         block = replace(signature, local=signature.local | local)
         args = children(creation.child_by_field_name("arguments"))
-        value = literal(args[0]) if args else None
-        # receiver.new Builder(...) constructs an inner class of the receiver.
-        if (
-            value
-            and not any(child.type == "." for child in creation.children)
-            and block.qualify(builder) == BATCH_TYPES[simple + "Builder"]
-        ):
-            kind = simple.lower()
-            unit.out.add(
-                unit.source,
-                "java",
-                value,
-                kind,
-                owner,
-                "defines_" + kind,
-                value,
-                line=line(args[0]),
-                technology="Spring Batch",
-            )
-            return
+        if block.qualify(builder) == BUILDERS[simple + "Builder"]:
+            if len(args) in {1, 2} and (value := literal(args[0])):
+                unit.out.add(
+                    src,
+                    "java",
+                    value,
+                    kind,
+                    owner,
+                    "defines_" + kind,
+                    value,
+                    line=line(args[0]),
+                    technology="Spring Batch",
+                )
+                return
+            if (
+                len(args) == 1
+                and repository_parameter(signature, method, args[0])
+                and len(children(body)) == 1
+            ):
+                methods.pending.append((key, src, owner, line(name)))
+                return
     unit.out.issue(unit.source.file, "unresolved_batch_builder", line(method))
 
 
-def declarations(unit: Unit, root: Node, owners: dict) -> None:
+def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) -> None:
     for node in children(root):
         if node.type not in TYPE_DECLARATIONS or not any(
             m.type == "public" for m in modifiers(node)
@@ -233,7 +315,7 @@ def declarations(unit: Unit, root: Node, owners: dict) -> None:
         )
         if unit.incomplete_scope:
             continue
-        annotations, ambiguous_base = unit.annotations(node)
+        annotations, ambiguous_base, _ = unit.annotations(node)
         body = node.child_by_field_name("body")
         member = replace(
             unit,
@@ -246,11 +328,17 @@ def declarations(unit: Unit, root: Node, owners: dict) -> None:
             if method.type != "method_declaration":
                 continue
             mods = {m.type for m in modifiers(method)}
-            if "private" in mods or "protected" in mods:
-                continue
-            attrs, ambiguous_method = member.annotations(method)
+            eligible = not mods.intersection({"private", "protected"})
+            attrs, ambiguous_method, possible_bean = member.annotations(
+                method, report=eligible
+            )
+            if BEAN in attrs or possible_bean:
+                spring_batch(
+                    member, owner, method, methods, eligible=eligible and BEAN in attrs
+                )
             if (
-                not ambiguous_base
+                eligible
+                and not ambiguous_base
                 and not ambiguous_method
                 and (
                     "public" in mods
@@ -259,8 +347,6 @@ def declarations(unit: Unit, root: Node, owners: dict) -> None:
                 )
             ):
                 endpoints(member, owner, annotations, method, attrs)
-            if BEAN in attrs:
-                spring_batch(member, owner, method)
 
 
 def extract_java(
@@ -268,10 +354,12 @@ def extract_java(
 ) -> None:
     parser = Parser(JAVA)
     owners = defaultdict(list)
+    methods = BatchMethods()
     units, references = index_units(snapshot, out, parser, dependencies)
     for unit in units:
         root = parser.parse(snapshot.contents[unit.source.file].encode()).root_node
-        declarations(unit, root, owners)
+        declarations(unit, root, owners, methods)
+    methods.emit(out)
     indexed = {unit.source.file for unit in units}
     unreadable = snapshot.uncertain_java_names | {
         PurePosixPath(src.file).stem

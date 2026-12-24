@@ -35,14 +35,23 @@ MAPPINGS = {
 MAPPINGS[MVC + "RequestMapping"] = ""
 BEAN = "org.springframework.context.annotation.Bean"
 BATCH = "org.springframework.batch.core."
-BATCH_TYPES = {
-    "Job": BATCH + "Job",
-    "Step": BATCH + "Step",
+BATCH_RESULTS = {
+    "Job": {BATCH + "Job", BATCH + "job.Job"},
+    "Step": {BATCH + "Step", BATCH + "step.Step"},
+}
+BUILDERS = {
     "JobBuilder": BATCH + "job.builder.JobBuilder",
     "StepBuilder": BATCH + "step.builder.StepBuilder",
 }
-SPRING_BEAN_TYPES = {"Bean": BEAN, **BATCH_TYPES}
-BEAN_PACKAGES = {target.rpartition(".")[0] for target in SPRING_BEAN_TYPES.values()}
+JOB_REPOSITORY = BATCH + "repository.JobRepository"
+SPRING_BEAN_TYPES = {
+    **BATCH_RESULTS,
+    **{name: {target} for name, target in BUILDERS.items()},
+    "JobRepository": {JOB_REPOSITORY},
+    "Bean": {BEAN},
+}
+SPRING_NAMES = set().union(*SPRING_BEAN_TYPES.values())
+BEAN_PACKAGES = {target.rpartition(".")[0] for target in SPRING_NAMES}
 REPEAT_STATUS = "org.springframework.batch.repeat.RepeatStatus"
 FRAMEWORK_TYPES = {
     *SPRING_BEAN_TYPES,
@@ -54,7 +63,7 @@ FRAMEWORK_TYPES = {
 
 
 def framework_name(name: str) -> bool:
-    return name in SPRING_BEAN_TYPES.values() or name.startswith((MVC, REST))
+    return name in SPRING_NAMES or name.startswith((MVC, REST))
 
 
 def text(node: Node | None) -> str:
@@ -276,27 +285,42 @@ class Unit:
             return next(iter(self.stars)) + "." + name
         # The supported Spring packages export these names unambiguously.
         # Do not guess about an additional unknown wildcard.
-        target = SPRING_BEAN_TYPES.get(name)
-        if (
-            target
-            and target.rpartition(".")[0] in self.stars
-            and self.stars <= BEAN_PACKAGES
-            and not any(self.declared(pkg + "." + name) for pkg in self.stars)
+        if self.stars <= BEAN_PACKAGES and not any(
+            self.declared(pkg + "." + name) for pkg in self.stars
         ):
-            return target
+            # Both core.* and core.job.* can supply Job (likewise Step).
+            targets = [
+                t
+                for t in SPRING_BEAN_TYPES.get(name, ())
+                if t.rpartition(".")[0] in self.stars
+            ]
+            if len(targets) == 1:
+                return targets[0]
         return ""
 
-    def batch_candidate(self, name: str) -> bool:
+    def spring_candidate(self, name: str) -> bool:
         """An import or qualified use can signal intent even when shadowed."""
         simple = name.rpartition(".")[2]
-        target = BATCH_TYPES.get(simple)
-        if not target:
+        if simple not in SPRING_BEAN_TYPES:
             return False
+        targets = SPRING_BEAN_TYPES[simple]
         if "." in name:
-            return name == target
+            return name in targets
         if name in self.imports:
-            return self.imports[name] in {target, ""}
-        return target.rpartition(".")[0] in self.stars
+            return not self.imports[name] or self.imports[name] in targets
+        return any(t.rpartition(".")[0] in self.stars for t in targets)
+
+    def possible_spring_type(self, name: str) -> bool:
+        """An ambiguous wildcard can hide a competitor. A known local type cannot."""
+        if "." in name:
+            return self.qualify(name) in SPRING_NAMES
+        if (
+            name in self.local
+            or self.declared(self.static_imports.get(name, ""))
+            or (name not in self.imports and self.declared(self.package + name))
+        ):
+            return False
+        return self.spring_candidate(name)
 
     def qualify(self, name: str) -> str:
         # JLS 6.4.1, 7.5. A member type can shadow even a single import.
@@ -311,7 +335,12 @@ class Unit:
                 or first in self.imports
                 or self.declared(self.package + first)
                 or any(
-                    self.declared(pkg + "." + first)
+                    (
+                        self.declared(pkg + "." + first)
+                        and (
+                            not self.declared(pkg) or self.static_conflict(first, {pkg})
+                        )
+                    )
                     or (self.has_bases(pkg) and first in self.inherited(pkg).names)
                     for pkg in self.stars | self.static_stars
                 )
@@ -332,33 +361,32 @@ class Unit:
             return ""
         return resolved
 
-    def annotations(self, node: Node) -> tuple[dict[str, Node], bool]:
+    def annotations(
+        self, node: Node, *, report: bool = True
+    ) -> tuple[dict[str, Node], bool, bool]:
         annotations = {}
         unresolved = False
+        possible_bean = False
         for mod in modifiers(node):
             if mod.type not in {"annotation", "marker_annotation"}:
                 continue
             name = qualified_name(mod.child_by_field_name("name"))
             resolved = self.qualify(name)
             simple = name.rpartition(".")[2]
-            if not resolved and (
-                simple in VERBS or simple == "Path" or simple.endswith("Mapping")
+            if (
+                report
+                and not resolved
+                and (simple in VERBS or simple == "Path" or simple.endswith("Mapping"))
             ):
                 unresolved = True
                 self.out.issue(self.source.file, "unresolved_annotation", line(mod))
-            elif (
-                not resolved
-                and simple == "Bean"
-                and (
-                    name == BEAN
-                    or self.imports.get(name) == BEAN
-                    or BEAN.rpartition(".")[0] in self.stars
-                )
-            ):
-                self.out.issue(self.source.file, "unresolved_annotation", line(mod))
+            elif not resolved and simple == "Bean" and self.spring_candidate(name):
+                possible_bean |= self.possible_spring_type(name)
+                if report:
+                    self.out.issue(self.source.file, "unresolved_annotation", line(mod))
             if resolved:
                 annotations[resolved] = mod
-        return annotations, unresolved
+        return annotations, unresolved, possible_bean
 
 
 def read_imports(unit: Unit, root: Node, references: list[Reference]) -> None:

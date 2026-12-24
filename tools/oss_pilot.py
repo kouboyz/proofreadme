@@ -42,7 +42,7 @@ def summarize(rows):
     def pair(name):
         return [sum(row[name][i] for row in scored) for i in range(2)]
 
-    return {
+    summary = {
         "planned": len(rows),
         "scored": len(scored),
         "unscored": len(rows) - len(scored),
@@ -51,6 +51,10 @@ def summarize(rows):
         "coverage": pair("coverage"),
         "unchecked": sum(row["unchecked"] for row in scored),
     }
+    # Older pilot reports did not independently check unselected declarations.
+    if scored and all("extraction" in row for row in scored):
+        summary["extraction"] = pair("extraction")
+    return summary
 
 
 def evaluate_preview(source, key, store, audit, files):
@@ -60,17 +64,14 @@ def evaluate_preview(source, key, store, audit, files):
     for section, items in audit.sections:
         for item in items:
             cited[item.fact_id].append(section)
-    claims = []
     refs = {e.id: e for e in store.evidence}
-    supported = set()
-    for f in store.facts:
-        if f.id not in cited:
-            continue
+
+    def inspect(f):
         e = refs[f.evidence_id]
         row = {
             "fact_id": f.id,
             "evidence_id": e.id,
-            "sections": cited[f.id],
+            "sections": cited.get(f.id, []),
             "file": e.file,
             "line": e.line,
             "module": f.module,
@@ -80,32 +81,48 @@ def evaluate_preview(source, key, store, audit, files):
             "scope": f.scope,
             "technology": e.technology,
         }
-        if f.relation == "imports":
+        if f.relation == "imports" or e.technology == "Spring Batch":
             row["symbol"] = e.symbol
         row["check"] = reference.check(row, groups)
-        if row["check"] == "supported":
-            supported.add(f.id)
-            if f.relation == "imports":
-                row["target"] = reference.imports.confirmed[e.symbol]
-        claims.append(row)
+        if row["check"] == "supported" and f.relation == "imports":
+            row["target"] = reference.imports.confirmed[e.symbol]
+        return row
+
+    claims = [inspect(f) for f in store.facts if f.id in cited]
+    checks = {row["fact_id"]: row["check"] for row in claims}
     statuses = Counter(row["check"] for row in claims)
     features = {}
-    for name, kind, value, path, _ in groups:
+    extracted = 0
+    for name, kind, value, path, line in groups:
         matches = [
             f
             for f in store.facts
             if f.fact_type == kind
             and f.object == value
             and refs[f.evidence_id].file == path
+            and (
+                kind not in {"job", "step"}
+                or (
+                    f.relation == f"declares_{kind}_bean"
+                    and refs[f.evidence_id].line == line
+                )
+            )
         ]
+        production = [f for f in matches if f.usage == "production"]
+        # An extracted fact need not have been cited anywhere in the preview.
+        for f in production:
+            if f.id not in checks:
+                checks[f.id] = inspect(f)["check"]
+        confirmed = [f for f in production if checks[f.id] == "supported"]
+        extracted += bool(confirmed)
         if not matches:
             reason = "missing_analysis"
-        elif not any(f.usage == "production" for f in matches):
+        elif not production:
             reason = "wrong_usage"
-        elif not any("features" in cited[f.id] for f in matches):
-            reason = "missing_selection"
-        elif not any(f.id in supported and "features" in cited[f.id] for f in matches):
+        elif not confirmed:
             reason = "unsupported"
+        elif not any("features" in cited.get(f.id, ()) for f in confirmed):
+            reason = "missing_selection"
         else:
             reason = "covered"
         features[name] = reason
@@ -115,8 +132,9 @@ def evaluate_preview(source, key, store, audit, files):
     return {
         "claims": claims,
         "unchecked": statuses["unchecked"],
-        "errors": [checked_count - len(supported), checked_count],
+        "errors": [checked_count - statuses["supported"], checked_count],
         "features": features,
+        "extraction": [extracted, len(features)],
         "coverage": [list(features.values()).count("covered"), len(features)],
         "readability": {
             "headings": body.count("\n## "),

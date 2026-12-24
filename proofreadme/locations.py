@@ -10,8 +10,20 @@ from .analysis.records import parse_xml
 from .analysis.scanner import Snapshot
 from .maven_locations import project_locations
 
+JAVA_NODES = {
+    "declares_class": "class_declaration",
+    "declares_record": "record_declaration",
+    "declares_interface": "interface_declaration",
+    "declares": "method_declaration",
+    "imports": "import_declaration",
+    "declares_job_bean": "method_declaration",
+    "declares_step_bean": "method_declaration",
+    "defines_job": "JobBuilder",
+    "defines_step": "StepBuilder",
+}
 
-def locations(file: str, content: str) -> set[tuple[int | None, str]]:
+
+def locations(file: str, content: str) -> set[tuple[int | None, str, str | None]]:
     """Check physical locators independently of fact extraction and human IDs."""
     if file.endswith(".java"):
         result = set()
@@ -26,9 +38,31 @@ def locations(file: str, content: str) -> set[tuple[int | None, str]]:
             }:
                 name = node.child_by_field_name("name")
                 if name:
-                    result.add((name.start_point.row + 1, name.text.decode()))
-            elif node.type == "string_literal":
-                result.add((node.start_point.row + 1, node.text.decode()[1:-1]))
+                    result.add(
+                        (name.start_point.row + 1, name.text.decode(), node.type)
+                    )
+            elif node.type == "object_creation_expression":
+                # A Bean alias on the same line is not a builder name.
+                args = node.child_by_field_name("arguments")
+                typ = node.child_by_field_name("type")
+                if args and typ:
+                    first = next(
+                        (c for c in args.named_children if not c.is_extra), None
+                    )
+                    if typ.type == "scoped_type_identifier":
+                        typ = typ.named_children[-1]
+                    if (
+                        first
+                        and first.type == "string_literal"
+                        and typ.text in {b"JobBuilder", b"StepBuilder"}
+                    ):
+                        result.add(
+                            (
+                                first.start_point.row + 1,
+                                first.text.decode()[1:-1],
+                                typ.text.decode(),
+                            )
+                        )
             elif node.type == "import_declaration":
                 parts = []
                 stack = list(reversed(node.named_children))
@@ -43,6 +77,7 @@ def locations(file: str, content: str) -> set[tuple[int | None, str]]:
                         (
                             parts[0].start_point.row + 1,
                             ".".join(p.text.decode() for p in parts),
+                            node.type,
                         )
                     )
                 continue
@@ -51,7 +86,7 @@ def locations(file: str, content: str) -> set[tuple[int | None, str]]:
     if file.endswith(".xml"):
         xml = parse_xml(content)
         return {
-            (None, symbol)
+            (None, symbol, None)
             for n in xml.iter()
             for symbol in (
                 n.tag.rsplit("}", 1)[-1],
@@ -62,7 +97,7 @@ def locations(file: str, content: str) -> set[tuple[int | None, str]]:
         }
     if file == "ci.json":
         data = json.loads(content)
-        return {(None, data.get("run_id", "argv"))}
+        return {(None, data.get("run_id", "argv"), None)}
     return set()
 
 
@@ -89,4 +124,5 @@ class Locations:
             )
         if ref.file not in self.positions:
             self.positions[ref.file] = locations(ref.file, self.contents[ref.file])
-        return (ref.line, ref.symbol) in self.positions[ref.file]
+        node = JAVA_NODES.get(fact.relation) if ref.extractor == "java" else None
+        return (ref.line, ref.symbol, node) in self.positions[ref.file]
