@@ -741,3 +741,22 @@ def test_unknown_owner_of_a_different_package_does_not_hide_unique_type(source):
     assert Reference(source).check(CLAIM, []) == "supported"
     write(source, name, TYPE)
     assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+def test_unreadable_parent_keeps_local_test_evidence_and_build_boundary(source):
+    parent_project(source, "")
+    name = "core/tests/lib/Caller.java"
+    write(source, name, CALLER)
+    (source / "pom.xml").write_bytes(b"\xff")
+    reference = Reference(source)
+    assert reference.test_source(name)
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+@pytest.mark.parametrize("folder", ["generated-sources", "generated/org.build"])
+def test_impossible_package_is_excluded_even_if_unreadable(source, folder):
+    project(source, "other", "<sourceDirectory>src</sourceDirectory>")
+    name = f"other/src/{folder}/Value.java"
+    write(source, name, TYPE)
+    (source / name).write_bytes(b"\xff")
+    assert Reference(source).check(CLAIM, []) == "supported"
