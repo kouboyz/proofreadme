@@ -288,7 +288,16 @@ def test_custom_test_root_does_not_compete_with_production(
     assert check("src/main/java/org") == "test_source"
 
 
-@pytest.mark.parametrize("build", ["build.gradle", "build.gradle.kts", "pom.xml"])
+@pytest.mark.parametrize(
+    "build",
+    [
+        "build.gradle",
+        "build.gradle.kts",
+        "settings.gradle",
+        "settings.gradle.kts",
+        "pom.xml",
+    ],
+)
 def test_nested_build_cannot_borrow_outer_bean_ownership(tmp_path, monkeypatch, build):
     item, groups = fixture(tmp_path, monkeypatch)
     (tmp_path / "pom.xml").write_text("<project/>")
@@ -350,6 +359,10 @@ def test_unclassified_shadow_cannot_prove_framework_identity(tmp_path, monkeypat
         ("String storage", "wrong_batch_declaration"),
         ("JobRepository storage, String storage", "unchecked"),
         ("Provider<JobRepository> storage", "unchecked"),
+        ("JobRepository storage, model.storage.Service extra", "supported"),
+        ("JobRepository repo, model.storage.Service extra", "wrong_batch_declaration"),
+        ("JobRepository storage, Map<Key, model.storage.Service> extra", "supported"),
+        ("JobRepository storage, model.demo.Service storage", "unchecked"),
     ],
 )
 def test_repository_parameter_needs_unambiguous_type(
@@ -360,3 +373,150 @@ def test_repository_parameter_needs_unambiguous_type(
         source("step").replace("JobRepository storage", formal)
     )
     assert oss_reference.Reference(tmp_path).check(item, groups) == status
+
+
+@pytest.mark.parametrize("shadow", ["peer", "import", "nested"])
+def test_shadowed_qualified_repository_withholds_frozen_credit(
+    tmp_path, monkeypatch, shadow
+):
+    from proofreadme.analysis import analyze
+    from proofreadme.generation import generate
+    from tools.oss_pilot import evaluate_preview
+
+    fixture(tmp_path, monkeypatch)
+    store = analyze(tmp_path)
+    preview = generate(store)
+    path = tmp_path / FILE
+    qualified = source("step").replace(
+        "JobRepository storage",
+        "org.springframework.batch.core.repository.JobRepository storage",
+    )
+    path.write_text(qualified)
+    assert evaluate_preview(tmp_path, "batch", store, *preview)["coverage"] == [1, 1]
+    if shadow == "peer":
+        path.with_name("org.java").write_text("""package org.example;
+public class org {
+    public static class springframework {
+        public static class batch {
+            public static class core {
+                public static class repository {
+                    public static class JobRepository {}
+                }
+            }
+        }
+    }
+}""")
+    elif shadow == "import":
+        path.write_text(
+            qualified.replace("\n\npublic class", "\nimport fake.org;\npublic class")
+        )
+    else:
+        path.write_text(qualified.removesuffix("}") + "    static class org {}\n}")
+    scores = evaluate_preview(tmp_path, "batch", store, *preview)
+    (bean,) = [c for c in scores["claims"] if c["relation"] == "declares_step_bean"]
+    assert bean["check"] == "unchecked"
+    assert scores["coverage"] == scores["extraction"] == [0, 1]
+    assert scores["errors"] == [0, len(scores["claims"]) - 1]
+
+
+@pytest.mark.parametrize(
+    ("call", "line"),
+    [
+        ('StepBuilder( "schedule", storage )', 11),
+        ('StepBuilder(/*name*/"schedule", storage)', 11),
+        ('StepBuilder(\n "schedule", storage)', 12),
+        ('StepBuilder (/* "other" */ "schedule" /* name */, storage)', 11),
+    ],
+)
+def test_literal_anchor_uses_real_token_and_line(tmp_path, monkeypatch, call, line):
+    item, groups = fixture(tmp_path, monkeypatch)
+    path = tmp_path / FILE
+    body = source("step").replace("StepBuilder(storage)", call)
+    path.write_text(body)
+    reference = oss_reference.Reference(tmp_path)
+    literal = item | {"relation": "defines_step", "line": line}
+    assert reference.check(literal, groups) == "supported"
+    assert reference.check(item, groups) != "supported"
+    assert (
+        reference.check(literal | {"line": line - 1}, groups)
+        == "wrong_batch_declaration"
+    )
+    path.write_text(body.replace('"schedule"', '/* "schedule" */ "other"'))
+    assert (
+        oss_reference.Reference(tmp_path).check(literal, groups)
+        == "wrong_batch_declaration"
+    )
+
+
+def test_literal_and_signature_can_share_a_line(tmp_path, monkeypatch):
+    item, groups = fixture(tmp_path, monkeypatch)
+    java = source("step").replace(
+        "storage,\n                      Report<Calendar> report) {\n        return new StepBuilder(storage)",
+        'storage) { return new StepBuilder("schedule", storage)',
+    )
+    (tmp_path / FILE).write_text(java)
+    reference = oss_reference.Reference(tmp_path)
+    assert reference.check(item | {"relation": "defines_step"}, groups) == "supported"
+    assert reference.check(item, groups) != "supported"
+
+
+@pytest.mark.parametrize("space", [" ", "/* comment */"])
+def test_signature_and_builder_allow_token_separators(tmp_path, monkeypatch, space):
+    item, groups = fixture(tmp_path, monkeypatch)
+    java = (
+        source("step")
+        .replace("schedule(", f"schedule{space}(")
+        .replace("StepBuilder(", f"StepBuilder{space}(")
+    )
+    (tmp_path / FILE).write_text(java)
+    reference = oss_reference.Reference(tmp_path)
+    assert reference.required("batch") == groups
+    assert reference.check(item, groups) == "supported"
+
+
+@pytest.mark.parametrize(
+    "bad_parent",
+    [
+        "<groupId>   </groupId>",
+        "<groupId>other</groupId><groupId>demo</groupId>",
+        "<groupId>demo<x/></groupId>",
+        "<groupId>demo</groupId><relativePath>../x/pom.xml</relativePath>",
+        "<groupId>demo</groupId><relativePath/>",
+    ],
+)
+def test_external_parent_must_be_unambiguous(tmp_path, monkeypatch, bad_parent):
+    item, groups = fixture(tmp_path, monkeypatch)
+    pom = tmp_path / "pom.xml"
+    parent = """<project><parent><relativePath/><groupId>demo</groupId>
+        <artifactId>base</artifactId><version>1</version></parent></project>"""
+    pom.write_text(parent)
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "supported"
+    pom.write_text(parent.replace("<groupId>demo</groupId>", bad_parent))
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"
+
+
+def test_qualified_repository_needs_no_import_and_only_its_own_prefix(
+    tmp_path, monkeypatch
+):
+    item, groups = fixture(tmp_path, monkeypatch)
+    repository = "org.springframework.batch.core.repository.JobRepository"
+    path = tmp_path / FILE
+    java = source("step").replace(f"import {repository};", "")
+    path.write_text(java.replace("JobRepository storage", repository + " storage"))
+    peer = path.with_name("org.java")
+    peer.write_text("package unrelated; class org {}")
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "supported"
+    peer.write_text("package org.example; class org {}")
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"
+    path.write_text(source("step"))
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "supported"
+
+
+def test_unannotated_peer_does_not_hide_a_bean(tmp_path, monkeypatch):
+    item, groups = fixture(tmp_path, monkeypatch)
+    peer = (tmp_path / FILE).with_name("Peer.java")
+    java = source("step").replace("CalendarConfig", "Peer")
+    peer.write_text(java.replace("@Bean", "/* @Bean */"))
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "supported"
+    peer.write_text(java)
+    assert oss_reference.Reference(tmp_path).check(item, groups) == "unchecked"
