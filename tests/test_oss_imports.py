@@ -678,3 +678,66 @@ def test_no_implicit_package_proof_for_reclassified_importer(source):
     store = analyze(source)
     assert any(i.reason == "unresolved_import_source" for i in store.unresolved)
     assert "-->" not in generate(store)[1]["README.md"]
+
+
+def test_explicit_source_root_wins_over_gwt_overlay(source):
+    project(source, "other", "<sourceDirectory>src-super/main/java</sourceDirectory>")
+    for module, folder in (("core", "src"), ("other", "src-super/main/java")):
+        write(
+            source,
+            f"{module}/{folder}/org/build/Value.java",
+            TYPE.replace("lib", "org.build"),
+        )
+    write(source, SOURCE, CALLER.replace("lib", "org.build"))
+    claim = {**CLAIM, "symbol": "org.build.Value"}
+    assert Reference(source).check(claim, []) == "unchecked"
+    (source / "core/src/org/build/Value.java").unlink()
+    assert Reference(source).check({**claim, "value": "other"}, []) == "supported"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "<groupId>y</groupId>",
+        "<version>2</version>",
+        "<relativePath>../pom.xml<x/></relativePath>",
+    ],
+)
+def test_parent_fields_must_be_unique_and_literal(source, extra):
+    parent_project(source, "")
+    path = source / "core/pom.xml"
+    path.write_text(path.read_text().replace("</parent>", extra + "</parent>"))
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+def test_local_parent_coordinates_ignore_surrounding_whitespace_only(source):
+    parent_project(source, "", group=" ")
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+    parent_project(source, "")
+    path = source / "pom.xml"
+    path.write_text(path.read_text().replace(">x<", "> x <"))
+    assert Reference(source).check(CLAIM, []) == "supported"
+
+
+def test_standalone_standard_test_tree_is_not_a_production_declaration(tmp_path):
+    name = "module/src/test/java/lib/Value.java"
+    write(tmp_path, name, TYPE)
+    claim = {
+        **CLAIM,
+        "file": name,
+        "module": ".",
+        "sections": ["features"],
+        "relation": "declares_interface",
+        "technology": "Java",
+        "value": "lib.Value",
+    }
+    assert Reference(tmp_path).check(claim, []) == "test_source"
+
+
+def test_unknown_owner_of_a_different_package_does_not_hide_unique_type(source):
+    project(source, "other", parent="<parent/>")
+    name = "other/src/different/Value.java"
+    write(source, name, TYPE.replace("lib", "different"))
+    assert Reference(source).check(CLAIM, []) == "supported"
+    write(source, name, TYPE)
+    assert Reference(source).check(CLAIM, []) == "unchecked"
