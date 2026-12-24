@@ -521,3 +521,20 @@ def test_match_package_components_only_below_the_entire_declared_root(
     store = analyze(tmp_path)
     assert types(store)[package + ".Value"] == usage
     assert ("-->" in generate(store)[1]["README.md"]) == (usage == "production")
+
+
+@pytest.mark.parametrize("folder", ["generated", "generated-sources"])
+def test_damaged_generated_body_does_not_hide_real_target(tmp_path, folder):
+    pom(tmp_path, "other", SRC)
+    declaration = "package org.build; public class Value {}"
+    write(tmp_path, "core/src/main/java/org/build/Value.java", declaration)
+    name = f"other/src/{folder}/org/build/Value.java"
+    write(tmp_path, name, declaration[:-1])
+    write(
+        tmp_path,
+        "app/src/main/java/App.java",
+        "import org.build.Value; public class App {}",
+    )
+    store = analyze(tmp_path)
+    assert [(i.file, i.reason) for i in store.unresolved] == [(name, "invalid_java")]
+    assert [f.object for f in store.facts if f.relation == "imports"] == ["core"]
