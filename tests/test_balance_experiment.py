@@ -108,3 +108,44 @@ def test_synthetic_smoke_and_partial_model_failure(tmp_path):
         assert trial["improved_over_e3"] is None
         assert result[name]["totals"]["extra_calls_vs_e3"] is None
     assert "hidden" not in (tmp_path / "syn/comparison.json").read_text()
+
+
+def test_skip_control_inference_when_store_has_unresolved_issues(tmp_path, monkeypatch):
+    from proofreadme.analysis.evidence import Issue
+    from tools import feature_experiment as runner
+
+    extract = runner.extract
+
+    def unresolved(snapshot, key):
+        store = extract(snapshot, key)
+        if key == "buoys":
+            store.unresolved.append(Issue(file="missing.java", reason="unreadable"))
+        return store
+
+    monkeypatch.setattr(runner, "extract", unresolved)
+    # Ensure the preflight branch is independent of a later successful trace.
+    monkeypatch.setattr(runner, "trace", lambda *_: True)
+    model = Tail()
+    report = experiment(
+        tmp_path / "invalid", model=model, balanced=True, controls="known"
+    )
+    assert len(model.requests) == 3 * 3 * 6
+    for item in report.values():
+        assert item["totals"]["unscored"] == 3 and not item["eligible"]
+        for trial in item["trials"]:
+            assert trial["results"]["buoys"] == {"failure": "input_error"}
+            assert trial["vs_library_roles"]["buoys"] is None
+
+
+def test_incompatible_f_trial_withholds_its_effect_only(measured):
+    from copy import deepcopy
+
+    from tools.balance_effects import aggregate_effects
+
+    report = deepcopy(measured[1])
+    report["update_balance"]["replayed"][1] = False
+    aggregate_effects(report)
+    bad = report["update_balance"]["trials"][1]
+    assert bad["balance"] is None
+    assert bad["fixed_e3"]["changed"] == 2
+    assert report["update_balance"]["trials"][0]["balance"]["changed"] == 2

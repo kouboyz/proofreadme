@@ -182,3 +182,62 @@ public class Flow {
     answer = [1, 3, 4, 5, 6]
     _, p = run(store, "job_balance", reply=answer)
     assert p.selected == answer
+
+
+@pytest.mark.parametrize("update", ["/{id}", "/{id}/color", "/{id}/color/more"])
+def test_already_shown_put_prevents_the_last_get_exchange(tmp_path, update):
+    from proofreadme.generation.balance import balance
+
+    code = """package inventory;
+import jakarta.ws.rs.*;
+@Path("/assets")
+public interface Endpoint {
+  @GET @Path("/{id}") String read();
+  @PUT @Path("PATH") void write();
+  @POST void add();
+  @PATCH @Path("/{id}/flag") void flag();
+}"""
+    (tmp_path / "Endpoint.java").write_text(code.replace("PATH", update))
+    types(tmp_path, ["A", "B"])
+    pool = prepare(analyze(tmp_path))
+    assert [f.object for f in pool.candidates[:4]] == [
+        "GET /assets/{id}",
+        "PATCH /assets/{id}/flag",
+        "POST /assets",
+        "PUT /assets" + update,
+    ]
+    answer = [1, 3, 4, 5, 6]
+    selected, log = balance(pool, answer, [], METHODS[2])
+    assert selected == answer
+    assert log.steps[-1].status == "no_match"
+
+
+def test_do_not_assume_that_a_last_get_is_expendable(tmp_path):
+    # An adversarial control: the only query may itself be required. This
+    # documents a risk of the experimental rule without leaking labels to it.
+    (tmp_path / "Inbox.java").write_text("""package demo;
+import jakarta.ws.rs.*;
+@Path("/messages")
+public interface Inbox {
+  @GET @Path("/{id}") String read();
+  @POST void create();
+  @PATCH @Path("/{id}/color") void color();
+}""")
+    jobs(tmp_path, ["digest"])
+    types(tmp_path, ["A"])
+    store = analyze(tmp_path)
+    pool = prepare(store)
+    answer = [1, 3, 4, 5, 6]
+    assert pool.candidates[0].object == "GET /messages/{id}"
+    assert pool.candidates[1].object == "PATCH /messages/{id}/color"
+    for method in ("library_roles", "read_balance"):
+        _, plan = run(store, method, reply=answer)
+        assert [p.reason for p in plan.protected] == ["job"]
+        assert plan.selected == answer
+    audit, plan = run(store, "update_balance", reply=answer)
+    assert plan.balance.before == answer
+    assert plan.selected == [2, 3, 4, 5, 6] and plan.balance.steps[-1].witnesses == [3]
+    assert not any(
+        pool.candidates[i - 1].object.startswith("GET ") for i in plan.selected
+    )
+    assert run(store, "update_balance", replay=plan) == (audit, plan)

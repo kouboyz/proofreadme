@@ -379,6 +379,8 @@ class Session:
                 if self.controls:
                     source = self.synthetic[key]
                     store = extract(scan(source), key)
+                    if store.unresolved:
+                        raise ValueError("unresolved control input")
                     reason = "preview_error"
                     audit, files = produce(store)
                     reason = "reference_error"

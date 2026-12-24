@@ -88,6 +88,15 @@ def aggregate_effects(report):
             },
         }
 
+    def valid(item, index):
+        trial = item["trials"][index]
+        return (
+            item["replayed"][index]
+            and item.get("provider_check") == "ok"
+            and trial.get("comparable", True)
+            and None not in trial["cases"].values()
+        )
+
     ref = report["library_roles"]
     for method in VARIANTS:
         item = report[method]
@@ -96,14 +105,8 @@ def aggregate_effects(report):
         ):
             independent = [r.get("balance") for r in trial["results"].values()]
             fixed = [r.get("fixed_e3", {}).get(method) for r in e3["results"].values()]
-            trial["balance"] = summary(independent)
-            valid = (
-                ref["replayed"][index]
-                and ref.get("provider_check") == "ok"
-                and e3.get("comparable", True)
-                and None not in e3["cases"].values()
-            )
-            trial["fixed_e3"] = summary(fixed) if valid else None
+            trial["balance"] = summary(independent) if valid(item, index) else None
+            trial["fixed_e3"] = summary(fixed) if valid(ref, index) else None
             trial["opportunities"] = (
                 trial["fixed_e3"]["changed"] if trial["fixed_e3"] else None
             )
