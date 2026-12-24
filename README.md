@@ -37,7 +37,9 @@ README、`badges/`（該当時）、掲載記録 `audit.json`、出典 `evidence
 同じインストールのまま、利用を承認した接続先とモデルを自分の環境変数に設定します。
 たとえばローカルに導入したモデルなら `export PROOFREADME_MODEL=ollama:demo:7b` のように
 モデル名を指定し、`proofreadme generate --ai` を実行します。
-主要機能の選定候補が5件以下なら選定の推論を省きます。
+主要機能の候補が5件以下なら選定を省き、説明できる欄があれば別途1回問い合わせます。
+`--ai --template ~/Documents/batch.md` では「取込元ファイル」「登録先テーブル」などにも対応します。
+採用した説明案は出典と照合し、[モデルなしで再描画](development.md#phase-7eの再現手順)できます。
 `--ai` を省いた場合と `--no-ai` は、設定後も固定ルールで動作します。
 [4種類の接続設定と送信範囲](development.md#phase-7cの再現手順)を事前に確認してください。
 

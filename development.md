@@ -1468,3 +1468,39 @@ uv run --offline proofreadme generate --repo fixtures/phase7/batch/source \
 空の「入力」「変換」「出力」のほか、単独行の `{{ input }}`、`{{ transform }}`、
 `{{ output }}` に対応します。プレビューでは `batch_unresolved` を未解決件数に含めます。
 [保存形式と物理位置の再検査](docs/evidence-store.md#phase-7dのbatch拡張)を参照してください。
+
+## Phase 7eの再現手順
+
+```sh
+UV_OFFLINE=1 uv run pytest tests/test_descriptions.py tests/test_direct.py
+```
+
+テストは[氏名の取り込み](fixtures/phase7/batch/source)で標準・独自書式を模擬します。
+実際に承認済みのモデルへ接続する場合だけ、[7cの設定](#phase-7cの再現手順)後に次を実行します。
+
+```sh
+work=$(mktemp -d)
+proofreadme generate --repo fixtures/phase7/batch/source --ai --output-dir "$work/first"
+proofreadme generate --repo fixtures/phase7/batch/source \
+  --replay "$work/first/audit.json" --output-dir "$work/again"
+cmp "$work/first/README.md" "$work/again/README.md"
+```
+
+独自書式なら両方に同じ `--template` を付けます。再生時は接続設定不要です。
+選定と説明は別工程です。候補が5件以下でも説明できる欄があれば1回問い合わせます。
+選定が失敗したとき、欄がないとき、説明依頼が64 KiBを超えるときは説明の通信を省きます。
+`ai.calls` は選定、`description_calls` は説明の呼び出し数です。
+
+[共通形式](proofreadme/generation/descriptions.py)の `proposal-1` は対象の実体パスを含む
+識別用ハッシュ、スナップショット、書式、候補、見出しと事実の対応を実行ごとに照合します。
+実体パスそのものや手書き本文は送りません。依頼には掲載候補と使用できる文案、関係を含むID列、
+応答には `request_id`、選定番号 `features` と欄別の `field`、`text`、`evidence` が入ります。
+標準では概要と主要機能に限り、書式指定時は明示変数、既知の空欄、対応する別名の順に扱います。
+自由な日本語の意味を判定せず、機械的に照合できる文とその言い換えだけを採用します。
+見出しの対応表を利用者に保存させたり、手書きの欄をAIに書き直させたりしません。
+
+監査の `proposal` は採用した案、`rejected` は除外理由です。たとえば `wrong_evidence` は
+出典の取り違え、`unsupported_text` は時刻の追加や操作の変更を含む不一致です。
+拒否した文は保存せず、固定文または未確認に戻します。再描画は元のソースを再解析し、
+選定履歴と承認済みの案を照合します。対象の移動や書式変更の後は新しく生成してください。
+プレビューは公開判定v0の完全版にはなりません。

@@ -1,13 +1,18 @@
 """Generate a new, private bundle for a single local source tree."""
 
+import json
 import tempfile
 from pathlib import Path
 
 from .analysis import analyze
 from .analysis.batch_store import analyze_flow
 from .generation import generate, json_text, render, save
+from .generation.descriptions import ALIASES, SYSTEM, Reply, build_request, review
 from .generation.flow import passages
+from .generation.selection import prepare
+from .generation.staged import Plan, choose_features
 from .generation.templates import Preview, custom, plan
+from .models import unique_keys
 from .paths import overlaps
 
 
@@ -27,41 +32,86 @@ def destination(repo: Path, output: Path | None) -> Path:
     return output
 
 
-def run(
-    repo: Path, output: Path | None, *, template: Path | None = None, ai: bool = False
-) -> dict:
-    from .direct import configure, select
+def request_descriptions(client, request, selection):
+    from .connection import ConnectionFailure
 
-    client = configure() if ai else None
-    layout = plan(template) if template else None
-    flow = None
-    if layout or client:
-        store, flow = analyze_flow(repo)
-    else:
-        store = analyze(repo)
-    audit, files = generate(store)
-    directory = destination(repo, output)
-    extra = {}
-    if client:
-        audit, selection, info = select(store, client)
-        files = render(store, audit)
-        extra["ai"] = info
+    blank = Reply(
+        version="proposal-1",
+        request_id=request["request_id"],
+        features=selection.selected,
+        descriptions=[],
+    )
+    if selection.fallback or not request["fields"]:
+        return blank, 0, []
+    payload = json.dumps(request, ensure_ascii=False, separators=(",", ":"))
+    if len(payload.encode()) > 64 * 1024 or (
+        client.key != "local" and client.key in payload
+    ):
+        return blank, 0, [{"reason": "blocked_input"}]
+    try:
+        response = client.request(SYSTEM, payload, Reply)
+    except ConnectionFailure as exc:
+        return blank, 1, [{"reason": str(exc)}]
+    if response.request_id != blank.request_id:
+        return blank, 1, [{"reason": "stale_request"}]
+    if response.features != blank.features:
+        return blank, 1, [{"reason": "wrong_selection"}]
+    return response, 1, []
+
+
+def read_record(path: Path):
+    if (
+        path.is_symlink()
+        or not path.is_file()
+        or path.stat().st_size > 16 * 1024 * 1024
+    ):
+        raise ValueError("invalid replay")
+    try:
+        saved = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+        return (
+            Plan.model_validate(saved["plan"]),
+            Reply.model_validate(saved["proposal"]),
+            saved,
+        )
+    except (TypeError, KeyError, RecursionError) as exc:
+        raise ValueError("invalid replay") from exc
+
+
+def describe(store, flow, layout, audit, request, reply):
+    overrides, approved, rejected = review(request, reply)
     if layout:
-        audit, files = custom(store, audit, layout, passages(store, flow))
-    elif client:
-        audit = Preview(
+        preview, files = custom(
+            store,
+            audit,
+            layout,
+            passages(store, flow),
+            overrides=overrides,
+            aliases=ALIASES,
+        )
+    else:
+        files = render(
+            store, audit, replacements={k: p.text for k, p in overrides.items()}
+        )
+        preview = Preview(
             template_version="ai-preview-1",
             template_id="ja-1",
             slots=[],
             selection=audit,
         )
+    preview.proposal = approved.model_dump()
+    preview.rejected = rejected
+    return preview, files
+
+
+def persist(directory, store, flow, audit, files, **extra):
     if isinstance(audit, Preview):
         files["batch.json"] = json_text(flow.model_dump())
-        extra["batch_unresolved"] = len(flow.unresolved)
-        if client:
-            audit.ai = info
-            audit.plan = selection.model_dump()
-        extra.update(preview=True, slots=[s.model_dump() for s in audit.slots])
+        extra.update(
+            batch_unresolved=len(flow.unresolved),
+            preview=True,
+            slots=[s.model_dump() for s in audit.slots],
+            rejected=audit.rejected,
+        )
     save(directory, audit, files, store)
     return {
         **extra,
@@ -69,3 +119,60 @@ def run(
         "missing": audit.missing,
         "unresolved": len(store.unresolved) + extra.get("batch_unresolved", 0),
     }
+
+
+def run(
+    repo: Path,
+    output: Path | None,
+    *,
+    template: Path | None = None,
+    ai: bool = False,
+    replay: Path | None = None,
+) -> dict:
+    from .direct import configure, select
+
+    if ai and replay:
+        raise ValueError("replay is offline")
+    client = configure() if ai else None
+    layout = plan(template) if template else None
+    flow = None
+    if layout or client or replay:
+        store, flow = analyze_flow(repo)
+    else:
+        store = analyze(repo)
+    audit, files = generate(store)
+    if replay:
+        plan_data, reply, expected = read_record(replay)
+        audit, selection = choose_features(
+            store, prepare(store), "staged", 0, replay=plan_data
+        )
+        if audit.model_dump() != expected.get("selection"):
+            raise ValueError("wrong replay selection")
+        request = build_request(repo, store, flow, layout, audit, selection.selected)
+        preview, files = describe(store, flow, layout, audit, request, reply)
+        if preview.rejected or any(
+            expected.get(key) != preview.model_dump()[key]
+            for key in ("template_id", "template_version", "slots", "proposal")
+        ):
+            raise ValueError("invalid saved proposal")
+        preview.method = "replay"
+        preview.plan = selection.model_dump()
+        return persist(
+            destination(repo, output), store, flow, preview, files, description_calls=0
+        )
+    directory = destination(repo, output)
+    if client:
+        audit, selection, info = select(store, client)
+        request = build_request(repo, store, flow, layout, audit, selection.selected)
+        reply, calls, issues = request_descriptions(client, request, selection)
+        preview, files = describe(store, flow, layout, audit, request, reply)
+        preview.method = "direct"
+        preview.ai = {**info, "description_calls": calls}
+        preview.plan = selection.model_dump()
+        preview.rejected.extend(issues)
+        return persist(
+            directory, store, flow, preview, files, ai=info, description_calls=calls
+        )
+    if layout:
+        audit, files = custom(store, audit, layout, passages(store, flow))
+    return persist(directory, store, flow, audit, files)

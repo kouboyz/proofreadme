@@ -37,6 +37,10 @@ class Preview(Record):
     ai: dict | None = Field(default=None, exclude_if=lambda x: x is None)
     plan: dict | None = Field(default=None, exclude_if=lambda x: x is None)
 
+    method: str = "fixed"
+    proposal: dict | None = None
+    rejected: list[dict] = Field(default_factory=list)
+
     @property
     def missing(self):
         if self.template_id == "ja-1":
@@ -110,7 +114,13 @@ def plan(path: Path) -> Template:
 
 
 def custom(
-    store, audit: Audit, template: Template, flow: dict[str, Passage] | None = None
+    store,
+    audit: Audit,
+    template: Template,
+    flow: dict[str, Passage] | None = None,
+    *,
+    overrides: dict[str, Passage] | None = None,
+    aliases: dict[str, str] | None = None,
 ) -> tuple[Preview, dict[str, str]]:
     sections, images = bodies(store, audit, standalone=True)
     slots = [s.model_copy() for s in template.slots]
@@ -120,7 +130,15 @@ def custom(
         if slot.status in ("handwritten", "invalid_variable"):
             continue
         body = "未確認"
-        if slot.status == "ready" and slot.target in LABELS:
+        if aliases and slot.status == "unknown" and slot.heading in aliases:
+            slot.target = aliases[slot.heading]
+            slot.status = "missing"
+        if overrides and str(slot.line) in overrides:
+            entry = overrides[str(slot.line)]
+            slot.evidence = entry.ids
+            slot.status = "filled"
+            body = entry.text
+        elif slot.status == "ready" and slot.target in LABELS:
             if flow and slot.target in flow:
                 entry = flow[slot.target]
                 slot.evidence = entry.ids

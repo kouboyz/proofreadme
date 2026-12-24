@@ -75,6 +75,9 @@ def main() -> int:
     mode.add_argument(
         "--no-ai", dest="ai", action="store_false", help="固定ルールを使用（既定）"
     )
+    mode.add_argument(
+        "--replay", type=Path, help="プレビューの audit.json を再照合して再描画"
+    )
     policy = commands.add_parser(
         "decide-publication", help="検証結果の判定入力を厳密に照合"
     )
@@ -270,6 +273,7 @@ def main() -> int:
                         args.output_dir,
                         template=args.template,
                         ai=args.ai,
+                        replay=args.replay,
                     )
                 except ConfigurationError:
                     parser.error(
@@ -281,8 +285,10 @@ def main() -> int:
                     )
                 write_report(None, summary, None)
                 return int(bool(summary["unresolved"]))
-            if args.template or args.ai:
-                parser.error("--template と --ai はソースからの生成に指定してください")
+            if args.template or args.ai or args.replay:
+                parser.error(
+                    "--template、--ai、--replay はソースからの生成に指定してください"
+                )
             if args.output_dir is None:
                 parser.error("--evidence には --output-dir を指定してください")
             store = load(args.evidence, EvidenceStore)

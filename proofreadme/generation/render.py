@@ -241,8 +241,14 @@ def bodies(
     return sections, files
 
 
-def render(store: EvidenceStore, audit: Audit) -> dict[str, str]:
+def render(
+    store: EvidenceStore, audit: Audit, *, replacements: dict[str, str] | None = None
+) -> dict[str, str]:
     sections, files = bodies(store, audit)
+    if replacements:
+        if not replacements.keys() <= {"overview", "features"}:
+            raise ValueError("immutable section")
+        sections.update(replacements)
     blocks = [f"# `{store.repository}`"]
     for section, body in sections.items():
         blocks.extend([f"## {HEADINGS[section]}", body])
