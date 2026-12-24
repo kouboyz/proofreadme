@@ -54,6 +54,7 @@ class Ollama:
             raise ValueError("expected local model:tag")
         self.model = model
         self._digest = None
+        self.last_usage = (None, None)
 
     def _local_digest(self) -> str:
         models = _request("/api/tags").get("models")
@@ -97,6 +98,7 @@ class Ollama:
         }
 
     def complete(self, *, system: str, prompt: str, schema: dict, seed: int) -> str:
+        self.last_usage = (None, None)
         self._local_digest()
         result = _request(
             "/api/chat",
@@ -111,6 +113,17 @@ class Ollama:
                 "think": False,
                 "stream": False,
             },
+        )
+
+        def count(key, limit):
+            value = result.get(key)
+            return (
+                value if type(value) is int and 0 <= value <= OPTIONS[limit] else None
+            )
+
+        self.last_usage = (
+            count("prompt_eval_count", "num_ctx"),
+            count("eval_count", "num_predict"),
         )
         message = result.get("message")
         if not (

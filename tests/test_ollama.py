@@ -130,3 +130,15 @@ def test_no_redirect_or_transport_detail(api):
     with pytest.raises(OSError) as error:
         model.describe()
     assert "hiddenValue" not in str(error.value)
+
+
+@pytest.mark.parametrize("tokens", [(42, 8), (None, None), (True, -1)])
+def test_per_attempt_token_counts_reset(api, tokens):
+    model = ollama.Ollama(TAG)
+    api[1]["/api/chat"] = dict(CHAT, prompt_eval_count=tokens[0], eval_count=tokens[1])
+    model.complete(**ARGS)
+    assert model.last_usage == (tokens if tokens[0] == 42 else (None, None))
+    api[1]["/api/tags"] = {"models": []}
+    with pytest.raises(ValueError):
+        model.complete(**ARGS)
+    assert model.last_usage == (None, None)
