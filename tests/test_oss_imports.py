@@ -30,11 +30,11 @@ def write(root, name, text):
     path.write_text(text)
 
 
-def project(root, module, build=""):
+def project(root, module, build="", *, parent=""):
     write(
         root,
         f"{module}/pom.xml",
-        f"""<project><modelVersion>4.0.0</modelVersion><groupId>org.demo</groupId>
+        f"""<project><modelVersion>4.0.0</modelVersion>{parent}<groupId>org.demo</groupId>
         <artifactId>{module}</artifactId><version>1</version><build>{build}</build></project>""",
     )
 
@@ -419,18 +419,33 @@ def test_only_a_known_plugin_can_prove_a_test_source_violation(
 
 
 @pytest.fixture(
-    params=["org.example", "org.sample", "org.test", "org.it", "it.demo", "sample"]
+    params=[
+        ("src", "org.example"),
+        ("src", "org.sample"),
+        ("src", "org.test"),
+        ("src", "org.it"),
+        ("src", "it.demo"),
+        ("src", "sample"),
+        ("src", "org.build"),
+        ("src", "org.target"),
+        ("src", "org.generated"),
+        ("code", "test.java.util"),
+    ]
 )
 def flat_package(tmp_path, request):
-    package = request.param
+    directory, package = request.param
     path = package.replace(".", "/") + "/Value.java"
     project(tmp_path, "client")
     project(tmp_path, "core")
-    project(tmp_path, "other", "<sourceDirectory>src</sourceDirectory>")
+    project(tmp_path, "other", f"<sourceDirectory>{directory}</sourceDirectory>")
     write(tmp_path, SOURCE, CALLER.replace("lib", package))
     declaration = TYPE.replace("lib", package)
     write(tmp_path, f"core/src/main/java/{path}", declaration)
-    return {**CLAIM, "symbol": package + ".Value"}, "other/src/" + path, declaration
+    return (
+        {**CLAIM, "symbol": package + ".Value"},
+        f"other/{directory}/{path}",
+        declaration,
+    )
 
 
 def test_flat_package_duplicate_suppresses_generated_reference(tmp_path, flat_package):
@@ -451,7 +466,7 @@ def test_flat_package_duplicate_suppresses_generated_reference(tmp_path, flat_pa
     assert "-->" not in generate(store)[1]["README.md"]
 
     # Leave the flat root as the only production declaration.
-    (tmp_path / "core/src/main/java" / duplicate.removeprefix("other/src/")).unlink()
+    (tmp_path / "core/src/main/java" / duplicate.split("/", 2)[2]).unlink()
     unique = analyze(tmp_path)
     assert [f.object for f in unique.facts if f.relation == "imports"] == ["other"]
     assert claim["symbol"] in generate(unique)[1]["README.md"]
@@ -464,9 +479,76 @@ def test_flat_package_duplicate_invalidates_frozen_reference(tmp_path, flat_pack
     reference = Reference(tmp_path)
     assert reference.check(claim, []) == "unchecked"
     assert not reference.imports.confirmed
-    (tmp_path / "core/src/main/java" / duplicate.removeprefix("other/src/")).unlink()
+    (tmp_path / "core/src/main/java" / duplicate.split("/", 2)[2]).unlink()
     assert Reference(tmp_path).check(claim, []) == "wrong_target"
     assert Reference(tmp_path).check({**claim, "value": "other"}, []) == "supported"
+
+
+def test_unreadable_competitor_cannot_confirm_a_frozen_import(source):
+    project(source, "other", "<sourceDirectory>src</sourceDirectory>")
+    name = "other/src/org/example/Value.java"
+    write(source, name, TYPE.replace("lib", "org.example"))
+    assert Reference(source).check(CLAIM, []) == "supported"
+    (source / name).write_bytes(b"// \xff\n")
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+
+
+@pytest.mark.parametrize("directory", ["src", "some/code/src"])
+def test_pilot_accepts_both_class_and_import_from_package_named_test(
+    source, tmp_path, monkeypatch, directory
+):
+    from proofreadme.analysis import analyze
+    from proofreadme.generation import generate
+    from tools import oss_reference
+    from tools.oss_pilot import evaluate_preview
+
+    (source / SOURCE).unlink()
+    project(source, "client", f"<sourceDirectory>{directory}</sourceDirectory>")
+    path = f"client/{directory}/test/app/Caller.java"
+    write(source, path, CALLER.replace("package app", "package test.app"))
+    anchor = ["caller", "java_type", "test.app.Caller", path, 3]
+    (tmp_path / "features.json").write_text(json.dumps({"json": [], "lib": [anchor]}))
+    monkeypatch.setattr(oss_reference, "DATA", tmp_path)
+    store = analyze(source)
+    result = evaluate_preview(source, "json", store, *generate(store))
+    assert {
+        c["relation"]: c["check"] for c in result["claims"] if c["file"] == path
+    } == {"declares_class": "supported", "imports": "supported"}
+    assert result["errors"] == [0, 4]
+    assert Reference(source).required("lib") == [anchor]
+
+
+@pytest.mark.parametrize("directory", ["src", "some/code/src"])
+def test_import_scope_follows_package_changes_at_any_root_depth(source, directory):
+    project(source, "client", f"<sourceDirectory>{directory}</sourceDirectory>")
+    name = f"client/{directory}/tests/app/Caller.java"
+    claim = {**CLAIM, "file": name}
+    write(source, name, CALLER.replace("package app", "package tests.app"))
+    assert Reference(source).check(claim, []) == "supported"
+    write(source, name, CALLER)
+    assert Reference(source).check(claim, []) == "unchecked"
+
+
+@pytest.mark.parametrize(
+    ("folder", "test"),
+    [
+        ("src/test/java", ""),
+        ("src/checks", "<testSourceDirectory>src/checks</testSourceDirectory>"),
+    ],
+)
+def test_local_test_evidence_survives_unresolved_parent(source, folder, test):
+    name = f"client/{folder}/app/Caller.java"
+    write(source, name, CALLER)
+    claim = {**CLAIM, "file": name}
+    build = "<sourceDirectory>src</sourceDirectory>" + test
+    project(source, "client", build)
+    assert Reference(source).check(claim, []) == "test_source"
+    parent = "<parent><groupId>x</groupId><artifactId>p</artifactId><version>1</version></parent>"
+    project(source, "client", build, parent=parent)
+    assert Reference(source).check(claim, []) == "test_source"
+    assert Reference(source).check(CLAIM, []) == "unchecked"
+    write(source, f"client/{folder}/build.gradle", "")
+    assert Reference(source).check(claim, []) == "unchecked"
 
 
 @pytest.mark.parametrize(
