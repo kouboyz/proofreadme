@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import defaultdict, deque
 from pathlib import Path
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -144,42 +145,62 @@ def details(gold, store, batch, audit, sections):
         "出力": "output",
         "登録先テーブル": "output",
     }
+    # Detect the asserted detail before checking its value. The fixed overview
+    # can name a Job and Step without claiming anything about the four details.
+    signals = {
+        "input": r"Reader|\.csv|読み取|読み込",
+        "transform": r"Processor|大文字|小文字|変換",
+        "output": r"Writer|JDBC|INSERT|UPDATE|DELETE|書き込|登録",
+        "chunk": r"チャンク",
+    }
+    prefix = "Step の Bean 宣言メソッド `importNames`"
+    roles = {"input": "Reader", "transform": "Processor", "output": "Writer"}
     rows = (audit.get("proposal") or {}).get("descriptions", [])
     shown, errors, lost = set(), set(), set()
-    slots = iter(s for s in audit.get("slots", []) if s["target"] in headings.values())
-    for heading, text in sections.items():
+    slots = defaultdict(deque)
+    for entry in audit.get("slots", []):
+        slots[entry["target"]].append(entry)
+    for heading, text in sections:
         if heading not in headings:
             continue
-        text = " ".join(text.splitlines())
         target = headings[heading]
-        slot = next(slots, None) if audit.get("slots") else None
-        if not text or text == "未確認":
-            continue
+        slot = slots[target].popleft() if slots[target] else None
         field = str(slot["line"]) if slot else target
         proposal = next((p for p in rows if p["field"] == field), None)
-        if target == "overview" and not proposal and "読み取" not in text:
-            continue
-        claims = list(patterns) if target == "overview" else [target]
+        scope = set(patterns) if target == "overview" else {target}
         if target == "input":
-            claims.append("chunk")
-        wrong_step = any(
-            name != "importNames"
-            for name in re.findall(r"Bean 宣言メソッド `([^`]+)`", text)
+            scope.add("chunk")
+        citations = [r.get("evidence", []) for r in (slot, proposal) if r]
+        allowed = set().union(*(required.get(k, set()) for k in scope))
+        valid_slot = not audit.get("slots") or (
+            slot and slot["target"] == target and slot["status"] == "filled"
         )
-        for key in claims:
-            if wrong_step or not re.search(patterns[key], text):
-                errors.add(key)
-                continue
-            shown.add(key)
-            citations = [r.get("evidence", []) for r in (slot, proposal) if r]
-            if slot and slot["target"] != target:
-                lost.add(key)
-            if (
-                key not in required
-                or not citations
-                or any(not required[key].issubset(ids) for ids in citations)
-            ):
-                lost.add(key)
+        # Inspect every sentence, including later contradictions and repeated
+        # headings. A citation for the whole slot can cover several details.
+        for sentence in re.findall(r"[^。]+。?", " ".join(text.splitlines())):
+            sentence = sentence.strip().removeprefix(prefix + " では、")
+            for key, signal in signals.items():
+                if not re.search(signal, sentence, re.IGNORECASE):
+                    continue
+                shown.add(key)
+                claim = sentence
+                if key in roles:
+                    claim = claim.removeprefix(f"{prefix} の {roles[key]} は ")
+                if key not in scope or not re.fullmatch(patterns[key], claim):
+                    errors.add(key)
+                    continue
+                if (
+                    not valid_slot
+                    or key not in required
+                    or not citations
+                    or any(
+                        not required[key].issubset(ids)
+                        or len(ids) != len(set(ids))
+                        or (scope <= required.keys() and not set(ids) <= allowed)
+                        for ids in citations
+                    )
+                ):
+                    lost.add(key)
     return set(required), shown, errors, lost
 
 
@@ -189,13 +210,13 @@ def score(case: str, directory: Path) -> dict:
     audit = read(directory / "audit.json")
     text = (directory / "README.md").read_text(encoding="utf-8")
     parts = re.split(r"^## (.+)$", text, flags=re.MULTILINE)
-    sections = {k: v.strip() for k, v in zip(parts[1::2], parts[2::2], strict=True)}
+    sections = [(k, v.strip()) for k, v in zip(parts[1::2], parts[2::2], strict=True)]
     if case == "batch":
         available, shown, errors, lost = details(
             gold, store, read(directory / "batch.json"), audit, sections
         )
     else:
-        available, shown, errors, lost = features(gold, store, audit, sections)
+        available, shown, errors, lost = features(gold, store, audit, dict(sections))
     if re.search(r"毎日|毎晩|午[前後]|\d+時", text):
         errors.add("schedule")
     required = gold["required"]

@@ -1,6 +1,7 @@
 """Replay five explicitly enumerated synthetic fixtures, with no model or network."""
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -36,6 +37,14 @@ COLUMNS = (
     "analysis_misses",
     "selection_misses",
 )
+EXPECTED_CONTROLS = {
+    "crossed_io": "wrong_evidence",
+    "schedule": "unsupported_text",
+    "altered_template": "rejected",
+    "stale": "rejected",
+    "invalid_model": "retry_limit",
+    "execution_failure": "failed",
+}
 ENV = {
     "PROOFREADME_MODEL": "ollama:simulation",
     "PROOFREADME_OLLAMA_URL": "http://127.0.0.1:11434/v1",
@@ -107,8 +116,21 @@ def trial(case, method, fmt, root):
 
     source = SOURCES[case]
     layout = DATA / "outline.md" if fmt == "custom" else None
-    record = json.loads((DATA / "responses.json").read_bytes())[case][fmt]
     store, batch = analyze_flow(source)
+    record = None
+    if method != "fixed":
+        record = json.loads((DATA / "responses.json").read_bytes())[case][fmt]
+        # Even an empty source can skip all requests. Validate the recording
+        # against the independent trial input before any mock would be called.
+        expected = {
+            "version": "proposal-1",
+            "snapshot": store.snapshot,
+            "template_id": hashlib.sha256(layout.read_bytes()).hexdigest()
+            if layout
+            else "ja-1",
+        }
+        if any(record[key] != value for key, value in expected.items()):
+            raise ValueError("wrong trial recording")
     with tempfile.TemporaryDirectory() as tmp:
         first = Path(tmp).resolve() / "first"
         again = first.with_name("second")
@@ -180,7 +202,11 @@ def controls():
             drafts = {d.field: d for d in reply.descriptions}
             target = layout
             if tag == "crossed_io":
-                output = next(s["id"] for s in req["fields"] if s["target"] == "output")
+                output = next(
+                    (s["id"] for s in req["fields"] if s["target"] == "output"), None
+                )
+                if output is None:
+                    raise ValueError("missing output field")
                 drafts[output].evidence = drafts[fields["input"]].evidence
             if tag == "schedule":
                 drafts[fields["overview"]].text += "毎日午前2時に実行します。"
@@ -273,8 +299,7 @@ def main():
     print(json_text({"totals": result["totals"], "trial_elapsed_ns": timings}))
     return int(
         bool(result["failed"])
-        or set(result["controls"].values())
-        != {"wrong_evidence", "unsupported_text", "rejected", "retry_limit", "failed"}
+        or result["controls"] != EXPECTED_CONTROLS
         or any(
             not r["rerender"] or r["errors"] or r["untraceable"]
             for r in result["cases"]
