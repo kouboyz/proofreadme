@@ -8,10 +8,12 @@ from .analysis.maven import (
     COORDINATES,
     MAX_INTERPOLATION,
     MAX_PARENT_DEPTH,
+    ParentBudget,
     field,
-    parent_module,
+    parent_key,
     project_files,
     property_key,
+    repeats_gav,
     source_path,
 )
 from .analysis.records import identifier
@@ -55,6 +57,7 @@ def expand(value: str, project: Declaration, fields: dict[str, str]) -> str:
 
 def project_locations(snapshot: Snapshot) -> dict[str, Declaration]:
     declarations: dict[str, Declaration] = {}
+    budget = ParentBudget(snapshot)
     for source, xml in project_files(snapshot):
         if xml is None:
             continue
@@ -63,7 +66,7 @@ def project_locations(snapshot: Snapshot) -> dict[str, Declaration]:
         defaults = {}
         try:
             if header is not None:
-                parent = declarations.get(parent_module(source.module, header))
+                parent = declarations.get(parent_key(snapshot, source, header))
                 defaults = {name: field(header, name) for name in COORDINATES}
                 if (
                     not parent
@@ -74,6 +77,7 @@ def project_locations(snapshot: Snapshot) -> dict[str, Declaration]:
                 ):
                     continue
                 del defaults["artifactId"]
+            budget.check(source, xml, parent.source if parent else None)
             fields = {
                 "project." + name: field(xml, name, defaults.get(name, ""))
                 for name in COORDINATES
@@ -83,11 +87,17 @@ def project_locations(snapshot: Snapshot) -> dict[str, Declaration]:
             declaration.gav = ":".join(
                 expand(v, declaration, fields) for v in fields.values()
             )
+            if repeats_gav(declaration.gav, parent):
+                continue
             declarations[source.module] = declaration
         except ValueError:
             # Invalid POMs cannot support a claim. Other modules remain traceable.
             continue
-    return declarations
+    return {
+        key: value
+        for key, value in declarations.items()
+        if key not in snapshot.parent_contents
+    }
 
 
 def source_location(project: Declaration) -> tuple[str, str] | None:

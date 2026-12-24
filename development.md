@@ -554,7 +554,7 @@ PROOFREADME_REAL_SYNTAX=1 uv run --offline pytest tests/test_fault_injection.py
 
 初回の比較対象は [#14](https://github.com/kouboyz/proofreadme/pull/14) の
 `a8478a156ebd63f27ff885205f28c565985a228a` です。以下の最終行で初回結果と一致するのはこの版です。
-現在の版での照合は [Phase 6iの手順](#phase-6iの再現手順) を使います。
+現在の版での照合は [Phase 6jの手順](#phase-6jの再現手順) を使います。
 
 [比較と限界](docs/phase6d.md) · [掲載事実の出典](docs/phase6d-sources.md) ·
 [許可した5件の固定版](fixtures/oss/pins.json) · [代表宣言の正解](fixtures/oss/features.json)
@@ -838,6 +838,8 @@ diff -u "$out/phase6h-before-first/batch/README.md" "$out/phase6h-first/batch/RE
 
 ## Phase 6iの再現手順
 
+この節ではPhase 6iのマージ時点 `f844131f93b523afe20895b1a418882b98a62957` を使います。
+
 [安全検査の分担](docs/architecture.md#javaファイル名と型宣言の安全検査) ·
 [評価の分母](docs/evaluation.md#phase-6iの安全検査) · [差分と検証結果](docs/phase6i.md)
 
@@ -927,6 +929,125 @@ for key, pin in PINS.items():
         print(key, counts, sum(i.reason == "unsafe_name" for i in store.unresolved))
 PYTHON
 done
+```
+
+## Phase 6jの再現手順
+
+[取得と解析の境界](docs/architecture.md#外部親pomの解決) ·
+[根拠の記録](docs/evidence-store.md#外部親pomの出典) ·
+[判定と比較](docs/phase6j.md)
+
+### 合成テストと回帰
+
+通常のテストは合成入力と保存結果だけで動きます。外部親のある場合だけ新しい項目を保存するため、
+Pydanticの `exclude_if` を使います。依存の下限を2.12に合わせ、ロック済みの版を維持しました。
+[開発環境](#新しいチェックアウトでの実行)と[構文検査ツール](#markdownと図の検査)の準備後に実行します。
+
+```sh
+export UV_OFFLINE=1
+uv sync --locked
+uv run pytest tests/test_parent_poms.py tests/test_external_parents.py \
+  tests/test_parent_cli.py tests/test_phase6j.py tests/test_maven_inheritance.py
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m compileall -q proofreadme tools tests
+PROOFREADME_REAL_SYNTAX=1 uv run pytest tests/test_metamorphic.py \
+  tests/test_fault_injection.py tests/test_maven_test_sources.py \
+  tests/test_maven_production_sources.py tests/test_android_java_scope.py \
+  tests/test_batch_methods.py tests/test_java_safety.py \
+  tests/test_parent_cli.py tests/test_external_parents.py tests/test_maven_inheritance.py
+reports/tools/node_modules/.bin/markdownlint-cli2 README.md development.md \
+  docs/architecture.md docs/evidence-store.md docs/evaluation.md \
+  docs/verification.md docs/phase6j.md 'docs/experiments/phase6j/*/README.md'
+```
+
+既存の[Phase 1](#新しいチェックアウトでの実行)〜[3.5](#phase-35の再現手順)の繰り返し、
+再採点、固定基準と図の検査、[4](#モデルを呼ばずに再生する)・[5c](#phase-5cの再現手順)の
+保存記録の再生、[5b](#phase-5bの自動検証)の保存物再検証、[5d](#phase-5dの公開判定)の判定、
+[6b](#phase-6bのミューテーションテスト)の変異も同じ手順で比較します。モデルを起動する必要はありません。
+
+### 取得処理とオフライン利用
+
+[Phase 6dの手順](#phase-6dの先行評価)で用意した5件を `$work/archives` に置きます。
+親POMの取得は次の1コマンドです。既存のキャッシュを使う場合は省略します。
+`work` にはシンボリックリンクを含まない管理下のディレクトリを使います。
+
+```sh
+uv run --offline python -m tools.fetch_parents "$work/parents"
+```
+
+`--offline` が止めるのはuvの通信です。この取得ツールだけが
+[固定表](proofreadme/parent_pins.json)の4件をMaven Centralから取得します。
+新規ディレクトリに `<SHA-256>.pom` として保存します。失敗時は取得先を使い回さず、
+出典を確認してください。対象のPOMやキャッシュ内のメタデータを使って固定表を更新しません。
+対象リポジトリ、外部POMの本文、キャッシュをGitに追加しません。
+
+単独解析には `analyze --repo "$source" --parent-cache "$work/parents"` を使います。
+検証時も `verify-readme` に同じ `--parent-cache` を指定し、
+取得記録には外部親を含めた `snapshot` を使います。
+ソース、キャッシュ、取得記録、出力を分けてください。指定しなければローカル親だけを使います。
+未取得や不一致は `unresolved_parent` として保留します。照合済みの親が後から変わると
+[保存物の再検証](docs/verification.md#外部親pomの再検証)で停止します。
+
+### 同じ5件の変更前後を比較する
+
+次の操作はオフラインです。対象のビルドやフックを起動しません。
+比較元のPythonパッケージと評価ツールは同じコミットから取り出します。
+
+```sh
+export UV_OFFLINE=1
+base=f844131f93b523afe20895b1a418882b98a62957
+out=$(mktemp -d "$work/phase6j.XXXXXXXX")
+mkdir -p "$out/base/reports"
+git archive "$base" proofreadme tools fixtures/oss | tar -x -C "$out/base"
+ln -s "$PWD/reports/tools" "$out/base/reports/tools"
+for run in first repeat
+do
+  PYTHONPATH="$out/base" uv run python -P -m tools.oss_pilot \
+    --archives "$work/archives" --output-dir "$out/phase6i-$run" || test "$?" = 1
+  uv run python -m tools.oss_pilot --archives "$work/archives" \
+    --parent-cache "$work/parents" --output-dir "$out/phase6j-$run" || \
+    test "$?" = 1
+done
+for version in phase6i phase6j
+do
+  diff -r -x metrics.json "$out/$version-first" "$out/$version-repeat"
+  diff -r -x metrics.json "docs/experiments/$version" "$out/$version-first"
+done
+for key in rest batch
+do
+  diff -u "$out/phase6i-first/$key/README.md" \
+    "$out/phase6j-first/$key/README.md" || test "$?" = 1
+done
+```
+
+評価は5件ともREJECTで終了コード1です。各版の2回と保存物の差分は計測値を除き空になります。
+最後の比較は両ケースでMavenバッジと `pom.xml` の2行が増えます。
+`comparison.json` の `unscored` が0件、`analysis.external_parents` がREST・Batchで各2段、
+`unresolved_parent` がGuavaの3件だけであることも確認します。
+[固定結果テスト](tests/test_phase6j.py)は保存した版の事実・出典と判断理由を検査します。
+
+### Phase 6jの追加レビューを再現する
+
+[合成テスト](tests/test_maven_inheritance.py)は同じ宣言をローカル親と固定した合成外部親の両方で試します。
+版だけを指定する場所を管理宣言と直接依存で切り替え、用途、依存図、Kafkaバッジ、
+保存した監査記録の再検証を確認します。外部の取得やMavenの起動は不要です。
+
+固定OSSの比較元は追加修正前の `86a578e` です。前節の `out` と同じ入力を使い、
+両版で同じ親キャッシュを指定します。計測値を除き差分はありません。
+
+```sh
+uv run --offline pytest -q tests/test_maven_inheritance.py
+mkdir -p "$out/review-base/reports"
+review=86a578e9699f22d2cd79d85381404fc33edd8f1a
+git archive "$review" proofreadme tools fixtures/oss | \
+  tar -x -C "$out/review-base"
+ln -s "$PWD/reports/tools" "$out/review-base/reports/tools"
+PYTHONPATH="$out/review-base" uv run --offline python -P -m tools.oss_pilot \
+  --archives "$work/archives" --parent-cache "$work/parents" \
+  --output-dir "$out/review-before" || test "$?" = 1
+diff -r -x metrics.json "$out/review-before" "$out/phase6j-first"
 ```
 
 [READMEに戻る](README.md)

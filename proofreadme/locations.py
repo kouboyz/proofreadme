@@ -83,7 +83,7 @@ def locations(file: str, content: str) -> set[tuple[int | None, str, str | None]
                 continue
             nodes.extend(node.named_children)
         return result
-    if file.endswith(".xml"):
+    if file.endswith(".xml") or file.startswith("maven:"):
         xml = parse_xml(content)
         return {
             (None, symbol, None)
@@ -105,7 +105,7 @@ class Locations:
     """Check a physical locator in one snapshot, independent of claim scoring."""
 
     def __init__(self, snapshot: Snapshot):
-        self.contents = snapshot.contents
+        self.contents = snapshot.contents | snapshot.parent_contents
         self.projects = project_locations(snapshot)
         self.positions = {}
 

@@ -1,0 +1,6 @@
+{
+  "org.springframework.boot:spring-boot-starter-parent:4.0.10": "0184b3be775a913d6029c8c1cb30ab694bad47390b0762d5f0b5e975d782c807",
+  "org.springframework.boot:spring-boot-dependencies:4.0.10": "0834f6e868547adeb8dee824be52186d37feebc6152cebd84821414cf288075f",
+  "org.springframework.boot:spring-boot-starter-parent:4.2.0": "91049b50425c15577a8dd240fbc83f268b0f4156386c3d79ef99c672b298234b",
+  "org.springframework.boot:spring-boot-dependencies:4.2.0": "804e5814943891a723f74537ac9b5d5ce710ccce7a76dc643b231a1e4c62fd91"
+}

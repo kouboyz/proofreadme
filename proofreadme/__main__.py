@@ -5,17 +5,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .paths import check_parent_cache, overlaps
 from .report import InputError, evaluate, load
-
-
-def overlaps(output: Path, protected: Path) -> bool:
-    """Check path components as well as aliases on case-insensitive filesystems."""
-    root = protected.resolve()
-    if output.resolve().is_relative_to(root):
-        return True
-    return root.exists() and any(
-        p.exists() and p.samefile(root) for p in (output, *output.absolute().parents)
-    )
 
 
 def check_report_path(parser, output: Path | None, bundle: Path | None) -> None:
@@ -92,6 +83,10 @@ def main() -> int:
         "--context", type=Path, required=True, help="対象・取得記録・実行条件のJSON"
     )
     verify.add_argument("--output", **output)
+    for source_command in (analyze_parser, verify):
+        source_command.add_argument(
+            "--parent-cache", type=Path, help="照合用の固定済み外部親POMディレクトリ"
+        )
     artifacts = verify.add_mutually_exclusive_group()
     artifacts.add_argument("--from-dir", type=Path, help="既存の生成物を検査")
     artifacts.add_argument("--save-dir", type=Path, help="検査済みの生成物を新規保存")
@@ -128,6 +123,14 @@ def main() -> int:
         group.add_argument("--from-dir", type=Path, help="保存済みの生成物を再評価")
     args = parser.parse_args()
     protected = bundle = None
+    if args.action in {"analyze", "verify-readme"}:
+        paths = [args.repo, args.output]
+        if args.action == "verify-readme":
+            paths.extend([args.context, args.from_dir, args.save_dir])
+        try:
+            check_parent_cache(args.parent_cache, *paths)
+        except (ValueError, OSError):
+            parser.error("外部親POMは他の入力・保存先と分けてください")
     try:
         if args.action in {"compare-selection", "verify-selection"}:
             from .experiment import experiment as run_experiment
@@ -227,7 +230,10 @@ def main() -> int:
                     "取得記録、ソース、生成物、レポートは別々に指定してください"
                 )
             verified = run_verification(
-                args.repo, load_context(args.context), from_dir=args.from_dir
+                args.repo,
+                load_context(args.context),
+                from_dir=args.from_dir,
+                parent_cache=args.parent_cache,
             )
             result = {**verified.report, "publication": publication(verified)}
             partial = result["publication"]["decision"] == "REJECT"
@@ -237,7 +243,7 @@ def main() -> int:
             from .analysis import analyze
 
             protected = args.repo
-            store = analyze(args.repo, args.repository)
+            store = analyze(args.repo, args.repository, parent_cache=args.parent_cache)
             result = store.model_dump()
             partial = bool(store.unresolved)
         elif args.action == "generate":

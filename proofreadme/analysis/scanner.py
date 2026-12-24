@@ -9,9 +9,19 @@ from pathlib import Path, PurePosixPath
 
 from tree_sitter import Parser
 
-from .evidence import FileUsage, Issue, SourceFile, digest, safe
+from ..paths import check_parent_cache
+from .evidence import (
+    ExternalParent,
+    FileUsage,
+    Issue,
+    SourceFile,
+    digest,
+    parent_snapshot,
+    safe,
+)
 from .java_names import JAVA, TYPE_DECLARATIONS, modifiers, package_name, text
 from .maven import SourceLayout, source_layouts
+from .parents import load_parents
 from .safety import MAX_VALUE, java_file
 
 MAX_FILE = 2 * 1024 * 1024
@@ -45,6 +55,28 @@ class Snapshot:
     uncertain_java_names: set[str] = field(default_factory=set)
     withheld_public_types: set[str] = field(default_factory=set)
     package_dependent: set[str] = field(default_factory=set)
+    external_parents: dict[str, ExternalParent] = field(default_factory=dict)
+    parent_contents: dict[str, str] = field(default_factory=dict)
+    source_snapshot: str | None = None
+
+    def parents_match(self) -> bool:
+        links = list(self.external_parents.values())
+        if not links:
+            return not self.parent_contents and self.source_snapshot is None
+        expected = {
+            "maven:" + p.gav: p.sha256 for link in links for p in reversed(link.chain)
+        }
+        return (
+            self.source_snapshot is not None
+            and list(self.external_parents) == [link.file for link in links]
+            and list(self.parent_contents) == list(expected)
+            and self.id == parent_snapshot(self.source_snapshot, links)
+            and expected
+            == {
+                name: hashlib.sha256(raw.encode()).hexdigest()
+                for name, raw in self.parent_contents.items()
+            }
+        )
 
 
 GENERATED = {
@@ -134,7 +166,8 @@ class ReadError(Exception):
     """A fixed reason code, without the path or OS error text."""
 
 
-def scan(repo: Path) -> Snapshot:
+def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
+    check_parent_cache(parent_cache, repo)
     contents: dict[str, str] = {}
     issues: list[Issue] = []
     directories = []
@@ -282,6 +315,8 @@ def scan(repo: Path) -> Snapshot:
         for name, text in contents.items()
     }
     snapshot = Snapshot("", directories, files, contents, issues)
+    if parent_cache is not None:
+        load_parents(snapshot, parent_cache)
     tests, snapshot.source_layouts = source_layouts(snapshot)
 
     def assign(path: PurePosixPath, src: SourceFile, content: str | None) -> None:
@@ -371,4 +406,9 @@ def scan(repo: Path) -> Snapshot:
             ]
         )
     snapshot.id = digest(identity)
+    if snapshot.external_parents:
+        snapshot.source_snapshot = snapshot.id
+        snapshot.id = parent_snapshot(
+            snapshot.id, list(snapshot.external_parents.values())
+        )
     return snapshot

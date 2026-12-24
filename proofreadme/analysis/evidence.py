@@ -6,6 +6,7 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from .. import parent_poms
 from ..models import Command, Record, Text, require_unique
 from . import safety
 
@@ -41,6 +42,23 @@ class Issue(Record):
     file: Text
     reason: Text
     line: int | None = None
+
+
+MAX_PARENT_DEPTH = 48
+MAX_EXTERNAL_DEPTH = 8
+
+
+class ExternalParent(Record):
+    """One local parent reference and its complete, nearest-first chain."""
+
+    file: Text
+    chain: list[parent_poms.ParentPin] = Field(
+        min_length=1, max_length=MAX_EXTERNAL_DEPTH
+    )
+
+
+def parent_snapshot(source: str, links: list[ExternalParent]) -> str:
+    return digest([source, [link.model_dump() for link in links]])
 
 
 class Execution(Command):
@@ -119,6 +137,12 @@ class EvidenceStore(Record):
     directories: list[str]
     modules: list[str]
     files: list[SourceFile]
+    external_parents: list[ExternalParent] = Field(
+        default_factory=list, exclude_if=lambda items: not items
+    )
+    source_snapshot: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=lambda value: value is None
+    )
     facts: list[Fact]
     evidence: list[Evidence]
     unresolved: list[Issue]
@@ -134,11 +158,17 @@ class EvidenceStore(Record):
         if any(item.module not in modules for item in [*self.files, *self.facts]):
             raise ValueError("unknown module")
         files = {item.file for item in self.files}
-        if any(item.file not in files for item in self.evidence):
-            raise ValueError("unknown file")
+        if any(name.startswith("maven:") for name in files | modules):
+            raise ValueError("external source in local inventory")
         refs = {item.id: item for item in self.evidence}
         if {f.evidence_id for f in self.facts} != refs.keys():
             raise ValueError("inconsistent evidence")
+        if self.external_parents or self.source_snapshot:
+            self.check_parents(refs)
+        elif any(ref.file not in files for ref in self.evidence) or any(
+            f.relation == "inherits_external" for f in self.facts
+        ):
+            raise ValueError("unknown file")
         for ref in self.evidence:
             if ref.id != evidence_id(
                 self.repository,
@@ -156,6 +186,72 @@ class EvidenceStore(Record):
             if fact.id != fact_id(self.repository, fact, ref.file, ref.symbol):
                 raise ValueError("inconsistent fact ID")
         return self
+
+    def check_parents(self, refs: dict[str, Evidence]) -> None:
+        if (
+            not self.external_parents
+            or not self.source_snapshot
+            or self.snapshot
+            != parent_snapshot(self.source_snapshot, self.external_parents)
+        ):
+            raise ValueError("inconsistent parent inventory")
+        pins = parent_poms.pins()
+        files = {s.file: s for s in self.files}
+        require_unique([entry.file for entry in self.external_parents])
+        chains = {}
+        for entry in self.external_parents:
+            require_unique([p.gav for p in entry.chain])
+            src = files.get(entry.file)
+            if (
+                not src
+                or src.build_tool != "Maven"
+                or not entry.chain
+                or any(pins.get(p.gav) != p for p in entry.chain)
+            ):
+                raise ValueError("unknown external parent")
+            chains[entry.file] = ["maven:" + p.gav for p in entry.chain]
+
+        local = {}
+        bound = {}
+        for fact in self.facts:
+            if fact.relation == "inherits":
+                local[fact.module] = fact.object
+            if fact.relation == "inherits_external":
+                ref = refs[fact.evidence_id]
+                if (
+                    fact.fact_type != "parent"
+                    or ref.extractor != "maven"
+                    or ref.file not in chains
+                    or files[ref.file].module != fact.module
+                    or chains[ref.file][0] != "maven:" + fact.object
+                    or fact.module in bound
+                ):
+                    raise ValueError("inconsistent external parent")
+                bound[fact.module] = chains[ref.file]
+        for fact in self.facts:
+            if (
+                fact.fact_type == "project"
+                and refs[fact.evidence_id].file in chains
+                and fact.module not in bound
+            ):
+                raise ValueError("missing external parent")
+        for fact in self.facts:
+            ref = refs[fact.evidence_id]
+            if ref.file in files:
+                continue
+            # Only compiler metadata may name a non-local source. Require an
+            # unbroken path from this module to that particular approved chain.
+            module = fact.module
+            for _ in range(MAX_PARENT_DEPTH):
+                if module not in local:
+                    break
+                module = local[module]
+            if (
+                ref.extractor != "maven"
+                or fact.fact_type != "java_version"
+                or ref.file not in bound.get(module, ())
+            ):
+                raise ValueError("unknown compiler origin")
 
 
 class Collector:

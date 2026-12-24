@@ -1,6 +1,6 @@
 # Phase 2のアーキテクチャ
 
-ひとつの解析単位は、固定したソースディレクトリの読み取りです。Git、JDK、Maven、モデル、外部CIを起動しません。解析器はリポジトリの論理名と入力だけで完結します。リポジトリを複数扱うときは呼び出し側で論理名を分けます。
+ひとつの解析単位は、固定したソースディレクトリの読み取りです。Git、JDK、Maven、モデル、外部CIを起動しません。解析時の通信はありません。外部親を使う場合は固定したPOMを別に用意します。リポジトリを複数扱うときは呼び出し側で論理名を分けます。
 
 ## データの流れ
 
@@ -33,12 +33,12 @@ PydanticでJSONを検査し、CLIは標準のargparseを使います。
 ## 対応範囲と判断の境界
 
 - **構成**　モジュールはPOMやGradle定義のあるディレクトリ、または `src` の直前のディレクトリです。単体の合成ソースはルート `.` に置けます。Java、Kotlin、Python、JavaScript、TypeScript、Go、Rust、Scalaを拡張子で識別します。詳細な構文解析はJavaだけです。Gradleは定義ファイルの存在までです。
-- **Maven**　モデル4.0.0のローカル親、集約、版やscopeなどに限定した単純なプロパティ参照、
+- **Maven**　モデル4.0.0のローカル親、[固定した外部親](#外部親pomの解決)、集約、版やscopeなどに限定した単純なプロパティ参照、
   コンパイラプラグインのrelease・source・target、dependencyManagementの管理版・scope、
   直接宣言したjar依存を扱います。
   [Mavenの依存関係](https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html)
   のうち、compile、provided、runtime、testを保存します。宣言の省略時は管理値、次に既定のcompileを使います。
-  外部親、BOMの取込、プロファイル選択、推移依存、プラグイン実行、成果物の存在確認は対象外です。依存の一覧は宣言元単位です。
+  任意の親の取得、BOMの取込、プロファイル選択、推移依存、プラグイン実行、成果物の存在確認は対象外です。依存の一覧は宣言元単位です。
   親の直接依存を各子に複製しません。Java設定の値が競合する場合は版を未解決とします。
 - **Java**　公開トップレベルのclass、interface、recordを記録します。ネストした型とパッケージ内限定の型を除きます。
   明示的な型importと同じ完全修飾名の本番公開型が一意なら、参照元から宣言元へ静的参照を張ります。
@@ -58,6 +58,65 @@ PydanticでJSONを検査し、CLIは標準のargparseを使います。
   型パラメータや、戻り文の前に宣言されたローカルのBuilder型も確認します。
   SpringのBean間配線、スケジュール、出力形式、データフローは推測しません。
 - **CI**　ルートの合成記録1件だけを扱います。コマンドの形、実行結果、モジュール、作業場所、成果物、テスト実行数を保存します。実環境やコミットとの照合、成果物の検証は後続の課題です。
+
+### 外部親POMの解決
+
+[取得ツール](../tools/fetch_parents.py)は対象のソースを読みません。
+[固定表](../proofreadme/parent_pins.json)のGAV（groupId、artifactId、version）から
+Maven CentralのHTTPS URLを組み立て、SHA-256が一致したPOMだけを新しいディレクトリへ保存します。
+通信先は `repo.maven.apache.org` のみです。転送先、プロキシ、対象のリポジトリ設定、
+ローカルのMaven設定や認証情報を使いません。1ファイル2 MiB、ソケット30秒、取得全体180秒を上限とします。
+
+1. [走査](../proofreadme/analysis/scanner.py)ではソースと重ならない明示指定のキャッシュだけを使います。
+   空の `relativePath` はローカル探索を無効にします。省略時は目録の `../pom.xml` を優先し、
+   存在しない場合だけ固定表を引きます。明示された空でない相対パスは従来のローカル照合に限定します。
+   存在するローカル親の不一致を別の親で補いません。
+2. [照合](../proofreadme/analysis/parents.py)では固定表のハッシュからファイル名を決め、
+   [通常ファイルの検査](../proofreadme/parent_poms.py)と生バイトの照合を経てUTF-8のXMLを読みます。
+   GAVはリテラルのみです。親自身のgroupIdとversionはその親の宣言からも補えます。
+   `packaging=pom` と完全な親列を要求し、外部親からソース内のファイルは探しません。
+   取得漏れ、不一致、循環、外部8段または親子合計48段の超過では `unresolved_parent` を残します。
+   外部XMLの要素数を適用先ごとに累積し、50万要素を超える処理も保留します。
+3. [Maven解析](../proofreadme/analysis/maven.py)では、各子のプロパティで管理宣言を解決します。
+   子の管理値による上書きと依存側の明示値を扱い、同じ通常jarの重複宣言は保留します。
+   別のtypeやclassifierの管理を通常jarへ流用しません。BOM取込が未解決で対応する直接管理もない場合、
+   版だけ指定された依存のscopeは推測しません。コンパイラ設定では非継承を除き、同じ系列では子を優先し、
+   値の衝突や解決できない設定を `unresolved_java_version` とします。
+4. 外部親はローカルのファイル、モジュール、集約、依存先、掲載候補に加えません。
+   外部親自身の直接依存は `unsupported_parent_dependencies`、プロファイルは
+   `profiles_not_evaluated` とします。外部親が指定するソースルートには対応せず、解決を保留します。
+   子が直接宣言した依存とその用途は従来の掲載規則で扱います。
+
+[出典の記録](evidence-store.md#外部親pomの出典) · [測定結果](phase6j.md)
+
+### ローカル親と外部親に共通の継承規則
+
+[POMモデル4.0.0のスキーマ](https://maven.apache.org/xsd/maven-4.0.0.xsd)に合わせて、
+`dependencyManagement` の中の `dependencies` は省略できます。
+空の管理セクションは祖先の管理宣言を消しません。重複したセクション、想定外の子要素、
+要素間の空白以外の文字列は拒否します。
+プラグイン、実行、レポートセットの `configuration` 内ではプラグイン固有のXMLを許します。
+依存宣言、Build Helperのソース一覧、コンパイラの版など、読み取る項目は名前空間も検査します。
+
+依存の版とscopeはMaven 3.9.11の処理順に沿って決めます。
+
+1. [親子の統合](https://github.com/apache/maven/blob/maven-3.9.11/maven-model-builder/src/main/java/org/apache/maven/model/inheritance/DefaultInheritanceAssembler.java#L59-L66)で
+   [管理リスト](https://github.com/apache/maven/blob/maven-3.9.11/maven-model/src/main/java/org/apache/maven/model/merge/ModelMerger.java#L1081-L1088)の
+   同一キーには[子の宣言全体](https://github.com/apache/maven/blob/maven-3.9.11/maven-model/src/main/java/org/apache/maven/model/merge/ModelMerger.java#L2357-L2389)を使います。
+   [管理キー](https://github.com/apache/maven/blob/maven-3.9.11/maven-model-builder/src/main/java/org/apache/maven/model/merge/MavenModelMerger.java#L542-L544)は
+   groupId、artifactId、type、classifierの組で、解析対象はclassifierなしの通常jarです。
+   異なるキーが子のプロパティ展開後に初めて一致する場合は、
+   管理値を確定せず `unresolved_management` に残します。
+2. [直接依存への適用](https://github.com/apache/maven/blob/maven-3.9.11/maven-model-builder/src/main/java/org/apache/maven/model/management/DefaultDependencyManagementInjector.java#L59-L78)では、
+   直接宣言にない項目だけを補います。版は[補完後の直接依存に必要](https://github.com/apache/maven/blob/maven-3.9.11/maven-model-builder/src/main/java/org/apache/maven/model/validation/DefaultModelValidator.java#L890-L895)です。
+   未解決の管理値がなく、scopeがどちらにもない場合は `compile` です。
+
+[コンパイラ設定の結合](https://maven.apache.org/pom.html#plugins)では、
+子のプラグインの `configuration` に `combine.self="override"` があれば、
+親の既定設定と `pluginManagement` から不足分を補いません。
+独立したプロパティと[実行IDごとの継承指定](https://github.com/apache/maven/blob/maven-3.9.11/maven-model-builder/src/main/java/org/apache/maven/model/merge/MavenModelMerger.java#L468-L496)は別に確認します。
+実行単位の `override`、`combine.children="append"`、未知の結合指定、版の競合がある場合は
+`unresolved_java_version` を残し、版の事実を作りません。完全な実効POMは構築しません。
 
 ### Javaの同名型を探す範囲
 

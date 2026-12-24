@@ -1,12 +1,14 @@
 """Check the trusted acquisition and CI records against a fresh source scan."""
 
 import hashlib
+from collections import Counter
 from pathlib import Path
 from typing import Annotated
 
 from pydantic import Field
 
-from ..analysis.evidence import EXTRACTOR_VERSIONS, EvidenceStore, Execution
+from ..analysis.evidence import EXTRACTOR_VERSIONS, Collector, EvidenceStore, Execution
+from ..analysis.maven import extract_maven
 from ..analysis.scanner import Snapshot
 from ..locations import Locations
 from ..maven_locations import source_location
@@ -85,9 +87,26 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
     if (
         store.snapshot != snapshot.id
         or store.files != list(snapshot.files.values())
+        or store.source_snapshot != snapshot.source_snapshot
+        or not snapshot.parents_match()
+        or store.external_parents != list(snapshot.external_parents.values())
         or {f.evidence_id for f in store.facts} != refs.keys()
     ):
         return False
+    if any(src.build_tool == "Maven" for src in snapshot.files.values()):
+        # Physical symbols alone cannot prove inherited values, scopes or omissions.
+        replay = Collector(store.repository, snapshot.id, snapshot.issues)
+        extract_maven(snapshot, replay)
+        required = Counter((i.file, i.line, i.reason) for i in replay.issues)
+        if not required <= Counter(
+            (i.file, i.line, i.reason) for i in store.unresolved
+        ):
+            return False
+        maven = {key: ref for key, ref in refs.items() if ref.extractor == "maven"}
+        if replay.evidence != maven or replay.facts != {
+            f.id: f for f in store.facts if f.evidence_id in maven
+        }:
+            return False
     positions = Locations(snapshot)
     expected = {}
     sources = {}
@@ -96,9 +115,10 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
             sources[module] = origin
         expected[module, "project"] = ("maven_project", project.gav, "Maven")
         if project.parent:
+            external = project.parent.source.file in snapshot.parent_contents
             expected[module, "parent"] = (
-                "inherits",
-                project.parent.source.module,
+                "inherits_external" if external else "inherits",
+                project.parent.gav if external else project.parent.source.module,
                 None,
             )
     for fact in store.facts:
