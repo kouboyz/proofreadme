@@ -42,7 +42,10 @@ def run(
     directory = destination(repo, output)
     extra = {}
     if client:
-        audit, selection, info = select(store, client)
+        features = not layout or any(
+            s.status == "ready" and s.target == "features" for s in layout.slots
+        )
+        audit, selection, info = select(store, client, features=features)
         files = render(store, audit)
         extra["ai"] = info
     if layout:
