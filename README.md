@@ -10,7 +10,8 @@ Proofreadme は Java のソースや Maven の設定を静的に解析し、
 対象のコードやビルドを実行せず、手書きの README も変更しません。
 
 [生成例を見比べる](#目的別の生成例) · [書式を指定する](#手元の書式を使う) ·
-[AI を使う](#aiの使い方) · [出典を調べる](#出典と未確認の項目を調べる) · [開発方針](#開発方針)
+[AI を使う](#aiの使い方) · [アーキテクチャ](#proofreadme-のアーキテクチャ) ·
+[出典を調べる](#出典と未確認の項目を調べる) · [開発方針](#開発方針)
 
 ## まず試す
 
@@ -184,6 +185,57 @@ proofreadme generate --ai --template ~/Documents/batch.md
 AI の説明案は、対象の欄・文面・根拠の組み合わせを照合できたものだけ採用します。
 保存した案を使えば、[再推論せずに同じ README を作れます](development.md#phase-7eの再現手順)。
 
+## Proofreadme のアーキテクチャ
+
+Proofreadme は [静的解析](docs/architecture.md) で得た事実と関係を、出典と結び付けて
+[Evidence Store](docs/evidence-store.md) に記録します。ここから README を生成し、
+標準版の検証は別のコマンドで行います。
+
+```mermaid
+flowchart TB
+    subgraph validation["標準版の検証と判定"]
+        direction TB
+        context["ソースと取得記録"] --> verify["verify-readme"]
+        saved["保存した標準版"] -.->|任意| verify
+        verify --> checks["再解析・出典の照合<br/>構文と安全性の検査"]
+        checks --> policy["公開判定"]
+        policy --> result["COMPLETE<br/>PARTIAL<br/>REJECT"]
+    end
+
+    subgraph generation["README の生成"]
+        direction TB
+        src["Java・Maven・CI 記録"] -->|静的解析| store
+        store["Evidence Store<br/>事実・関係・出典"]
+        store --> fixed["固定ルールで選定"]
+        store -->|候補と文案| ai["指定した AI または<br/>会話中のエージェント"]
+        ai -->|選定と説明案| review["根拠と照合"]
+        fixed -->|標準書式| standard["標準版 README"]
+        fixed -->|独自書式| preview["プレビュー"]
+        review -->|標準・独自書式| preview
+    end
+
+    classDef action fill:#f3f5fa,stroke:#6d7e97,color:#23354a
+    class src,context,fixed,ai,review,verify,checks,policy action
+    classDef evidence fill:#e3f1fc,stroke:#4178a3,color:#173959
+    classDef output fill:#e0f3eb,stroke:#308164,color:#164937
+    classDef draft fill:#fff1d6,stroke:#b48232,color:#644411
+    class store,result evidence
+    class standard,saved output
+    class preview draft
+    style generation fill:transparent,stroke:#8996a5
+    style validation fill:transparent,stroke:#8996a5
+```
+
+**生成**では、固定ルールと標準書式の組み合わせで標準版を作ります。
+独自書式、AI への直接依頼、会話中のエージェント連携のいずれかを使うと、出力はプレビューになります。
+提案された機能や説明は、元の根拠と照合してから掲載します。
+
+**検証**では、`verify-readme` が元のソースを再解析し、管理側の取得記録と照合します。
+`--from-dir` を指定すると、図の点線のように保存済みの標準版を検証します。
+省略すると、標準版を生成してから検証します。
+[検証結果](docs/verification.md) に基づく [公開判定](docs/publication-policy.md) で
+`COMPLETE` になったものは、次の検証に進める候補です。GitHub への自動反映は行いません。
+
 ## 出典と未確認の項目を調べる
 
 生成先には `README.md` と、掲載内容を調べるための記録が残ります。
@@ -203,10 +255,6 @@ AI の説明案は、対象の欄・文面・根拠の組み合わせを照合�
 `unresolved` は解析で解決できなかった件数です。たとえば解析の未解決が0件でも、
 CI の実行記録がなければビルドやテストの実績は未確認です。
 [終了コードと保存先の注意点](development.md#phase-7aの再現手順)も参照してください。
-
-**独自書式や AI を使った出力はプレビューです。** 固定ルールで作った標準版には、生成とは別に
-[出典や構文の検証](docs/verification.md) と [公開判定](docs/publication-policy.md) があります。
-`COMPLETE` は次の検証に進める候補です。GitHub への自動反映は行いません。
 
 ## 開発方針
 
