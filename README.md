@@ -156,8 +156,26 @@ proofreadme generate --repo fixtures/phase7/batch/source \
 
 ### 普段のエージェントに依頼する
 
-利用を承認した会話の中で、エージェントが主要機能と説明案を選び、
-Proofreadme が出典を照合します。CLI から別のモデルを呼び出すことはありません。
+エージェントは `proofreadme agent prepare` で候補を取得し、利用を承認した会話の中で
+主要機能と説明文を選びます。`proofreadme agent render` に選択結果を渡すと、
+CLI が出典を照合して README のプレビューを作ります。別のモデルは呼び出しません。
+
+```mermaid
+sequenceDiagram
+    actor User as 利用者
+    participant Agent as Codex / Claude Code / Copilot
+    participant CLI as Proofreadme CLI
+
+    User->>Agent: README を作って
+    Agent->>CLI: agent prepare
+    CLI->>CLI: ソースを静的解析
+    CLI-->>Agent: 機能候補・文案・根拠 ID
+    Agent->>Agent: 掲載する機能と説明文を選ぶ
+    Agent->>CLI: agent render に選択結果を渡す
+    CLI->>CLI: 根拠を照合し、プレビューを生成
+    CLI-->>Agent: 保存先・未確認項目・見送り理由
+    Agent-->>User: プレビューと確認事項を報告
+```
 
 使うツールに合わせて[共通スキル](proofreadme/SKILL.md)を登録し、新しい会話で依頼します。
 
