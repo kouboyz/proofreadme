@@ -3,7 +3,32 @@
 from maven_sources import pom, verify, write
 
 from proofreadme.analysis import analyze
+from proofreadme.analysis.evidence import Fact
+from proofreadme.generation.render import architecture
 from proofreadme.verification.claims import relationships
+
+
+def test_independent_edges_fit_mermaid_text_limit():
+    # Separate declarations repeat 900 node IDs and push this graph over the limit.
+    facts = [
+        Fact(
+            id=f"f_{i}",
+            evidence_id=f"e_{i}",
+            module=f"accounting-service-{i:04}",
+            subject=f"accounting-service-{i:04}",
+            object=f"accounting-storage-{i:04}",
+            fact_type="module_dependency",
+            relation="depends_on",
+            scope="compile",
+            usage="production",
+        )
+        for i in range(450)
+    ]
+    body = architecture(facts)
+    diagram = body.removeprefix("```mermaid\n").partition("```")[0]
+    assert len(diagram.encode("utf-16-le")) // 2 <= 50_000
+    assert diagram.count(" -->") == 450
+    assert relationships(body, facts)
 
 
 def test_long_module_names(tmp_path, pipeline_syntax):

@@ -9,6 +9,7 @@ from ..analysis.safety import SENSITIVE, safe_type
 from .contract import FEATURES, Audit, in_scope, tree_path
 from .validation import validate_selection
 
+MERMAID_MAX_TEXT_SIZE = 50_000
 HEADINGS = {
     "badges": "主要技術",
     "overview": "概要",
@@ -140,9 +141,14 @@ def architecture(facts: list[Fact]) -> str:
             for (src, dst), labels in ordered
         ]
 
+    header = "flowchart LR"
     graph = edges(nodes)
     if any(len(line) > 80 for line in graph):
-        graph = [f"    {node}" for node in nodes.values()] + edges(ids)
+        expanded = [f"    {node}" for node in nodes.values()] + edges(ids)
+        # Mermaid counts UTF-16 code units, including the newline before the fence.
+        diagram = "\n".join([header, *expanded, ""])
+        if len(diagram.encode("utf-16-le")) // 2 <= MERMAID_MAX_TEXT_SIZE:
+            graph = expanded
     lines = []
     for (src, dst), labels in ordered:
         parts = (f"- `{src}` から", f"`{dst}` への", "、".join(labels))
@@ -151,7 +157,7 @@ def architecture(facts: list[Fact]) -> str:
     return "\n".join(
         [
             "```mermaid",
-            "flowchart LR",
+            header,
             *graph,
             "```",
             "",

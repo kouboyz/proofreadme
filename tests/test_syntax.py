@@ -73,6 +73,17 @@ def test_isolated_local_tools(tools, tmp_path):
     assert not any(folder.exists() for folder in folders)
 
 
+def test_mermaid_size_warning_is_not_a_rendered_diagram(tools):
+    def render_warning(argv, **kwargs):
+        (kwargs["cwd"] / "diagram.svg").write_text(
+            "<svg><text>Maximum text size in diagram exceeded</text></svg>"
+        )
+        return subprocess.CompletedProcess(argv, 0)
+
+    tools.side_effect = render_warning
+    assert syntax.check_syntax(MARKDOWN, DIAGRAM)["mermaid"] == "failed"
+
+
 def test_skip_only_when_diagram_absent(tools):
     assert syntax.check_syntax(MARKDOWN, None) == {
         "markdownlint": "passed",
