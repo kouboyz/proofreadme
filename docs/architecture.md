@@ -83,13 +83,18 @@ Maven CentralのHTTPS URLを組み立て、SHA-256が一致したPOMだけを新
    版だけ指定された依存のscopeは推測しません。コンパイラ設定では非継承を除き、同じ系列では子を優先し、
    値の衝突や解決できない設定を `unresolved_java_version` とします。
 4. 外部親はローカルのファイル、モジュール、集約、依存先、掲載候補に加えません。
-   外部親自身の直接依存は `unsupported_parent_dependencies`、プロファイルは
-   `profiles_not_evaluated` とします。外部親が指定するソースルートには対応せず、解決を保留します。
+   外部親自身の直接依存は `unsupported_parent_dependencies` とします。
+   外部親が指定するソースルートには対応せず、解決を保留します。
    子が直接宣言した依存とその用途は従来の掲載規則で扱います。
 
 [出典の記録](evidence-store.md#外部親pomの出典) · [測定結果](phase6j.md)
 
 ### ローカル親と外部親に共通の継承規則
+
+プロファイルの有効・無効は推測しません。各POMで、全プロファイルが一意のIDと
+`build/plugins` だけを持ち、Apache Mavenの署名・ソース添付・Javadoc用プラグインだけを
+指定する場合は、抽出する宣言に影響しないため診断を省きます。有効化条件やプロパティ、
+未知のプラグインなどがあれば `profiles_not_evaluated` を残します。
 
 [POMモデル4.0.0のスキーマ](https://maven.apache.org/xsd/maven-4.0.0.xsd)に合わせて、
 `dependencyManagement` の中の `dependencies` は省略できます。

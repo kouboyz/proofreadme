@@ -10,7 +10,9 @@ from ..generation.contract import Audit, in_scope
 from ..generation.render import UNKNOWN
 
 EDGE = re.compile(r'    (m\d+)\["([^"]+)"\] -->\|"([^"]+)"\| (m\d+)\["([^"]+)"\]')
-SUMMARY = re.compile(r"- `([^`]+)` から `([^`]+)` への (.+)")
+NODE = re.compile(r'    (m\d+)\["([^"]+)"\]')
+REFERENCE_EDGE = re.compile(r'    (m\d+) -->\|"([^"]+)"\| (m\d+)')
+SUMMARY = re.compile(r"`([^`\n]+)` から( |\n  )`([^`\n]+)` への\2(.+)")
 
 
 def relationships(body: str, facts: list[Fact]) -> bool:
@@ -22,27 +24,46 @@ def relationships(body: str, facts: list[Fact]) -> bool:
         )
         for f in facts
     )
+    prefix = "```mermaid\nflowchart LR\n"
+    separator = "\n```\n\n矢印は宣言元から参照先に向きます。実行時の呼び出しは未確認です。\n\n- "
+    graph, found, summaries = body.removeprefix(prefix).partition(separator)
+    if not body.startswith(prefix) or not found:
+        return False
     diagram, prose = Counter(), Counter()
     nodes = {}
-    for line in body.splitlines():
-        if match := EDGE.fullmatch(line):
+    declared = False
+    for line in graph.splitlines():
+        if match := NODE.fullmatch(line):
+            key, name = match.groups()
+            if diagram or key in nodes:
+                return False
+            declared = True
+            nodes[key] = name
+            continue
+        if declared:
+            match = REFERENCE_EDGE.fullmatch(line)
+            if not match or match[1] not in nodes or match[3] not in nodes:
+                return False
+            source, kinds, target = nodes[match[1]], match[2], nodes[match[3]]
+        elif match := EDGE.fullmatch(line):
             a, source, kinds, b, target = match.groups()
             if (
                 nodes.setdefault(a, source) != source
                 or nodes.setdefault(b, target) != target
             ):
                 return False
-            diagram.update((source, target, k) for k in kinds.split(" / "))
-        elif match := SUMMARY.fullmatch(line):
-            source, target, kinds = match.groups()
-            prose.update((source, target, k) for k in kinds.split("、"))
-        elif line.strip() and line not in {
-            "```mermaid",
-            "flowchart LR",
-            "```",
-            "矢印は宣言元から参照先に向きます。実行時の呼び出しは未確認です。",
-        }:
+        else:
             return False
+        diagram.update((source, target, k) for k in kinds.split(" / "))
+    modules = {name for edge in expected for name in edge[:2]}
+    if len(nodes) != len(modules) or set(nodes.values()) != modules:
+        return False
+    for summary in summaries.split("\n- "):
+        match = SUMMARY.fullmatch(summary)
+        if not match:
+            return False
+        source, _, target, kinds = match.groups()
+        prose.update((source, target, k) for k in kinds.split("、"))
     return expected == diagram == prose
 
 

@@ -64,7 +64,9 @@ def _check(tool: str, text: str) -> str:
                 return "failed"
             if tool == "mmdc":
                 output = directory / "diagram.svg"
-                if not output.is_file() or not output.stat().st_size:
+                # Mermaid can exit zero after rendering only a size warning.
+                svg = output.read_bytes() if output.is_file() else b""
+                if not svg or b"Maximum text size in diagram exceeded" in svg:
                     return "failed"
             return "passed"
     except (OSError, subprocess.TimeoutExpired):

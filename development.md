@@ -1402,6 +1402,16 @@ cp -R fixtures/analysis/reactor/source "$work/sample"
 生成は未解決なしで終了コード0、未解決があっても保存できれば1、引数・入出力エラーで2です。
 根拠不足で未確認の欄があっても0になることがあります。公開判定は別の検査です。
 
+次のテストで公開用プラグインだけのプロファイルと、診断が必要な設定を区別します。
+構成図の矢印が80文字を超える場合はモジュール名を別の行で宣言します。
+別に宣言するとMermaidの上限（UTF-16で50,000単位）を超える場合は、矢印の行に名前を残します。
+どちらも図と説明で依存の向きと種類を照合し、サイズ超過の警告を表示したSVGは検査で不合格にします。
+
+```sh
+uv run --offline pytest tests/test_maven_profiles.py \
+  tests/test_long_relationships.py tests/test_syntax.py
+```
+
 [READMEに戻る](README.md)
 
 ## Phase 7bの再現手順
