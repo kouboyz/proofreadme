@@ -4,7 +4,8 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 
 [Phase 1の要件](docs/first-task.md) · [評価仕様](docs/evaluation.md) ·
 [固定ルールとの比較](docs/benchmark.md) · [Phase 4の実測](docs/phase4.md) ·
-[公開判定](docs/publication-policy.md) · [品質目標](vision.md)
+[公開判定](docs/publication-policy.md) · [品質目標](vision.md) ·
+[評価結果と開発の記録](docs/evaluation-history.md)
 
 ## ロードマップ
 
