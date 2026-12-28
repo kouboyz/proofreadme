@@ -32,19 +32,12 @@ flowchart LR
 
 ### インストール
 
-macOS・Linux で `gh` と `uv` を使います。非公開リポジトリの閲覧権限が必要です。
-未認証なら、先に `gh auth login --hostname github.com` を実行してください。
-
-[GitHub Releases](https://github.com/kouboyz/proofreadme/releases) の初回公開後は、次の 1 行で最新版を導入できます。
+macOS・Linux で `gh` と `uv` を使います。
+未認証の場合は、このリポジトリを閲覧できるアカウントで `gh auth login` を実行してください。
 
 ```sh
 gh release download -R github.com/kouboyz/proofreadme -p install.sh -O - | sh
 ```
-
-`install.sh` が配布ファイルの SHA-256 を照合し、`uv` が Python 3.13 と依存パッケージを用意します。
-
-- **公開前に試す場合**は、Proofreadme のルートで `uv tool install .` を実行します。
-- **コマンドが見つからない場合**は、`uv tool update-shell` を実行してターミナルを開き直します。
 
 ### README を作る
 
