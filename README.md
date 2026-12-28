@@ -2,17 +2,44 @@
 
 **Generate READMEs. Verify every claim.**
 
-Python 3.13とuvで一度導入すると、ローカルの1リポジトリから出典付きの日本語READMEを作れます。
+ローカルの1リポジトリから出典付きの日本語READMEを作れます。
 対象に設定ファイルは不要です。標準生成は通信せず、対象のコードやビルドを実行しません。
 
-```sh
-# Proofreadmeのチェックアウトで一度だけ
-uv tool install .
+## インストール
 
-# 対象リポジトリに移動して実行
-proofreadme generate
+macOS・Linuxで `gh` と `uv` を使います。非公開リポジトリの閲覧権限が必要です。
+未認証の場合は `gh auth login --hostname github.com` を先に実行してください。
+[初回の安定版の公開](https://github.com/kouboyz/proofreadme/releases)後、次のブロックを一度実行します。
+
+```sh
+(
+  set -eu
+  cd "$(mktemp -d)"
+  gh release download -R github.com/kouboyz/proofreadme \
+    -p 'proofreadme-*-py3-none-any.whl' -p constraints.txt
+  uv tool install --no-config --no-build --python 3.13 \
+    --constraints constraints.txt ./proofreadme-*-py3-none-any.whl
+)
+proofreadme --version
 ```
 
+`uv` が必要に応じてPython 3.13と依存パッケージを取得します。利用者側でのビルドは不要です。
+コマンドが見つからない場合は `uv tool update-shell` を実行し、ターミナルを開き直してください。
+開発用のチェックアウトからは `uv tool install .` でも導入できます。
+
+## 更新
+
+```sh
+proofreadme update --check  # 新しい安定版があるか確認するだけ
+proofreadme update          # 新しい場合だけ更新
+```
+
+更新時はGitHubの配布情報と照合してからインストールします。
+通常の生成中に更新を確認することはありません。[配布と検証の手順](development.md#cliの配布と更新)
+
+## READMEを作る
+
+対象リポジトリで `proofreadme generate` を実行します。
 標準出力の `readme` を開いてください。対象外の新しい一時ディレクトリに
 README、`badges/`（該当時）、掲載記録 `audit.json`、出典 `evidence.json` を保存します。
 手書き原稿は変更しません。保存先を残すには

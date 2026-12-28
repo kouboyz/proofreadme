@@ -1376,6 +1376,56 @@ done
 終了コードは[従来どおり](#導入済みのollamaで測定する)です。採用条件と追加目標の達否は
 `comparison.json` の `checks`、`eligible`、`goals` で確認します。
 
+## CLIの配布と更新
+
+[利用者向けの導入手順](README.md#インストール)では、[gh release download](https://cli.github.com/manual/gh_release_download)
+で最新の安定版からwheelと `constraints.txt` を取得します。後者は `uv.lock` で固定した実行時の依存バージョンを指定します。
+Python 3.13と依存パッケージの取得先にアクセスできる環境を想定しています。
+ビルドが必要な依存パッケージしかない環境では `--no-build` により導入を中止します。
+
+### ローカルで配布物を検証する
+
+リポジトリのルートで実行します。タグは `pyproject.toml` の版に合わせます。
+配布用に空の環境を用意し、ソースツリーの外からCLIを呼び出します。
+
+```sh
+uv sync --locked
+uv run --locked --offline pytest -q tests/test_updates.py tests/test_release_build.py
+(
+  set -eu
+  root=$PWD
+  work=$(mktemp -d)
+  export UV_TOOL_DIR="$work/tools" UV_TOOL_BIN_DIR="$work/bin"
+  uv run --locked python -m tools.release_build v0.1.0 "$work/dist"
+  cd "$work"
+  uv tool install --no-config --no-build --python 3.13 \
+    --constraints dist/constraints.txt dist/*.whl
+  "$work/bin/proofreadme" --version
+  "$work/bin/proofreadme" generate --no-ai \
+    --repo "$root/fixtures/analysis/reactor/source" --output-dir preview
+  grep -Fq 'reconcileAccounts' preview/README.md
+)
+```
+
+### 安定版を公開する
+
+1. `pyproject.toml` の版と `uv.lock` を一致させ、通常のレビューと保護ルールを経て変更を `main` に取り込みます。
+2. 公開権限を持つ担当者が、そのコミットに対応する新規タグ（初回は `v0.1.0`）を作成してpushします。
+   `v*` タグの作成・変更・削除はリポジトリのルールで公開担当者に制限することを推奨します。
+3. [配布ワークフロー](.github/workflows/release.yml)が `main` に含まれるコミットかを確認し、
+   Ruff、pytest、ビルド、CLIの導入と合成プロジェクトでの生成を検証します。
+   公開ジョブだけに書き込み権限を与え、タグの参照先と既存のリリースを再確認して2ファイルを公開します。
+
+### 更新時の検査
+
+`proofreadme update --check` は `gh` で[最新の安定版](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+を調べるだけです。`proofreadme update` は、より新しい `vX.Y.Z` がある場合だけ
+`uv tool` の導入先を確認し、そのタグから2ファイルを一時ディレクトリに取得します。
+wheelと `constraints.txt` の名前、サイズ、SHA-256を[GitHubの配布情報](https://docs.github.com/en/rest/releases/assets)
+と照合し、両方が一致した場合に `uv tool install` を実行します。初回導入の手順ではこの独自照合は行いません。
+同じ版と旧版は何も変更せず終了します。正常終了は0、認証・取得・検証・導入の失敗は1です。
+更新には `proofreadme update` を使ってください。配布時のローカルwheelは一時ファイルです。
+
 ## Phase 7aの再現手順
 
 POSIX環境で実行します。対象と出力の経路にリンクを含めず、実行中の差し替えを避けます。
