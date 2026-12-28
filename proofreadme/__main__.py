@@ -48,9 +48,19 @@ def main() -> int:
     )
     output = {"type": Path, "help": "JSON の保存先（省略時は標準出力）"}
     parser.add_argument("--output", **output)
+    from . import updates
     from .agent import add_commands, agent_command
 
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"proofreadme {updates.installed_version()}",
+    )
     commands = parser.add_subparsers(dest="action")
+    update = commands.add_parser(
+        "update", allow_abbrev=False, help="GitHub Releases の最新安定版に更新"
+    )
+    update.add_argument("--check", action="store_true", help="更新の有無だけを確認")
     add_commands(commands)
     analyze_parser = commands.add_parser("analyze", help="ソースだけを静的解析")
     analyze_parser.add_argument("--repo", type=Path, required=True)
@@ -138,6 +148,8 @@ def main() -> int:
         )
         group.add_argument("--from-dir", type=Path, help="保存済みの生成物を再評価")
     args = parser.parse_args()
+    if args.action == "update":
+        return updates.command(args.check)
     protected = bundle = None
     if args.action in {"analyze", "verify-readme"}:
         paths = [args.repo, args.output]

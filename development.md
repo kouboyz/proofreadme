@@ -4,7 +4,8 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 
 [Phase 1の要件](docs/first-task.md) · [評価仕様](docs/evaluation.md) ·
 [固定ルールとの比較](docs/benchmark.md) · [Phase 4の実測](docs/phase4.md) ·
-[公開判定](docs/publication-policy.md) · [品質目標](vision.md)
+[公開判定](docs/publication-policy.md) · [品質目標](vision.md) ·
+[評価結果と開発の記録](docs/evaluation-history.md)
 
 ## ロードマップ
 
@@ -1375,6 +1376,70 @@ done
 
 終了コードは[従来どおり](#導入済みのollamaで測定する)です。採用条件と追加目標の達否は
 `comparison.json` の `checks`、`eligible`、`goals` で確認します。
+
+## CLIの配布と更新
+
+[利用者向けの導入手順](README.md#インストール)では、[gh release download](https://cli.github.com/manual/gh_release_download)
+で最新の安定版から `install.sh` を取得し、シェルで実行します。開発用のチェックアウトからは `uv tool install .` でも導入できます。
+
+[ビルド処理](tools/release_build.py)は[スクリプトのひな形](tools/install.sh.in)に版番号と2ファイルのSHA-256を埋め込みます。
+`install.sh` は同じタグからwheelと `constraints.txt` を一時ディレクトリに取得し、
+両方のSHA-256を照合してから `uv tool install` を実行します。導入後にCLIの版を確認します。
+この照合は最初に取得するスクリプト自体には適用されません。実行前に読みたい場合は
+`gh release download -R github.com/kouboyz/proofreadme -p install.sh` で保存し、
+内容を確認して `sh install.sh` を実行します。
+自動化する場合はBashやZshで `set -o pipefail` を有効にし、最初の `gh` の失敗も終了コードに反映させます。
+
+`constraints.txt` は `uv.lock` で固定した実行時の依存バージョンを指定します。
+Python 3.13と依存パッケージの取得先にアクセスできる環境を想定しています。
+ビルドが必要な依存パッケージしかない環境では `--no-build` により導入を中止します。
+
+### ローカルで配布物を検証する
+
+リポジトリのルートで実行します。タグは `pyproject.toml` の版に合わせます。
+GitHubからの取得だけを模擬し、ソースツリーの外から実際の `uv` とCLIを呼び出します。
+
+```sh
+uv sync --locked
+uv run --locked --offline pytest -q tests/test_updates.py tests/test_release_build.py
+(
+  set -eu
+  root=$PWD
+  work=$(mktemp -d)
+  export UV_TOOL_DIR="$work/tools" UV_TOOL_BIN_DIR="$work/bin"
+  export MOCK_DIST="$work/dist" MOCK_TAG=v0.1.0
+  uv run --locked python -m tools.release_build "$MOCK_TAG" "$MOCK_DIST"
+  mkdir "$work/mock"
+  install -m 700 tests/gh-release-stub.sh "$work/mock/gh"
+  cd "$work"
+  export PATH="$work/mock:$PATH"
+  gh release download -R github.com/kouboyz/proofreadme -p install.sh -O - | sh
+  "$work/bin/proofreadme" --version
+  "$work/bin/proofreadme" generate --no-ai \
+    --repo "$root/fixtures/analysis/reactor/source" --output-dir preview
+  grep -Fq 'reconcileAccounts' preview/README.md
+)
+```
+
+### 安定版を公開する
+
+1. `pyproject.toml` の版と `uv.lock` を一致させ、通常のレビューと保護ルールを経て変更を `main` に取り込みます。
+2. 公開権限を持つ担当者が、そのコミットに対応する新規タグ（初回は `v0.1.0`）を作成してpushします。
+   `v*` タグの作成・変更・削除はリポジトリのルールで公開担当者に制限することを推奨します。
+3. [配布ワークフロー](.github/workflows/release.yml)が `main` に含まれるコミットかを確認し、
+   Ruff、pytest、ビルド、CLIの導入と合成プロジェクトでの生成を検証します。
+   公開ジョブだけに書き込み権限を与え、タグの参照先と既存のリリースを再確認して
+   `install.sh`、wheel、`constraints.txt` の3ファイルを公開します。
+
+### 更新時の検査
+
+`proofreadme update --check` は `gh` で[最新の安定版](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+を調べるだけです。`proofreadme update` は、より新しい `vX.Y.Z` がある場合だけ
+`uv tool` の導入先を確認し、そのタグから2ファイルを一時ディレクトリに取得します。
+wheelと `constraints.txt` の名前、サイズ、SHA-256を[GitHubの配布情報](https://docs.github.com/en/rest/releases/assets)
+と照合し、両方が一致した場合に `uv tool install` を実行します。更新時に `install.sh` の取得や実行は行いません。
+同じ版と旧版は何も変更せず終了します。正常終了は0、認証・取得・検証・導入の失敗は1です。
+更新には `proofreadme update` を使ってください。配布時のローカルwheelは一時ファイルです。
 
 ## Phase 7aの再現手順
 

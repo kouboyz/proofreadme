@@ -1,0 +1,54 @@
+#!/bin/sh
+# tools.release_build embeds the version and both digests before publication.
+set -eu
+
+fail() {
+    printf '%s\n' "$1" >&2
+    exit 1
+}
+
+verify() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sum=$(sha256sum "$1")
+    elif command -v shasum >/dev/null 2>&1; then
+        sum=$(shasum -a 256 "$1")
+    else
+        fail 'SHA-256 の検証に sha256sum または shasum が必要です。'
+    fi
+    [ "${sum%% *}" = "$2" ] || fail "$1 の SHA-256 が一致しません。"
+}
+
+main() {
+    version='@VERSION@'
+    wheel="proofreadme-$version-py3-none-any.whl"
+    for tool in gh uv; do
+        command -v "$tool" >/dev/null 2>&1 || fail "$tool をインストールしてください。"
+    done
+
+    work=$(mktemp -d /tmp/proofreadme-install.XXXXXXXX)
+    trap 'rm -rf "$work"' EXIT
+    trap 'exit 1' HUP INT TERM
+    cd "$work"
+    unset GH_REPO GH_DEBUG GH_FORCE_TTY
+    export GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1
+    gh auth status --hostname github.com --active >/dev/null 2>&1 ||
+        fail 'gh auth login --hostname github.com で認証してください。'
+    gh release download "v$version" --repo github.com/kouboyz/proofreadme \
+        --pattern "$wheel" --pattern constraints.txt ||
+        fail '配布ファイルを取得できません。リリースと閲覧権限を確認してください。'
+    unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN
+    verify "$wheel" '@WHEEL_SHA256@'
+    verify constraints.txt '@CONSTRAINTS_SHA256@'
+
+    uv tool install --no-config --no-build --python 3.13 \
+        --constraints constraints.txt "./$wheel"
+    bin=$(uv tool dir --bin --no-config)
+    installed=$("$bin/proofreadme" --version)
+    [ "$installed" = "proofreadme $version" ] || fail '導入したバージョンが一致しません。'
+    printf '%s をインストールしました。\n' "$installed"
+    command -v proofreadme >/dev/null 2>&1 ||
+        printf '%s\n' 'uv tool update-shell を実行し、ターミナルを開き直してください。'
+}
+
+# With a piped script, parse the complete function before installing.
+main </dev/null
