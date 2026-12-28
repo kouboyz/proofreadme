@@ -8,24 +8,17 @@
 ## インストール
 
 macOS・Linuxで `gh` と `uv` を使います。非公開リポジトリの閲覧権限が必要です。
-未認証の場合は `gh auth login --hostname github.com` を先に実行してください。
-[初回の安定版の公開](https://github.com/kouboyz/proofreadme/releases)後、次のブロックを一度実行します。
+未認証の場合は、先に `gh auth login --hostname github.com` を実行してください。
+[GitHub Releases](https://github.com/kouboyz/proofreadme/releases) の最新安定版から
+`install.sh` を取得して実行します。初回リリースの公開後に使えます。
 
 ```sh
-(
-  set -eu
-  cd "$(mktemp -d)"
-  gh release download -R github.com/kouboyz/proofreadme \
-    -p 'proofreadme-*-py3-none-any.whl' -p constraints.txt
-  uv tool install --no-config --no-build --python 3.13 \
-    --constraints constraints.txt ./proofreadme-*-py3-none-any.whl
-)
-proofreadme --version
+gh release download -R github.com/kouboyz/proofreadme -p install.sh -O - | sh
 ```
 
-`uv` が必要に応じてPython 3.13と依存パッケージを取得します。利用者側でのビルドは不要です。
+インストーラーが配布ファイルのSHA-256を照合し、`uv` が必要に応じてPython 3.13と依存パッケージを取得します。
+利用者側でのビルドは不要です。`proofreadme --version` で導入した版を確認できます。
 コマンドが見つからない場合は `uv tool update-shell` を実行し、ターミナルを開き直してください。
-開発用のチェックアウトからは `uv tool install .` でも導入できます。
 
 ## 更新
 

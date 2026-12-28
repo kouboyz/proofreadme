@@ -29,7 +29,7 @@ def latest():
                 "size": len(content),
                 "state": "uploaded",
             }
-            for name, content in DATA.items()
+            for name, content in {**DATA, "install.sh": b"installer"}.items()
         ],
     }
 
@@ -46,6 +46,8 @@ def release(monkeypatch, tmp_path):
     monkeypatch.setenv("GH_FORCE_TTY", "100%")
 
     def run(args, **kw):
+        assert args[0] in ("gh", "uv")
+        assert all("install.sh" not in arg for arg in args)
         directory = kw["cwd"]
         assert directory.is_absolute() and directory != Path.cwd()
         assert kw["stdin"] == subprocess.DEVNULL and kw["timeout"] > 0
@@ -133,7 +135,12 @@ def test_no_downgrade_or_reinstall(release, monkeypatch, installed):
     assert release.calls == ["api"]
 
 
-def test_update(release, monkeypatch, capsys):
+@pytest.mark.parametrize("legacy", [False, True])
+def test_update(release, monkeypatch, capsys, legacy):
+    if legacy:
+        release.info["assets"] = [
+            a for a in release.info["assets"] if a["name"] != "install.sh"
+        ]
     assert invoke(monkeypatch) == 0
     assert release.calls == ["api", "dir", "release", "install"]
     assert not release.download_dir.exists()
@@ -159,6 +166,7 @@ def test_invalid_release(release, monkeypatch, key, val):
     assert release.calls == ["api"]
 
 
+@pytest.mark.parametrize("name", [WHEEL, "install.sh"])
 @pytest.mark.parametrize(
     "key,val",
     [
@@ -172,8 +180,25 @@ def test_invalid_release(release, monkeypatch, key, val):
         ("size", 2**40),
     ],
 )
-def test_invalid_asset(release, monkeypatch, key, val):
-    release.info["assets"][0][key] = val
+def test_invalid_asset(release, monkeypatch, name, key, val):
+    asset = next(a for a in release.info["assets"] if a["name"] == name)
+    asset[key] = val
+    assert invoke(monkeypatch) == 1
+    assert release.calls == ["api"]
+
+
+@pytest.mark.parametrize("name", ["install.sh", "unexpected.txt"])
+def test_extra_asset(release, monkeypatch, name):
+    assets = release.info["assets"]
+    assets.append({**assets[0], "name": name})
+    assert invoke(monkeypatch) == 1
+    assert release.calls == ["api"]
+
+
+@pytest.mark.parametrize("name", list(DATA))
+def test_installer_cannot_replace_required_asset(release, monkeypatch, name):
+    assets = release.info["assets"]
+    release.info["assets"] = [a for a in assets if a["name"] != name]
     assert invoke(monkeypatch) == 1
     assert release.calls == ["api"]
 

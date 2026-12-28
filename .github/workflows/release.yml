@@ -44,12 +44,15 @@ jobs:
           uv run --offline --locked ruff format --check .
           uv run --offline --locked pytest -q
           uv run --offline --locked python -m tools.release_build "$GITHUB_REF_NAME" dist
-      - name: ビルドを禁止して wheel を導入し、合成プロジェクトから README を生成
+      - name: 未公開の配布物を install.sh で導入し、合成プロジェクトから README を生成
+        shell: bash
         run: |
           export UV_TOOL_DIR="$RUNNER_TEMP/tools" UV_TOOL_BIN_DIR="$RUNNER_TEMP/bin"
-          uv tool install --no-config --no-build --python 3.13 \
-            --constraints dist/constraints.txt dist/*.whl
+          export MOCK_DIST="$GITHUB_WORKSPACE/dist" MOCK_TAG="$GITHUB_REF_NAME"
+          install -D -m 700 tests/gh-release-stub.sh "$RUNNER_TEMP/mock/gh"
           cd "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/mock:$PATH"
+          gh release download -R github.com/kouboyz/proofreadme -p install.sh -O - | sh
           test "$("$UV_TOOL_BIN_DIR/proofreadme" --version)" = "proofreadme ${GITHUB_REF_NAME#v}"
           "$UV_TOOL_BIN_DIR/proofreadme" generate --no-ai \
             --repo "$GITHUB_WORKSPACE/fixtures/analysis/reactor/source" --output-dir preview
@@ -90,4 +93,4 @@ jobs:
           test "$actual" = "$BUILT_COMMIT"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --latest --generate-notes \
-            "dist/proofreadme-${GITHUB_REF_NAME#v}-py3-none-any.whl" dist/constraints.txt
+            "dist/proofreadme-${GITHUB_REF_NAME#v}-py3-none-any.whl" dist/constraints.txt dist/install.sh

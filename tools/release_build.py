@@ -1,6 +1,7 @@
-"""GitHub Releases に添付する wheel と実行時の依存制約を作る。"""
+"""GitHub Releases に添付する wheel、実行時の依存制約、install.sh を作る。"""
 
 import argparse
+import hashlib
 import re
 import subprocess
 import tomllib
@@ -43,8 +44,19 @@ def build(tag: str, out: Path) -> None:
         wheel = Path(stage) / f"proofreadme-{version}-py3-none-any.whl"
         if not wheel.is_file() or b"--hash=sha256:" not in constraints.read_bytes():
             raise ValueError("wheel またはハッシュ付きの依存制約がありません")
+        template = Path(__file__).with_name("install.sh.in").read_text(encoding="utf-8")
+        installer = Path(stage) / "install.sh"
+        installer.write_text(
+            template.replace("@VERSION@", version)
+            .replace("@WHEEL_SHA256@", hashlib.sha256(wheel.read_bytes()).hexdigest())
+            .replace(
+                "@CONSTRAINTS_SHA256@",
+                hashlib.sha256(constraints.read_bytes()).hexdigest(),
+            ),
+            encoding="utf-8",
+        )
         out.mkdir()
-        for asset in (wheel, constraints):
+        for asset in (wheel, constraints, installer):
             asset.rename(out / asset.name)
 
 

@@ -56,7 +56,12 @@ class Release(BaseModel):
         version = self.tag_name[1:]
         wheel = f"proofreadme-{version}-py3-none-any.whl"
         files = {a.name: a for a in self.assets if a.state == "uploaded"}
-        if len(files) != len(self.assets) or set(files) != {wheel, "constraints.txt"}:
+        required = {wheel, "constraints.txt"}
+        # The installer is optional for older releases and never used for updates.
+        if len(files) != len(self.assets) or set(files) not in (
+            required,
+            required | {"install.sh"},
+        ):
             raise ValueError("invalid release assets")
         return version, files[wheel], files["constraints.txt"]
 
