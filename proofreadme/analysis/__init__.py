@@ -40,6 +40,7 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
         ],
         facts=sorted(out.facts.values(), key=lambda f: f.id),
         evidence=sorted(out.evidence.values(), key=lambda e: e.id),
+        excluded_inputs=snapshot.excluded_inputs,
         unresolved=sorted(out.issues, key=lambda i: (i.file, i.line or 0, i.reason)),
     )
 
