@@ -32,10 +32,11 @@ def test_verify_tool_origins(source, tmp_path, monkeypatch, capsys):
         cli = Path(argv[1])
         assert cli.parent == tools and not cli.resolve().is_relative_to(repo)
         calls.append(cli.name)
-        if cli.name == "markdownlint-cli2" and (
-            cwd / "README.md"
-        ).read_text().startswith("#Missing"):
-            return subprocess.CompletedProcess(argv, 1)
+        if cli.name == "markdownlint-cli2":
+            bad = (cwd / "README.md").read_text().startswith("#Missing")
+            rows = [["README.md", "MD018", 1, None]] if bad else []
+            (cwd / "lint.json").write_text(json.dumps([len(rows), rows]))
+            return subprocess.CompletedProcess(argv, int(bad))
         if cli.name == "mmdc":
             assert (cwd / argv[argv.index("-p") + 1]).is_file()
             assert "flowchart LR" in (cwd / argv[argv.index("-i") + 1]).read_text()

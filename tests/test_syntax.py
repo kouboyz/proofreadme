@@ -12,7 +12,7 @@ DIAGRAM = "flowchart LR\n    m0 --> m1"
 
 
 @pytest.fixture
-def tools(tmp_path, monkeypatch):
+def raw_tools(tmp_path, monkeypatch):
     node = tmp_path / "node"
     node.touch(mode=0o700)
     chrome = tmp_path / "chrome"
@@ -31,6 +31,21 @@ def tools(tmp_path, monkeypatch):
     run = Mock(return_value=subprocess.CompletedProcess([], 0))
     monkeypatch.setattr(syntax.subprocess, "run", run)
     return run
+
+
+@pytest.fixture
+def tools(raw_tools, monkeypatch):
+    """Supply a valid formatter report for the process-isolation tests."""
+
+    def with_report(argv, *, cwd, **kwargs):
+        result = raw_tools(argv, cwd=cwd, **kwargs)
+        if Path(argv[1]).name == "markdownlint-cli2":
+            rows = [["README.md", "MD018", 1, None]] if result.returncode == 1 else []
+            (cwd / "lint.json").write_text(json.dumps([len(rows), rows]))
+        return result
+
+    monkeypatch.setattr(syntax.subprocess, "run", with_report)
+    return raw_tools
 
 
 def test_isolated_local_tools(tools, tmp_path):
@@ -55,7 +70,11 @@ def test_isolated_local_tools(tools, tmp_path):
                 return subprocess.CompletedProcess(argv, 1)
             assert (directory / argv[-1]).read_text() == MARKDOWN
             config = (directory / ".markdownlint-cli2.jsonc").read_text()
-            assert json.loads(config)["noInlineConfig"] is True
+            options = json.loads(config)
+            assert options["noInlineConfig"] is True
+            assert options["config"]["MD013"]["line_length"] == 80
+            assert options["outputFormatters"] == [["./report.cjs"]]
+            assert (directory / "report.cjs").is_file()
         else:
             assert relative.name == "mmdc"
             assert kwargs["env"]["PUPPETEER_EXECUTABLE_PATH"] == str(
@@ -228,3 +247,139 @@ def test_constant_exit_cannot_validate_markdown(tools, diagnostics, exit_code):
     assert (
         syntax.doctor(syntax.SyntaxTools())["syntax"]["markdownlint"] == "unavailable"
     )
+
+
+LONG = "# Title\n\n" + "a" * 75 + "🧪" + " here " + "🧪" + "\n"
+# Two astral characters count as two UTF-16 units each for markdownlint.
+ROW = ["README.md", "MD013", 3, [81, 5]]
+WARNING = {"rule": "MD013", "line": 3, "length": 85, "limit": 80}
+
+
+def diagnostics(raw_tools, raw, code=1):
+    def run(argv, *, cwd, **kwargs):
+        source = (cwd / "README.md").read_text()
+        if source == LONG:
+            if raw is not None:
+                (cwd / "lint.json").write_bytes(raw)
+            # Never classify by looking for MD013 in human-readable output.
+            return subprocess.CompletedProcess(
+                argv, code, stderr=b"README.md:3:81 MD013/line-length PRIVATE"
+            )
+        rows = (
+            [["README.md", "MD018", 1, None]] if source.startswith("#Missing") else []
+        )
+        (cwd / "lint.json").write_text(json.dumps([len(rows), rows]))
+        return subprocess.CompletedProcess(argv, int(bool(rows)))
+
+    raw_tools.side_effect = run
+
+
+def test_complete_line_warning_keeps_lint_passed_and_hides_text(raw_tools):
+    diagnostics(raw_tools, json.dumps([1, [ROW]]).encode())
+    reasons = {}
+    result = syntax.check_syntax(LONG, None, reasons=reasons)
+    assert result["markdownlint"] == "passed"
+    assert result.warnings == [WARNING]
+    assert not reasons
+    assert raw_tools.call_count == 3
+
+
+def test_other_rules_still_block_but_retain_warnings(raw_tools):
+    diagnostics(
+        raw_tools, json.dumps([2, [ROW, ["README.md", "MD009", 3, None]]]).encode()
+    )
+    reasons = {}
+    result = syntax.check_syntax(LONG, None, reasons=reasons)
+    assert result["markdownlint"] == "failed"
+    assert reasons == {"markdownlint": "document_violation"}
+    assert result.warnings == [WARNING]
+
+
+@pytest.mark.parametrize(
+    ("result", "code"),
+    [
+        ([1, [ROW]], 0),
+        ([0, []], 1),
+        ([2, [ROW]], 1),
+        ([1, [ROW, None]], 1),
+        ([2, [ROW, ROW]], 1),
+        ([1, [["other.md", "MD013", 3, [81, 5]]]], 1),
+        ([1, [["README.md", "MD013", 3, [81, 3]]]], 1),
+        ([1, [["README.md", "MD013", 3, [80, 6]]]], 1),
+        ([1, [["README.md", "MD013", 3, None]]], 1),
+        ([1, [["README.md", "MD013", 0, [81, 5]]]], 1),
+        ([1, [["README.md", "MD013", True, [81, 5]]]], 1),
+        ([1, [["README.md", "MD013", 1, [81, 5]]]], 1),
+        ([1, [["README.md", "MD013", 5, [81, 5]]]], 1),
+        ([1, [["README.md", "MD013/line-length", 3, [81, 5]]]], 1),
+        ([1, [["README.md", "MD013", 3, [81.0, 5]]]], 1),
+        ([2, [ROW, ["README.md", "PRIVATE", 3, None]]], 1),
+        ([True, [ROW]], 1),
+        ({"PRIVATE": "MD013"}, 1),
+    ],
+)
+def test_untrusted_report_never_downgrades_to_warning(raw_tools, result, code):
+    diagnostics(raw_tools, json.dumps(result).encode(), code)
+    reasons = {}
+    checked = syntax.check_syntax(LONG, None, reasons=reasons)
+    assert checked["markdownlint"] == "unavailable"
+    assert not checked.warnings
+    assert reasons == {"markdownlint": "invalid_report"}
+
+
+@pytest.mark.parametrize(
+    ("raw", "code", "reason"),
+    [
+        (b"PRIVATE MD013", 1, "invalid_report"),
+        (b"\xff", 1, "invalid_report"),
+        (b"", 0, "invalid_report"),
+        (None, 1, "launch_failed"),
+        (None, 0, "invalid_report"),
+        (json.dumps([1, [ROW]]).encode(), 2, "launch_failed"),
+    ],
+)
+def test_result_parsing_and_launch_failures_stop_lint(raw_tools, raw, code, reason):
+    diagnostics(raw_tools, raw, code)
+    reasons = {}
+    result = syntax.check_syntax(LONG, None, reasons=reasons)
+    assert result["markdownlint"] == "unavailable"
+    assert not result.warnings
+    assert reasons == {"markdownlint": reason}
+
+
+def test_counts_each_reported_line_once_in_document_order(raw_tools):
+    def run(argv, *, cwd, **kwargs):
+        source = (cwd / "README.md").read_text()
+        if source.startswith("# Title"):
+            rows = [["README.md", "MD013", 4, [81, 2]], ROW]
+        elif source.startswith("#Missing"):
+            rows = [["README.md", "MD018", 1, None]]
+        else:
+            rows = []
+        (cwd / "lint.json").write_text(json.dumps([len(rows), rows]))
+        return subprocess.CompletedProcess(argv, int(bool(rows)))
+
+    raw_tools.side_effect = run
+    text = (LONG + "x" * 80 + " b\n").replace("\n", "\r\n")
+    result = syntax.check_syntax(text, None)
+    assert result["markdownlint"] == "passed"
+    assert result.warnings == [WARNING, {**WARNING, "line": 4, "length": 82}]
+
+
+@pytest.mark.parametrize("failure", ["invalid_control", "timeout", "launch_failed"])
+def test_line_warning_cannot_substitute_for_completed_controls(raw_tools, failure):
+    def run(argv, *, cwd, **kwargs):
+        text = (cwd / "README.md").read_text()
+        rows = [ROW] if text == LONG else []
+        (cwd / "lint.json").write_text(json.dumps([len(rows), rows]))
+        if failure == "timeout":
+            raise subprocess.TimeoutExpired(argv, 30, stderr=b"PRIVATE MD013")
+        if not rows and failure == "launch_failed":
+            return subprocess.CompletedProcess(argv, 2)
+        return subprocess.CompletedProcess(argv, int(bool(rows)))
+
+    raw_tools.side_effect = run
+    reasons = {}
+    checked = syntax.check_syntax(LONG, None, reasons=reasons)
+    assert checked["markdownlint"] == "unavailable"
+    assert reasons == {"markdownlint": failure}

@@ -177,7 +177,14 @@ def evaluate_publication(dataset: Path) -> dict:
             result = run_verification(
                 source, context, bind_context=False, baseline=True
             )
-            row = {**publication(result), "verification": result.report}
+            # Preserve the Phase 5 comparison format without changing the
+            # checks used by publication() or hiding new findings.
+            comparison = result.report.copy()
+            comparison["attempts"] = [a.copy() for a in result.report["attempts"]]
+            for record in (comparison, *comparison["attempts"]):
+                if not record["warnings"]:
+                    record.pop("warnings")
+            row = {**publication(result), "verification": comparison}
         except Exception as exc:  # noqa: BLE001 - keep the denominator, redact all raw inputs
             reason = (
                 "invalid_context"

@@ -155,6 +155,14 @@ def run_verification(
                     baseline=baseline,
                     omit_run=omit_run,
                 )
+                if changes is not None and checks.warnings:
+                    # The tools only see generated text. Report positions in
+                    # the proposed file, including its handwritten prefix.
+                    head, _, _ = boundaries(files["README.md"])
+                    offset = head.count("\n")
+                    checks.warnings = [
+                        dict(w, line=w["line"] + offset) for w in checks.warnings
+                    ]
                 check_execution(
                     store,
                     checks,
