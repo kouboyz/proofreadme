@@ -440,6 +440,18 @@ def scan(
             if group
         ):
             src.usage = "test"
+            if isinstance(src, SourceFile):
+                # A registered test root may itself contain an inferred src/ boundary.
+                src.module = owner
+            if isinstance(src, SourceFile) and src.language == "Java":
+                # Preserve the nearest registered directory, including inherited
+                # test roots. An empty directory is never evidence of test sources.
+                root = next(
+                    ancestor
+                    for ancestor in relative.parents
+                    if any(ancestor in group for group in tests[owner])
+                )
+                src.test_root = str(PurePosixPath(owner) / root)
             return
         if not declared:
             return

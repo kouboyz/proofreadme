@@ -71,6 +71,7 @@ class CI(Command):
     exit_code: int | None = None
     artifact: Text | None = None
     tests_run: int | None = Field(default=None, ge=0)
+    tests_skipped: int | None = Field(default=None, ge=0)
 
 
 GOALS = {
@@ -121,7 +122,9 @@ def ci(
         or len(row.argv) > 32
         or set(row.argv[1:]) - GOALS - FLAGS
         or any(
-            not safe(str(n)) for n in (row.exit_code, row.tests_run) if n is not None
+            not safe(str(n))
+            for n in (row.exit_code, row.tests_run, row.tests_skipped)
+            if n is not None
         )
         or not relative(row.module)
         or not relative(row.cwd)
@@ -165,7 +168,10 @@ def ci(
         else:
             out.issue(source.file, "command_without_run")
         return
-    if row.tests_run and not goals & {
+    if row.tests_skipped is not None and row.tests_run is None:
+        out.issue(source.file, "invalid_ci")
+        return
+    if (row.tests_run or row.tests_skipped) and not goals & {
         "test",
         "package",
         "verify",
@@ -180,6 +186,7 @@ def ci(
         exit_code=row.exit_code,
         artifact=row.artifact,
         tests_run=row.tests_run,
+        tests_skipped=row.tests_skipped,
         tests_verified=row.exit_code == 0 and (row.tests_run or 0) > 0,
     )
     out.add(

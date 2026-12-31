@@ -6,6 +6,7 @@ from ..analysis.evidence import EvidenceStore, Execution
 from ..generation import render
 from ..generation.ai import SelectionAudit, reconstruct
 from ..generation.contract import FEATURE_LIMIT, Audit, Sections
+from ..generation.guidance import collect
 from ..generation.render import HEADINGS, sensitive_output
 from ..generation.selection import exclude, fixed, prepare
 from .ai import ProposedAudit
@@ -52,7 +53,10 @@ def selection(
                 pool.excluded.append(exclude(f, "unverified_run"))
     if isinstance(choice, SelectionAudit):
         return reconstruct(store, pool, choice.mode, choice.selected)
-    return fixed(store, pool, baseline=baseline, order=order)
+    audit = fixed(store, pool, baseline=baseline, order=order)
+    if not baseline:
+        audit.guidance = collect(store, executed=not omit_run)
+    return audit
 
 
 def sections(markdown: str) -> dict[str, str]:

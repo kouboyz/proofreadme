@@ -707,7 +707,9 @@ uv run python -m proofreadme decide-publication --input reports/input.json
 [構文検査ツール](#markdownと図の検査) を導入後、合成10件の生成から判定までを繰り返します。
 公開判定の `store_digest` は依存バージョンの出典も含む証拠全体が対象です。
 `dependency_origins` の追加で、実測レポートの `api`（依存2件）と `reactor`（依存5件）の
-ハッシュが変わりました。固定10件の判定入力と結果は従来どおりです。
+ハッシュが変わりました。さらに `reactor` では、ルートの `packaging` とルート・子3件の
+コンパイル対象を示す `settings` 5件を追加したため、ハッシュを更新しました。
+固定10件の判定入力と結果は従来どおりです。
 
 ```sh
 uv run python -m proofreadme evaluate-publication \
@@ -1831,6 +1833,56 @@ cp -R fixtures/analysis/reactor/source "$work/sample"
 uv run --offline pytest tests/test_maven_profiles.py \
   tests/test_long_relationships.py tests/test_syntax.py
 ```
+
+### 実行記録がないときの表示
+
+開発版の[単一モジュール](fixtures/guidance/single/source)には、CI 記録もモジュール間の依存もありません。
+[生成例](docs/examples/single/README.md)から `ImportMain.main` の定義行、Java のコンパイル対象、
+JUnit Jupiter のテストメソッドを開けます。リンク先は生成した README を対象ルートに置く場合の
+相対パスです。文書内の見本だけは、リンク先を合成プロジェクトと共有のバッジに合わせています。
+
+[構文検査ツール](#markdownと図の検査)の準備後、リポジトリのルートで実行します。
+対象の Maven や Java は起動しません。
+
+```sh
+work=$(mktemp -d "$PWD/reports/guidance.XXXXXXXX")
+repo=fixtures/guidance/single/source
+context=fixtures/guidance/single/context.json
+uv run --offline proofreadme generate --repo "$repo" --context "$context" \
+  --output-dir "$work/single"
+uv run --offline proofreadme verify-readme --repo "$repo" --context "$context" \
+  --from-dir "$work/single" --node "$(node -p 'process.execPath')" \
+  --tools-dir "$PWD/reports/tools/node_modules/.bin" --output "$work/result.json"
+cat "$work/single/README.md"
+uv run --offline pytest tests/test_guidance.py tests/test_static_settings.py \
+  tests/test_static_entries.py tests/test_architecture_choice.py \
+  tests/test_generation_context.py tests/test_publication.py
+```
+
+期待する判定は `PARTIAL` です。`publication.input.hasExecutedTests` は `false` で、
+`architecture`・`build`・`test` は `MISSING` です。`main` からの呼び出しをたどれても、
+モジュール間の関係図の検証には使いません。次の `reactor` 例では従来どおり図も検査します。
+
+- POM からは明示されたパッケージ形式、コンパイル対象、ソースレベルを示します。
+  実行 JDK や実際に生成されたファイルは推定しません。テスト依存だけなら宣言の説明に限ります。
+- `src/test/java` 以外でも、Maven に登録したテスト配置に Java ソースがあれば場所を示します。
+  `integration/src/test/java` のようなパスも、登録したモジュールに属します。
+  ディレクトリだけが存在する場合やテスト宣言が分からない場合は、テストの存在を断定しません。
+- `ci.json` に対象モジュール、作業ディレクトリ、引数列だけがあり、許可した定義に合えば
+  「設定上の手順」として表示します。POM からコマンドを補いません。
+- `audit.json` の `guidance` で設定・定義と実績の出典を分けます。実行失敗は成功の根拠にできません。
+  `tests_run` はスキップを除く実行数です。0 件だけでは理由は分からず、
+  `tests_skipped` が正ならスキップ数も表示します。ファイルや宣言の数は使いません。
+- 本番の公開クラスの `main` と、同じモジュールで一意に追える直接の静的呼び出しを扱います。
+  同名候補や再代入などで値の行き先を確定できないときは、その関係を載せません。
+  呼び出しが確認できなければ入口とソースへのリンクだけを示します。
+
+標準書式の `--ai` では、入口があるときに構成説明の順序と文型を選ぶ要求を追加します。
+この要求には関係の種類、ID、向きのある要素 ID 列、文型候補だけを渡します。
+`ai.architecture` で結果を確認できます。候補外の関係、逆向き、重複、欠落などは固定版に戻し、
+`proposal.architecture.fallback` に理由を保存します。
+通常のプレビューは `generate --replay`、取得記録付きの提案は
+[外部に保存した照合値を使う手順](#取得記録付き-ai-提案の再検証)で、モデルに接続せず確認できます。
 
 ### 取得記録を指定して生成と検証を行う
 

@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 
 from tree_sitter import Node, Parser
 
+from .entrypoints import EntryIndex
 from .evidence import Collector, SourceFile, Usage, safe
 from .imports import ImportTargets
 from .java_names import (
@@ -35,6 +36,7 @@ from .main_flow import ambiguous_lexing, extract_main
 from .maven import LocalDependencies
 from .safety import MAX_VALUE, safe_type
 from .scanner import Snapshot
+from .settings import junit_settings
 
 
 def literal(node: Node | None) -> str | None:
@@ -373,24 +375,30 @@ def extract_java(
     owners = defaultdict(list)
     methods = BatchMethods()
     units, references = index_units(snapshot, out, parser, dependencies)
-    # A package peer can shadow String or a wildcard-imported Files even if
+    # A package peer can shadow String, Files or a wildcard-imported Test even if
     # its name was misread or the parser rejected that file altogether.
     ambiguous = {
         (src.module, src.usage)
         for src in snapshot.files.values()
-        if src.usage == "production"
+        if src.usage in {"production", "test"}
         and src.language == "Java"
         and ambiguous_lexing(snapshot.contents.get(src.file, ""))
     }
+    entries = EntryIndex(snapshot, units)
     for unit in units:
         root = parser.parse(snapshot.contents[unit.source.file].encode()).root_node
+        reliable_lexing = unit.scopes.isdisjoint(ambiguous)
         declarations(
             unit,
             root,
             owners,
             methods,
-            reliable_lexing=unit.scopes.isdisjoint(ambiguous),
+            reliable_lexing=reliable_lexing,
         )
+        if reliable_lexing:
+            entries.collect(unit, root)
+            out.settings.extend(junit_settings(snapshot, unit, root))
+    entries.emit(out, parser)
     methods.emit(out)
     indexed = {unit.source.file: unit for unit in units}
     imports = ImportTargets(out.facts.values())

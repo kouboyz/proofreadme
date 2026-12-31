@@ -8,6 +8,7 @@ from ..analysis.evidence import Evidence, EvidenceStore, Fact, MainFlow
 from ..analysis.records import parse_xml
 from ..generation.contract import Audit, in_scope
 from ..generation.render import UNKNOWN
+from .guidance import read_supplement
 
 EDGE = re.compile(r'    (m\d+)\["([^"]+)"\] -->\|"([^"]+)"\| (m\d+)\["([^"]+)"\]')
 NODE = re.compile(r'    (m\d+)\["([^"]+)"\]')
@@ -297,6 +298,15 @@ def read_claims(
                 for name, line in zip(sorted(store.modules), lines, strict=True)
             ):
                 invalid.add(section)
+        if audit.guidance is not None:
+            try:
+                body, checked = read_supplement(body, section, store, audit, facts)
+            except (ValueError, KeyError):
+                checked = False
+            if checked is not None:
+                if not checked:
+                    invalid.add(section)
+                continue
         chosen = [facts[i.fact_id] for i in items]
         if not chosen:
             valid = body == UNKNOWN[section] and (

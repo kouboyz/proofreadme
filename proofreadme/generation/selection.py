@@ -24,6 +24,7 @@ from .contract import (
     parameterized_route,
     tree_path,
 )
+from .guidance import preview_audit
 
 
 def feature_key(fact: Fact) -> tuple:
@@ -181,7 +182,7 @@ def module_status(
 
 
 def select(store: EvidenceStore) -> Audit:
-    return fixed(store, prepare(store))
+    return preview_audit(store, fixed(store, prepare(store)))
 
 
 def fixed(

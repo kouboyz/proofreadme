@@ -1251,7 +1251,7 @@
           "tree": "verified"
         },
         "snapshot_matches": true,
-        "store_digest": "e6c38f0c575b432fd8756ec815f7b26ef8010b169b00c1a120296c301e86293f",
+        "store_digest": "80cf7b5d88466fa7070e9a212c005ce214cdf8504a76414066e6d71d7e4283e1",
         "syntax": {
           "markdownlint": "passed",
           "mermaid": "passed"

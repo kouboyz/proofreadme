@@ -73,6 +73,9 @@ def execute(source, method, layout, record, first, again):
     with (
         # Keep the measured fixed version alongside the original AI selections.
         patch("proofreadme.single.generate", generate_baseline),
+        # Reproduce the same synthetic CI fixture across all three old methods.
+        # Production previews require a separate attestation for these claims.
+        patch("proofreadme.single.preview_audit", lambda store, audit: audit),
         patch.dict(os.environ, ENV if method == "direct" else {}, clear=True),
         patch("proofreadme.connection.ask", side_effect=mock) as calls,
     ):

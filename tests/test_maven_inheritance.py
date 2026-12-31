@@ -255,8 +255,40 @@ def test_compiler_configuration_inheritance(family, attributes, fields, level, i
     assert [(i.file, i.reason) for i in store.unresolved] == [
         ("app/pom.xml", reason) for reason in issues
     ]
-    _, files = generate(store)
-    assert "badges/java.svg" not in files and "17" not in files["README.md"]
+    audit, files = generate(store)
+    assert "badges/java.svg" not in files
+    # These are declared compiler levels, never a JDK badge or a build result.
+    # A child override cannot change the local parent's own declaration.
+    expected = []
+    rows = []
+    if not store.external_parents:
+        expected.append((".", "compiler_release", "17", "pom.xml", 1))
+        rows.append(
+            "ルートでは、Java のコンパイル対象は `17` です。 [`pom.xml`](./pom.xml#L1)"
+        )
+    if level == "17" and not store.external_parents:
+        expected.append(("app", "compiler_release", "17", "pom.xml", 1))
+        rows.append(
+            "`app` では、Java のコンパイル対象は `17` です。 [`pom.xml`](./pom.xml#L1)"
+        )
+    if level == "21":
+        source = fields == "<source>21</source>"
+        kind = "compiler_source" if source else "compiler_release"
+        label = "ソースレベル" if source else "コンパイル対象"
+        expected.append(("app", kind, "21", "app/pom.xml", 1))
+        rows.append(
+            f"`app` では、Java の{label}は `21` です。 [`app/pom.xml`](./app/pom.xml#L1)"
+        )
+    assert [
+        (s.module, s.kind, s.value, s.file, s.line)
+        for s in audit.guidance.settings
+        if s.kind.startswith("compiler_")
+    ] == expected
+    build = files["README.md"].split("## ビルド\n", 1)[1].split("## テスト", 1)[0]
+    assert [
+        row.removeprefix("- ") for row in build.splitlines() if "Java の" in row
+    ] == rows
+    assert "build" in audit.missing
 
 
 @pytest.mark.parametrize(

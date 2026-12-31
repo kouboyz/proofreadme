@@ -6,17 +6,18 @@ import pytest
 from reactor import SECTIONS, SOURCE, context
 
 from proofreadme.analysis import analyze
-from proofreadme.generation import generate, save
+from proofreadme.generation import generate, render, save
 from proofreadme.publication_report import publication
 from proofreadme.verification import run_verification
+from proofreadme.verification.checks import selection
 
 
 @pytest.fixture
 def bundle(tmp_path):
     store = analyze(SOURCE, "reactor")
     folder = tmp_path / "sample"
-    audit, files = generate(store)
-    save(folder, context().bind(audit), files, store)
+    audit = context().bind(selection(store, None, omit_run=False))
+    save(folder, audit, render(store, audit), store)
     return folder
 
 

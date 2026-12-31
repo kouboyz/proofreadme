@@ -135,14 +135,16 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
         f.id: f for f in store.facts if f.evidence_id in maven
     }:
         return False
-    flows = {e.id: e for e in store.evidence if e.main_flow}
-    if flows:
-        # Physical line matches alone cannot prove that the writer consumes
-        # the helper result. Reconstruct the complete source-bound chain.
-        fresh = Collector(store.repository, snapshot.id, [])
-        extract_java(snapshot, fresh, dependencies)
-        if flows != {e.id: e for e in fresh.evidence.values() if e.main_flow}:
-            return False
+    # Replay even absent clues. A matching line number cannot prove a call,
+    # a value transfer or an annotation, and omissions must also be detected.
+    extract_java(snapshot, replay, dependencies)
+    if (
+        replay.sorted_settings() != store.settings
+        or replay.sorted_entries() != store.entries
+        or {e.id: e for e in store.evidence if e.main_flow}
+        != {e.id: e for e in replay.evidence.values() if e.main_flow}
+    ):
+        return False
     positions = Locations(snapshot)
     expected = {}
     sources = {}

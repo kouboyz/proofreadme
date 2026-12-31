@@ -66,7 +66,8 @@ def test_literal_fences_and_expressions(tmp_path):
         raw
         + "## 手順\n{{ test }}\n## 図\n{{ architecture }}\n## 紹介\n{{ overview }}\n",
     )
-    assert md.startswith(raw) and "上記のビルド" not in md and "mvn -B verify" in md
+    assert md.startswith(raw) and "上記のビルド" not in md and "mvn -B verify" not in md
+    assert "api/src/test/java/" in md and "テストの実行実績は未確認" in md
     assert "mermaid" in md and "reconcileAccounts" in md
     assert [s["status"] for s in a["slots"]][:3] == ["invalid_variable"] * 3
 

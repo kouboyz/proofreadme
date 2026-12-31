@@ -30,6 +30,7 @@ from .contract import (
     command_exclusion,
     in_scope,
 )
+from .guidance import collect
 
 JAVA_TYPES = {"declares_class", "declares_record", "declares_interface"}
 SCOPES = {"compile", "provided", "runtime"}
@@ -79,11 +80,15 @@ def check_ci(
             and f.object == ref.symbol
             and safe(str(cmd.exit_code))
             and (cmd.tests_run is None or safe(str(cmd.tests_run)))
+            and (
+                cmd.tests_skipped is None
+                or (cmd.tests_run is not None and safe(str(cmd.tests_skipped)))
+            )
             and cmd.tests_verified == (cmd.exit_code == 0 and (cmd.tests_run or 0) > 0)
             and identifier(f.object)
             and (not cmd.artifact or relative(cmd.artifact))
             and (
-                not cmd.tests_run
+                not (cmd.tests_run or cmd.tests_skipped)
                 or goals & {"test", "integration-test", "package", "verify", "install"}
             )
         )
@@ -352,6 +357,11 @@ def validate_selection(store: EvidenceStore, audit: Audit) -> dict[str, Fact]:
     """Guard the renderer even if a caller bypassed the default ranking."""
     store.references()
     check_inputs(store)
+    if audit.guidance is not None:
+        if audit.guidance != collect(store, executed=bool(audit.guidance.executions)):
+            raise ValueError("invalid supplemental evidence")
+    elif audit.architecture_choice is not None:
+        raise ValueError("architecture choice without evidence")
     if audit.template_version == "ja-2" and (
         set(store.modules) != {source.module for source in store.files}
         or any(

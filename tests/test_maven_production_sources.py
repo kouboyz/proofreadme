@@ -385,7 +385,12 @@ def test_rehashed_test_type_cannot_change_the_trusted_inventory(tmp_path):
     store = extract(snapshot)
     claim = next(f for f in store.facts if f.object == "Trial")
     assert claim.usage == "test"
-    next(src for src in store.files if src.file == name).usage = "production"
+    forged = next(src for src in store.files if src.file == name)
+    forged.usage = "production"
+    with pytest.raises(ValueError, match="invalid registered test source"):
+        store.references()
+    # Removing the registration and rehashing still cannot fool source replay.
+    forged.test_root = None
     claim.usage = "production"
     claim.id = fact_id(store.repository, claim, name, "Trial")
     store.references()

@@ -250,6 +250,7 @@ def test_legacy_bundle_rejected_even_if_snapshot_matches(tmp_path, syntax):
     snapshot = scan(source)
     # Reproduce the old path-only classification with the same source bytes.
     snapshot.files["lib/probe/Trial.java"].usage = "production"
+    snapshot.files["lib/probe/Trial.java"].test_root = None
     old = extract(snapshot)
     old_audit, old_files = generate(old)
     assert "Trial" in old_files["README.md"]

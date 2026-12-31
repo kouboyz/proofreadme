@@ -89,10 +89,19 @@ def test_command_gate(tmp_path, extra, reason):
     (tmp_path / "ci.json").write_text(
         json.dumps({"module": ".", "cwd": ".", "argv": ["mvn", "verify"], **extra})
     )
-    audit, files = generate(analyze(tmp_path))
-    assert "mvn" not in files["README.md"]
+    from proofreadme.generation.selection import prepare
+
+    store = analyze(tmp_path)
+    assert reason in {e.reason for e in prepare(store).excluded}
+    audit, files = generate(store)
     assert not audit.sections.build and not audit.sections.test
-    assert reason in {e.reason for e in audit.excluded}
+    if extra:
+        assert "mvn" not in files["README.md"]
+        assert "unverified_run" in {e.reason for e in audit.excluded}
+    else:
+        assert "設定上の手順" in files["README.md"]
+        assert "`mvn verify`" in files["README.md"]
+        assert not audit.guidance.executions
 
 
 @pytest.mark.parametrize(

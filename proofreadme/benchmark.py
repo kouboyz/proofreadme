@@ -125,7 +125,11 @@ def benchmark_evidence_digest(store: EvidenceStore) -> str:
     The additive Maven audit details never enter ranking. Publication and
     source replay check all fields, including origins and diagnostic locations.
     """
-    return digest(store.model_dump(exclude={"dependency_origins", "maven_diagnostics"}))
+    return digest(
+        store.model_dump(
+            exclude={"dependency_origins", "maven_diagnostics", "entries", "settings"}
+        )
+    )
 
 
 def benchmark_details(

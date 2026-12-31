@@ -27,10 +27,10 @@
 
 モジュール索引
 
-- [`.`](./)
-- [`api`](./api/)
-- [`batch`](./batch/)
-- [`common`](./common/)
+- [`.`](../../../fixtures/analysis/reactor/source/)
+- [`api`](../../../fixtures/analysis/reactor/source/api/)
+- [`batch`](../../../fixtures/analysis/reactor/source/batch/)
+- [`common`](../../../fixtures/analysis/reactor/source/common/)
 
 ## アーキテクチャ
 
@@ -47,9 +47,22 @@ flowchart LR
 
 ## ビルド
 
-CI は `api` で `mvn -B verify` を実行しました（終了コード0）。
-成果物は `target/ledger-web-1.2.0.jar` です。実行環境は未確認です。
+- Maven の設定は [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml) にあります。
+- Maven の設定は [`api/pom.xml`](../../../fixtures/analysis/reactor/source/api/pom.xml) にあります。
+- Maven の設定は [`batch/pom.xml`](../../../fixtures/analysis/reactor/source/batch/pom.xml) にあります。
+- Maven の設定は [`common/pom.xml`](../../../fixtures/analysis/reactor/source/common/pom.xml) にあります。
+- ルートでは、パッケージ形式は `POM` です。 [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml#L6)
+- ルートでは、Java のコンパイル対象は `21` です。 [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml#L13)
+- `api` では、Java のコンパイル対象は `21` です。 [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml#L13)
+- `batch` では、Java のコンパイル対象は `21` です。 [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml#L13)
+- `common` では、Java のコンパイル対象は `21` です。 [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml#L13)
+
+成果物を伴うビルド手順は未確認です。
 
 ## テスト
 
-上記のビルドで `api` のテストを3件実行しました。
+- [`api/src/test/java/`](../../../fixtures/analysis/reactor/source/api/src/test/java/) に Java のテスト用ソースがあります。
+- [`api/pom.xml`](../../../fixtures/analysis/reactor/source/api/pom.xml) のテスト用依存に `org.apache.kafka:kafka-clients:3.8.0`
+  が宣言されています。
+
+テストの実行実績は未確認です。

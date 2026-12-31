@@ -8,15 +8,18 @@ from .analysis import analyze, extract
 from .analysis.batch_store import analyze_flow
 from .analysis.scanner import scan
 from .generation import generate, json_text, render, save
+from .generation.architecture_choice import choose as choose_architecture
 from .generation.descriptions import (
     ALIASES,
     SYSTEM,
     Reply,
+    SavedReply,
     build_request,
     fields,
     review,
 )
 from .generation.flow import passages
+from .generation.guidance import preview_audit
 from .generation.selection import prepare
 from .generation.staged import Plan, choose_features
 from .generation.templates import Preview, custom, plan
@@ -76,10 +79,20 @@ def request_descriptions(client, request, selection):
     return response, client.calls - before, []
 
 
-def description_status(client, prior, calls, issues, rejected, accepted):
+def request_proposal(client, request, selection, entries, info):
+    prior = len(client.errors)
+    reply, calls, issues = request_descriptions(client, request, selection)
+    errors = client.errors[prior:]
+    retryable = client.retryable
+    choice = choose_architecture(entries, client, info)
+    proposal = SavedReply(**reply.model_dump(), architecture=choice)
+    return proposal, calls, issues, errors, retryable
+
+
+def description_status(errors, retryable, calls, issues, rejected, accepted):
     from .direct import stage
 
-    reasons = client.errors[prior:] + [r["reason"] for r in rejected]
+    reasons = errors + [r["reason"] for r in rejected]
     if issues:
         failure = issues[0]["reason"]
         status = (
@@ -97,7 +110,7 @@ def description_status(client, prior, calls, issues, rejected, accepted):
             reasons.append("empty_proposal")
     else:
         status = "partial" if rejected else "accepted"
-    return stage(status, calls, accepted, reasons, bool(calls and client.retryable))
+    return stage(status, calls, accepted, reasons, bool(calls and retryable))
 
 
 def bound_preview(store, ctx):
@@ -109,13 +122,14 @@ def bound_preview(store, ctx):
     _, request, fallback = proposal_request(store, ctx, plan)
     # The fallback order can differ from the old staged prefix.
     selection = plan.model_copy(update={"selected": request["selected"]})
-    prior = len(client.errors)
-    reply, calls, issues = request_descriptions(client, request, selection)
+    reply, calls, issues, errors, retryable = request_proposal(
+        client, request, selection, store.entries, info
+    )
     audit, overrides, rejected = reconstruct(
         store, ctx, plan, reply, filter_rejected=True
     )
     info["descriptions"] = description_status(
-        client, prior, calls, issues, rejected, len(audit.proposal.descriptions)
+        errors, retryable, calls, issues, rejected, len(audit.proposal.descriptions)
     )
     if fallback and not plan.fallback:
         info["selection"].update(status="fallback", accepted=0)
@@ -148,7 +162,7 @@ def read_record(path: Path):
         saved = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
         return (
             Plan.model_validate(saved["plan"]),
-            Reply.model_validate(saved["proposal"]),
+            SavedReply.model_validate(saved["proposal"]),
             saved,
         )
     except (TypeError, KeyError, RecursionError) as exc:
@@ -157,6 +171,9 @@ def read_record(path: Path):
 
 def describe(store, flow, layout, audit, request, reply):
     overrides, approved, rejected = review(request, reply)
+    if isinstance(approved, SavedReply):
+        audit = approved.apply_choice([] if layout else store.entries, audit)
+    audit = preview_audit(store, audit)
     if layout:
         preview, files = custom(
             store,
@@ -274,13 +291,18 @@ def run(
             0,
             replay=plan_data,
         )
-        if audit.model_dump() != expected.get("selection"):
-            raise ValueError("wrong replay selection")
         request = build_request(repo, store, flow, layout, audit, selection.selected)
         preview, files = describe(store, flow, layout, audit, request, reply)
+        reconstructed = preview.model_dump()
         if preview.rejected or any(
-            expected.get(key) != preview.model_dump()[key]
-            for key in ("template_id", "template_version", "slots", "proposal")
+            expected.get(key) != reconstructed[key]
+            for key in (
+                "template_id",
+                "template_version",
+                "slots",
+                "proposal",
+                "selection",
+            )
         ):
             raise ValueError("invalid saved proposal")
     if replay:
@@ -298,12 +320,13 @@ def run(
             replay=plan_data if reuse_selection else None,
         )
         request = build_request(repo, store, flow, layout, audit, selection.selected)
-        prior = len(client.errors)
-        reply, calls, issues = request_descriptions(client, request, selection)
+        reply, calls, issues, errors, retryable = request_proposal(
+            client, request, selection, [] if layout else store.entries, info
+        )
         preview, files = describe(store, flow, layout, audit, request, reply)
         info["descriptions"] = description_status(
-            client,
-            prior,
+            errors,
+            retryable,
             calls,
             issues,
             preview.rejected,
