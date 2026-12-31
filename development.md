@@ -265,6 +265,7 @@ PY
 | `unsafe_tool_path` | 実行ファイルとリンク先が対象や保存物の中にないか |
 | `launch_failed` | 実行権限、ラッパー、ブラウザを起動できる環境 |
 | `timeout` | 1 回の処理が 30 秒以内に終わるか |
+| `invalid_control` | Markdown の違反例まで合格する空の CLI や設定がないか |
 | `invalid_svg` | 生成した SVG の有無、形式、図のサイズ警告 |
 | `document_violation` | 実際の文書で終了コード 1、同じツールで正常例が通った場合の文書内容 |
 

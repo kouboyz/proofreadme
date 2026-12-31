@@ -110,6 +110,7 @@ set -eu
 case "$1" in
   */markdownlint-cli2)
     read -r title < "$2"
+    if test "$title" = '#Missing space'; then exit 1; fi
     if test -s "$1" && test "$title" = '# `reactor`'; then exit 1; fi ;;
   */mmdc) test -s "$5" && echo '<svg/>' > "$7" ;;
   *) exit 1 ;;
