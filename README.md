@@ -87,6 +87,9 @@ Java のソースや Maven の設定を静的に解析します。対象のコ�
 検証時も同じ記録を別途指定し、`verify-readme --from-dir` の `publication.decision` を確認します。
 対象内の `ci.json` だけでは実行を証明できません。
 [リポジトリ名と CI 証跡を指定する合成例](development.md#取得記録を指定して生成と検証を行う)で試せます。
+複数の保存物を[一覧から再検証して集計](development.md#公開候補の一覧を集計する)するには
+`proofreadme summarize-publication --manifest targets.json` を使います。
+生成失敗や未判定も総数に含めます。`COMPLETE` は反映前の追加確認に進める候補です。
 
 ## 生成例
 

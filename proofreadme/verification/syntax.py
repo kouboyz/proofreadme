@@ -26,6 +26,18 @@ class SyntaxTools:
     tools_dir: Path | None = None
     protected: tuple[Path, ...] = ()
 
+    def paths(self) -> list[Path]:
+        """Preflight shared tools against every input tree before processing a plan."""
+        node = self.node or which("node")
+        directory = self.tools_dir or _BIN
+        return [
+            *([Path(node)] if node else []),
+            directory / "markdownlint-cli2",
+            directory / "mmdc",
+            Path(os.environ.get("PUPPETEER_EXECUTABLE_PATH", _CHROME)),
+            Path("/tmp"),
+        ]
+
     def unsafe(self, path: Path) -> bool:
         return not path.is_absolute() or any(
             overlaps(path, root) for root in self.protected

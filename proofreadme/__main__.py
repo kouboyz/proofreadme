@@ -115,7 +115,15 @@ def main() -> int:
     diagnostic.add_argument(
         "--json", action="store_true", help="診断結果を JSON で表示"
     )
-    for command in (diagnostic, verify):
+    summary = commands.add_parser(
+        "summarize-publication",
+        allow_abbrev=False,
+        help="対象一覧の保存物を再検証して集計",
+    )
+    summary.add_argument(
+        "--manifest", type=Path, required=True, help="管理側の対象一覧"
+    )
+    for command in (diagnostic, verify, summary):
         command.add_argument("--node", type=Path, help="Node.js 本体の絶対パス")
         command.add_argument(
             "--tools-dir", type=Path, help="検査用 CLI を置いたディレクトリの絶対パス"
@@ -170,7 +178,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.action == "update":
         return updates.command(args.check)
-    if args.action in {"doctor", "verify-readme"} and any(
+    if args.action in {"doctor", "verify-readme", "summarize-publication"} and any(
         path is not None and not path.is_absolute()
         for path in (args.node, args.tools_dir)
     ):
@@ -272,6 +280,23 @@ def main() -> int:
             )
             result = {"decision": decide(data), "valid": data is not None}
             partial = result["decision"] != "COMPLETE"
+        elif args.action == "summarize-publication":
+            from .publication_summary import summarize_publication
+
+            if args.output:
+                parser.error("集計結果は標準出力に書き出します")
+            result = summarize_publication(
+                args.manifest, node=args.node, tools_dir=args.tools_dir
+            )
+            totals = result["totals"]
+            partial = bool(
+                totals["REJECT"]
+                or totals["not_evaluated"]
+                or any(
+                    r["score_failure"] not in (None, "no_reference")
+                    for r in result["cases"]
+                )
+            )
         elif args.action == "evaluate-publication":
             from .publication_report import evaluate_publication
 

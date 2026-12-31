@@ -10,7 +10,7 @@ from ..generation import Audit, render
 from ..generation.ai import Model, choose
 from ..generation.selection import prepare
 from ..generation.validation import check_inputs
-from ..managed import ChangeError, propose
+from ..managed import ChangeError, boundaries, propose
 from .binding import Context, matches, trace
 from .bundle import read_bundle
 from .checks import Checks, check_bundle, check_execution, selection
@@ -75,6 +75,7 @@ def run_verification(
     final = "blocked"
     for index in range(2):
         changes = None
+        handwritten_changes = None
         checks = Checks()
         try:
             snapshot = scan(repo, parent_cache=parent_cache)
@@ -112,7 +113,16 @@ def run_verification(
                     canonical = render(store, selection(store, None, omit_run))
                     proposed, manifest = propose(repo, context.managed, canonical)
                     if from_dir is not None and files != proposed:
+                        # Count affected READMEs, never managed text or badge edits.
+                        try:
+                            handwritten_changes = int(
+                                boundaries(files.get("README.md", ""))[::2]
+                                != boundaries(proposed["README.md"])[::2]
+                            )
+                        except ChangeError:
+                            pass  # ambiguous boundaries cannot be measured
                         raise ChangeError("managed_change_scope")
+                    handwritten_changes = manifest["handwritten_changes"]
                     files, changes = proposed, manifest
                 check_bundle(
                     store,
@@ -176,6 +186,8 @@ def run_verification(
             if accepted and audit and audit.module_coverage
             else None
         )
+    if context.managed is not None:
+        report["handwritten_changes"] = handwritten_changes
     if accepted and changes is not None:
         report["changes"] = changes
     return Result(
