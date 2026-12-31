@@ -10,7 +10,7 @@ from ..generation import Audit, render
 from ..generation.ai import Model, choose
 from ..generation.selection import prepare
 from ..generation.validation import check_inputs
-from ..managed import ChangeError, boundaries, propose
+from ..managed import ChangeError, boundaries, propose, with_examples
 from .ai import ProposedAudit, pin
 from .ai import reconstruct as reconstruct_proposal
 from .binding import Context, matches, trace
@@ -86,7 +86,9 @@ def run_verification(
             snapshot = scan(
                 repo, parent_cache=parent_cache, maven_profile=maven_profile
             )
-            store = extract(snapshot, context.target.repository)
+            store = with_examples(
+                repo, context.managed, extract(snapshot, context.target.repository)
+            )
             checks.snapshot_matches = matches(context, snapshot, store)
             reasons = {i.reason for i in store.unresolved}
             if not checks.snapshot_matches:

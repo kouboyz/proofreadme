@@ -207,6 +207,7 @@ public class MainTest {
     if with_parent:
         assert evidence["lifecycles"][0]["reason"] == "unresolved_profile"
         assert guidance["commands"] == [] and "mvn " not in text
+        assert "MainTest.java" not in text and "`example`" not in text
         for clue in (
             "プロファイル",
             "`jar`",
@@ -214,8 +215,6 @@ public class MainTest {
             "pom.xml#L4",
             "pom.xml#L5",
             "./src/test/java/",
-            "MainTest.java#L4",
-            "`example`",
         ):
             assert clue in text
     else:

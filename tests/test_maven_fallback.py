@@ -23,8 +23,6 @@ BUILD = [
 ]
 TEST = [
     "テスト用ソースの配置 [`src/test/java`](./src/test/java/)",
-    "JUnit Jupiter のテスト宣言 `example`",
-    "[`src/test/java/demo/MainTest.java`](./src/test/java/demo/MainTest.java#L4)",
 ]
 
 
@@ -69,6 +67,7 @@ def test_unresolved_profile_displays_declarations_and_sources(tmp_path):
     store, audit, blocks, _ = render(tmp_path)
     assert store.lifecycles[0].reason == "unresolved_profile"
     assert not audit.guidance.commands
+    assert not any(t in blocks["test"] for t in ("example", "MainTest", "JUnit"))
     for section, claims in (("build", BUILD), ("test", TEST)):
         text = blocks[section]
         assert all(claim in text for claim in claims)
@@ -108,7 +107,7 @@ def test_declarations_are_not_confirmation_even_when_no_extraction_gaps(
     [
         ("build", "pom.xml#L7", "pom.xml#L8"),
         ("build", "`17`", "`21`"),
-        ("test", "`example`", "`imagined`"),
+        ("test", "テスト用ソースの配置", "テスト宣言 `example`"),
         ("test", "./src/test/java/)", "./src/main/java/)"),
         ("test", "実行未確認", "実行済み"),
         ("build", "プロファイル", "依存関係"),

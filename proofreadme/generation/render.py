@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 from ..analysis.evidence import Evidence, EvidenceStore, Execution, Fact
 from ..analysis.safety import SENSITIVE, safe_type
 from .contract import FEATURES, Audit, in_scope, tree_path
+from .draft import directory_tree, entry_feature, technology_text
 from .flow import main_text
 from .guidance import supplement
 from .validation import validate_selection
@@ -194,7 +195,7 @@ def command(f: Fact, *, tests: bool) -> str:
 
 
 def sensitive_output(store: EvidenceStore, audit: Audit, files: dict[str, str]) -> bool:
-    """Only the cited Java code spans, with their exact spelling and multiplicity."""
+    """Only cited Java spans or tree leaves, with exact spelling and multiplicity."""
     if any(
         SENSITIVE.search(text) for name, text in files.items() if name != "README.md"
     ):
@@ -229,6 +230,10 @@ def sensitive_output(store: EvidenceStore, audit: Audit, files: dict[str, str]) 
             return "``"
         return match[0]
 
+    if audit.guidance:
+        markdown = re.sub(
+            r"(?m)^(?:│   |    )*[├└]── ([^/\n]+\.java)$", protect, markdown
+        )
     return bool(SENSITIVE.search(re.sub(r"`([^`\n]+)`", protect, markdown)))
 
 
@@ -251,12 +256,27 @@ def bodies(
                 files[path] = badge(tech)
                 images.append(f"![{tech}]({path})")
             body = "\n".join(images)
+            if audit.guidance:
+                body += "\n\n" + technology_text(
+                    [refs[f.evidence_id].technology for f in selected]
+                )
         elif section == "overview":
             body = wrap_overview(overview(selected, store))
         elif section == "features":
-            body = "\n".join(f"- {feature(f, refs[f.evidence_id])}" for f in selected)
+            labels = []
+            for f in selected:
+                ref = refs[f.evidence_id]
+                hint = None
+                if audit.guidance and store.method_sites and not ref.main_flow:
+                    hint = entry_feature(f, store)
+                labels.append("- " + (hint or feature(f, ref)))
+            body = "\n".join(labels)
         elif section == "tree":
-            body = "\n".join(f"- {path_label(refs[f.evidence_id])}" for f in selected)
+            body = (
+                directory_tree([refs[f.evidence_id].file for f in selected])
+                if audit.guidance
+                else "\n".join(f"- {path_label(refs[f.evidence_id])}" for f in selected)
+            )
         elif section == "architecture":
             body = architecture(selected)
         elif section == "test":
@@ -290,8 +310,14 @@ def render(
 ) -> dict[str, str]:
     sections, files = bodies(store, audit)
     if replacements:
-        if not replacements.keys() <= {"overview", "features"}:
+        if not replacements.keys() <= {"overview", "features", "badges"}:
             raise ValueError("immutable section")
+        if "badges" in replacements:
+            images = sections["badges"].split("\n\n")[0]
+            replacements = {
+                **replacements,
+                "badges": images + "\n\n" + replacements["badges"],
+            }
         sections.update(replacements)
         if "overview" in replacements:
             sections["overview"] = wrap_overview(sections["overview"])

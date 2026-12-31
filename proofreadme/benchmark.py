@@ -129,6 +129,9 @@ def benchmark_evidence_digest(store: EvidenceStore) -> str:
         store.model_dump(
             exclude={
                 "dependency_origins",
+                "batch_links",
+                "documented_commands",
+                "method_sites",
                 "maven_diagnostics",
                 "entries",
                 "settings",

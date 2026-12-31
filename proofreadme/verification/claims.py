@@ -7,6 +7,13 @@ from pathlib import PurePosixPath
 from ..analysis.evidence import Evidence, EvidenceStore, Fact, MainFlow
 from ..analysis.records import parse_xml
 from ..generation.contract import Audit, in_scope
+from ..generation.draft import (
+    entry_feature,
+    entry_summary,
+    technology_summary,
+    technology_text,
+)
+from ..generation.flow import batch_feature, batch_summary, linked_batch
 from ..generation.render import UNKNOWN
 from .guidance import read_supplement
 
@@ -221,6 +228,42 @@ def badges(body: str, technologies: list[str], files: dict[str, str]) -> bool:
     return True
 
 
+def check_tree(body, sources):
+    """Read branch depth and leaf paths independently of the formatter."""
+    lines = body.splitlines()
+    if lines[:2] != ["```text", "./"] or lines[-1:] != ["```"]:
+        return False
+    parents = []
+    leaves = []
+    following = [True]
+    for line in lines[2:-1]:
+        match = re.fullmatch(r"((?:│   |    )*)(├── |└── )([^/]+(?:/[^/]+)*/?)", line)
+        if not match:
+            return False
+        indent, branch, label = match.groups()
+        depth = len(indent) // 4
+        if (
+            depth >= len(following)
+            or any(following[depth + 1 :])
+            or not following[depth]
+        ):
+            return False
+        if indent != "".join("│   " if more else "    " for more in following[:depth]):
+            return False
+        del parents[depth:]
+        following[depth:] = [branch == "├── "]
+        if label.endswith("/"):
+            parents.append(label)
+            following.append(True)
+        elif "/" in label:
+            return False
+        else:
+            leaves.append("".join(parents) + label)
+    return not any(following) and leaves == sorted(
+        {ref.file for ref in sources}, key=lambda p: PurePosixPath(p).parts
+    )
+
+
 def tree(body: str, sources: list[Evidence]) -> bool:
     lines = body.splitlines()
     if len(lines) != len(sources):
@@ -315,6 +358,16 @@ def read_claims(
         elif section == "architecture":
             valid = relationships(body, chosen)
         elif section == "features":
+            if audit.guidance and (
+                audit.policy_version == "verified-ai-1" or store.method_sites
+            ):
+                for fact in chosen:
+                    if label := entry_feature(fact, store) or batch_feature(
+                        fact, store
+                    ):
+                        from ..generation.render import feature
+
+                        body = body.replace(label, feature(fact))
             if audit.policy_version == "verified-ai-1":
                 body = checked_phrasing(body, chosen)
             valid = feature_list(body, chosen, refs)
@@ -324,12 +377,47 @@ def read_claims(
             ):
                 body = body.removesuffix("定義しています。") + "宣言しています。"
             valid = overview(body, chosen, store)
+            if audit.policy_version == "verified-ai-1":
+                sentence = body.replace("\n", " ")
+                if (summary := entry_summary(store)) and sentence in {
+                    summary,
+                    summary.replace("Java の実行入口は", "処理の入口は"),
+                }:
+                    valid = True
+                if linked_batch(store):
+                    from ..analysis.batch_store import BatchStore
+                    from ..generation.descriptions import batch_text
+                    from ..generation.flow import passages
+
+                    data = BatchStore(
+                        snapshot=store.snapshot, facts=store.batch_links, unresolved=[]
+                    )
+                    summary = batch_text(data, passages(store, data))["overview"].text
+                    valid |= sentence in {
+                        summary,
+                        batch_summary(store),
+                        summary.replace(
+                            "を読み取ります。", "を読み取るよう設定されています。"
+                        ),
+                        summary.replace("を大文字に変換します。", "を大文字にします。"),
+                        summary.replace("に登録します。", "に書き込みます。"),
+                    }
         elif section == "badges":
+            if audit.guidance:
+                body, _, explanation = body.partition("\n\n")
+                names = [refs[f.evidence_id].technology for f in chosen]
+                expected = {technology_text(names)}
+                if audit.policy_version == "verified-ai-1":
+                    expected.add(technology_summary(names))
+                if explanation not in expected:
+                    invalid.add(section)
             valid = badges(
                 body, [refs[f.evidence_id].technology for f in chosen], files
             )
         elif section == "tree":
-            valid = tree(body, [refs[f.evidence_id] for f in chosen])
+            valid = (check_tree if audit.guidance else tree)(
+                body, [refs[f.evidence_id] for f in chosen]
+            )
         else:
             # The supported CI record describes a single execution.
             valid = len(chosen) == 1 and command(body, section, chosen[0], audit)

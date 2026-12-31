@@ -217,3 +217,37 @@ def propose(
             images=spec.images | images,
         ).model_dump(),
     }
+
+
+def with_examples(repo, spec, store):
+    """Quote only fixed commands from the pinned handwritten part, never generated text."""
+    if (
+        not spec
+        or store.modules != ["."]
+        or len(store.lifecycles) != 1
+        or store.lifecycles[0].reason != "unresolved_profile"
+    ):
+        return store
+    raw = original(repo, "README.md")
+    if not raw or sha(raw) != spec.readme_sha256:
+        return store
+    source = raw.decode("utf-8")
+    if not spec.initialize:
+        before, _, after = boundaries(source)
+        source = before + "\n" + after
+    lines = set()
+    for token in MarkdownIt("commonmark").disable("inline").parse(source):
+        if (
+            token.type == "fence"
+            and token.level == 0
+            and token.info.strip().lower() in {"", "bash", "sh", "shell", "local"}
+        ):
+            lines.update(line.strip(" \t") for line in token.content.splitlines())
+    examples = []
+    for cmd in ("mvn clean package -P local", "mvn clean package", "mvn clean install"):
+        if cmd in lines:
+            examples.append(cmd)
+            break
+    if "mvn test" in lines:
+        examples.append("mvn test")
+    return store.model_copy(update={"documented_commands": examples})

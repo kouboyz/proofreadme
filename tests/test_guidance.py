@@ -79,9 +79,7 @@ def test_single_source_clues_do_not_pass_policy(tmp_path, syntax):
         "](./src/main/java/demo/ImportMain.java#L4)",
     ]:
         assert term in arch
-    assert all(
-        term not in arch for term in ["unused", "ImportTest", "mermaid", "println"]
-    )
+    assert all(term not in arch for term in ["unused", "ImportTest", "println"])
     result = run_verification(SINGLE, ctx, from_dir=folder)
     verdict = publication(result)
     assert verdict["decision"] == "PARTIAL"
@@ -89,7 +87,8 @@ def test_single_source_clues_do_not_pass_policy(tmp_path, syntax):
     assert all(
         verdict["input"]["sections"][name] == "MISSING" for name in summary["missing"]
     )
-    assert result.report["syntax"]["mermaid"] == "not_applicable"
+    assert "Maven packaging" in arch and "JAR" in arch
+    assert result.report["syntax"]["mermaid"] == "passed"
     assert result.audit.guidance.settings and result.audit.guidance.entries
     assert not result.audit.guidance.executions
     assert not read_claims(body, result.store, result.audit, result.files)

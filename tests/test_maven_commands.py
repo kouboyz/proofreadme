@@ -19,10 +19,7 @@ NOTE = "設定上の手順（実行未確認）"
 # When no execution is enabled, the declarations remain visible without a command.
 DISABLED = "有効なテスト実行を確認できないため、コマンドは未掲載です（実行未確認）。"
 SINGLE_DISABLED = (
-    DISABLED
-    + "\n\n- テスト用ソースの配置 [`src/test/java`](./src/test/java/)"
-    + "\n- JUnit Jupiter のテスト宣言 `trimsInput`"
-    + "\n  [`src/test/java/demo/ImportTest.java`](./src/test/java/demo/ImportTest.java#L6)"
+    DISABLED + "\n\n- テスト用ソースの配置 [`src/test/java`](./src/test/java/)"
 )
 
 

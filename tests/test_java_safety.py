@@ -77,7 +77,7 @@ def test_declaration_reaches_store_readme_syntax_and_model(tmp_path, syntax, nam
     audit, files = generate(EvidenceStore.model_validate_json(store.model_dump_json()))
     assert len(audit.sections.features) == len(audit.sections.overview) == 1
     assert f"`{qualified}`" in files["README.md"]
-    assert f"`{name}.java`" in files["README.md"]
+    assert f"└── {name}.java" in files["README.md"]
     result = verify(tmp_path, store)
     assert publication(result)["decision"] == "PARTIAL"
     assert syntax == [(files["README.md"], None)]
@@ -86,11 +86,11 @@ def test_declaration_reaches_store_readme_syntax_and_model(tmp_path, syntax, nam
         tmp_path, result.context, model=adapter, bind_context=False
     )
     # The frozen model comparison retains the original missing-section wording.
-    legacy = files["README.md"].split("## ビルド", 1)[0] + (
-        "## ビルド\n\n成果物を伴うビルド手順は未確認です。\n\n"
-        "## テスト\n\nテストの実行実績は未確認です。\n"
-    )
-    assert checked.files == {**files, "README.md": legacy}
+    from proofreadme.generation import generate_baseline
+
+    _, legacy_files = generate_baseline(store)
+    assert f"`{name}.java`" in legacy_files["README.md"]
+    assert checked.files == legacy_files
     adapter.complete.assert_called_once()
     assert json.loads(adapter.complete.call_args.kwargs["prompt"])["candidates"] == [
         {"id": 1, "module": ".", "relation": "declares_class", "object": qualified}

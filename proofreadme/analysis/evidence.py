@@ -13,6 +13,7 @@ from ..models import Command, Record, Text, require_unique
 from . import safety
 from .entrypoints import Entry, validate_entries
 from .lifecycle import Lifecycle
+from .methods import MethodSite
 from .settings import Setting, validate_settings
 
 # Retain the existing strict API for non-Java consumers.
@@ -253,6 +254,27 @@ def evidence_id(
     return "e_" + digest(fields)
 
 
+class BatchFact(Record):
+    id: str
+    kind: Literal[
+        "start",
+        "reader",
+        "processor",
+        "writer",
+        "chunk",
+        "input",
+        "uppercase",
+        "insert",
+    ]
+    module: str
+    file: str
+    line: int = Field(ge=1)
+    bean: str
+    values: list[str] = Field(min_length=1)
+    step_id: str | None
+    job_id: str | None
+
+
 class EvidenceStore(Record):
     schema_version: Literal["1"] = "1"
     repository: Text
@@ -275,6 +297,20 @@ class EvidenceStore(Record):
     )
     source_snapshot: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=lambda value: value is None
+    )
+    method_sites: list[MethodSite] = Field(
+        default_factory=list, exclude_if=lambda v: not v
+    )
+    documented_commands: list[
+        Literal[
+            "mvn clean package -P local",
+            "mvn clean package",
+            "mvn clean install",
+            "mvn test",
+        ]
+    ] = Field(default_factory=list, exclude_if=lambda v: not v, max_length=2)
+    batch_links: list[BatchFact] = Field(
+        default_factory=list, exclude_if=lambda v: not v
     )
     settings: list[Setting] = Field(default_factory=list, exclude_if=lambda v: not v)
     entries: list[Entry] = Field(default_factory=list, exclude_if=lambda v: not v)
@@ -339,6 +375,11 @@ class EvidenceStore(Record):
             self.settings, self.files, self.facts, self.evidence, self.unresolved
         )
         validate_entries(self.entries, self.files, self.facts, self.evidence)
+        if self.method_sites:
+            entries = {e.id for e in self.entries}
+            require_unique([(s.entry_id, s.name) for s in self.method_sites])
+            if any(s.entry_id not in entries for s in self.method_sites):
+                raise ValueError("unknown entry method")
         for ref in self.evidence:
             if ref.id != evidence_id(
                 self.repository,
@@ -535,6 +576,7 @@ class Collector:
         self.facts: dict[str, Fact] = {}
         self.evidence: dict[str, Evidence] = {}
         self.settings: list[Setting] = []
+        self.method_sites: list[MethodSite] = []
         self.entries: list[Entry] = []
         self.lifecycles: list[Lifecycle] = []
         self.profile_modules: set[str] = set()

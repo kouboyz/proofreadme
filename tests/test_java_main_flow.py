@@ -81,7 +81,9 @@ def test_java_entry_and_dataflow(tmp_path, pipeline_syntax):
     ]:
         assert read_claims(
             sections(body.replace(original, replacement)), store, audit, files
-        ) == ({"features", "architecture"} if original == "main" else {"features"})
+        ) == (
+            {"features", "architecture", "tree"} if original == "main" else {"features"}
+        )
     target = {
         "repository": "local",
         "commit": "1" * 40,

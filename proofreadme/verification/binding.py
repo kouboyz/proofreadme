@@ -145,10 +145,17 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
     if (
         replay.sorted_settings() != store.settings
         or replay.sorted_entries() != store.entries
+        or replay.method_sites != store.method_sites
         or {e.id: e for e in store.evidence if e.main_flow}
         != {e.id: e for e in replay.evidence.values() if e.main_flow}
     ):
         return False
+    if store.batch_links or any(f.relation == "declares_job_bean" for f in store.facts):
+        from ..analysis.batch_store import collect_flow
+
+        data = collect_flow(snapshot, store)
+        if store.batch_links != ([] if data.unresolved else data.facts):
+            return False
     positions = Locations(snapshot)
     expected = {}
     sources = {}

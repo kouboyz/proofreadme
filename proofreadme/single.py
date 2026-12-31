@@ -23,7 +23,7 @@ from .generation.guidance import preview_audit
 from .generation.selection import prepare
 from .generation.staged import Plan, choose_features
 from .generation.templates import Preview, custom, plan
-from .managed import propose
+from .managed import propose, with_examples
 from .models import unique_keys
 from .paths import check_parent_cache, overlaps
 from .verification.binding import load_context, matches
@@ -250,7 +250,9 @@ def run(
             raise ValueError("unsafe output")
         ctx = load_context(context)
         snapshot = scan(repo, parent_cache=parent_cache, maven_profile=maven_profile)
-        store = extract(snapshot, ctx.target.repository)
+        store = with_examples(
+            repo, ctx.managed, extract(snapshot, ctx.target.repository)
+        )
         if not matches(ctx, snapshot, store):
             raise ValueError("acquisition mismatch")
         if ai:

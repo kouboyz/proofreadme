@@ -27,7 +27,7 @@ FAULTS = [
     ("build", "mvn -B install", {"build"}),
     ("test", "mvn -B integration-test", {"test"}),
     ("zero", "ビルド時に実行（`api`、3件）", {"test"}),
-    ("directory", "`ghost/`", {"features", "tree", "architecture"}),
+    ("directory", "ghost/src/", {"features", "tree", "architecture"}),
 ]
 
 

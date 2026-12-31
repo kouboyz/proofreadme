@@ -7,6 +7,8 @@
 ![Spring MVC](badges/spring-mvc.svg)
 ![Spring Batch](badges/spring-batch.svg)
 
+Java（実装言語）、Maven（ビルドと依存管理）、Spring MVC（HTTP リクエスト処理）、Spring Batch（バッチ処理）。
+
 ## 概要
 
 `api` に HTTP マッピング `GET /accounts/{id}`、`batch` に Job `reconcileAccounts` があります。
@@ -20,10 +22,16 @@
 
 ## ディレクトリ
 
-- `api/` 配下の `Accounts.java`
-- `batch/` 配下の `Reconcile.java`
-- `common/` 配下の `Account.java`
-- `pom.xml`
+```text
+./
+├── api/src/main/java/demo/web/
+│   └── Accounts.java
+├── batch/src/main/java/demo/jobs/
+│   └── Reconcile.java
+├── common/src/main/java/demo/core/
+│   └── Account.java
+└── pom.xml
+```
 
 モジュール索引
 

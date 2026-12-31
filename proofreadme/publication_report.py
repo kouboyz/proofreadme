@@ -8,6 +8,7 @@ from typing import get_args
 from .analysis.evidence import Execution, digest
 from .analysis_report import AnalysisManifest
 from .generation import render
+from .generation.flow import components
 from .managed import boundaries, sha
 from .publication import Decision, Section, decide
 from .report import InputError, load
@@ -107,7 +108,12 @@ def policy_input(result: Result) -> dict:
     }
     executed = report.get("executed_tests")
     expected_final = "incomplete" if "MISSING" in sections.values() else "verified"
-    diagram = "passed" if sections["architecture"] == "PASS" else "not_applicable"
+    diagram = (
+        "passed"
+        if sections["architecture"] == "PASS"
+        or (audit and result.store and components(result.store, audit))
+        else "not_applicable"
+    )
     safe = (
         report.get("safety_passed") is True
         and type(executed) is bool

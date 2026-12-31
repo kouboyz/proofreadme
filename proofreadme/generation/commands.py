@@ -288,6 +288,37 @@ class Omission:
     roots: list[str]
 
 
+def documented_example(store, section, rows, executions):
+    """A pinned example requires no explicit packaging or test source."""
+    if (
+        rows
+        or executions
+        or not store.documented_commands
+        or store.modules != ["."]
+        or len(store.lifecycles) != 1
+        or store.lifecycles[0].reason != "unresolved_profile"
+        or blocked_projects(store).get(".") != "unresolved_profile"
+    ):
+        return None
+    return next(
+        (
+            cmd
+            for cmd in store.documented_commands
+            if (cmd == "mvn test") == (section == "test")
+        ),
+        None,
+    )
+
+
+def reason_counts(rows, fallback):
+    if rows or len(fallback) < 2:
+        return {}
+    counts = defaultdict(int)
+    for item in fallback:
+        counts[item.reason] += 1
+    return counts
+
+
 def omissions(
     store: EvidenceStore, section: str, rows: list[Instruction]
 ) -> list[Omission]:
@@ -304,7 +335,7 @@ def omissions(
     roots = test_directories(store) if testing else {}
     sites = defaultdict(list)
     for setting in store.settings:
-        if (setting.kind == "junit_jupiter") == testing:
+        if not testing and setting.kind != "junit_jupiter":
             sites[setting.module].append(setting)
     result = []
     for module in sorted((sites.keys() | roots.keys()) - covered):
