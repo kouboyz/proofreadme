@@ -11,7 +11,7 @@ from ..analysis.evidence import digest
 from ..analysis.safety import CREDENTIAL
 from ..models import Record
 from .contract import FEATURE_LIMIT
-from .flow import LABELS, Passage, passages
+from .flow import LABELS, SPRING_LABELS, Passage, passages
 from .render import HEADINGS, feature, overview
 from .selection import prepare
 from .validation import validate_selection
@@ -65,8 +65,8 @@ def option(passage: Passage, **extra):
 
 
 def batch_text(data, flow):
-    if not flow:
-        return {}
+    if not flow or "entry" in flow:
+        return flow
     facts = {row.id: row for row in data.facts}
     result = {}
     for key, entry in flow.items():
@@ -81,8 +81,8 @@ def batch_text(data, flow):
         else:
             text = f"JDBC の INSERT で `{first}({', '.join(rest)})` に登録します。"
         result[key] = Passage(text, entry.ids)
-    if result.keys() == LABELS.keys():
-        entries = [result[key] for key in LABELS]
+    if result.keys() == SPRING_LABELS.keys():
+        entries = [result[key] for key in SPRING_LABELS]
         step = facts[entries[0].ids[2]].values[0]
         result["overview"] = Passage(
             f"Step の Bean 宣言メソッド `{step}` では、"
@@ -113,7 +113,8 @@ def fields(layout):
 def build_request(repo: Path, store, data, layout, audit, selected: list[int] | None):
     """None lets a session choose from the whole eligible pool."""
     facts = validate_selection(store, audit)
-    candidates = prepare(store).candidates
+    pool = prepare(store)
+    candidates = pool.candidates
     slots = fields(layout)
     if selected is None and not any(key == "features" for _, key, _ in slots):
         candidates = []
@@ -127,6 +128,8 @@ def build_request(repo: Path, store, data, layout, audit, selected: list[int] | 
     items = []
     for field, key, heading in slots:
         options = []
+        if "entry" in details and key == "output" and heading.endswith("テーブル"):
+            continue
         if key in details:
             options = [option(details[key])]
         elif key == "overview" and audit.sections.overview:
@@ -136,14 +139,18 @@ def build_request(repo: Path, store, data, layout, audit, selected: list[int] | 
         elif key == "features":
             for i in eligible:
                 fact = candidates[i - 1]
-                label = feature(fact)
-                if fact.relation in {"declares_job_bean", "declares_step_bean"}:
+                ref = pool.evidence[fact.evidence_id]
+                label = feature(fact, ref)
+                if ref.main_flow:
+                    text = label
+                elif fact.relation in {"declares_job_bean", "declares_step_bean"}:
                     text = label + " があります。"
                 elif fact.relation == "has_step":
                     text = label + "しています。"
                 else:
                     text = label + " を宣言しています。"
-                options.append(option(Passage(text, [fact.id]), candidate=i))
+                ids = [fact.id, ref.id] if ref.main_flow else [fact.id]
+                options.append(option(Passage(text, ids), candidate=i))
         if options:
             items.append(
                 {"id": field, "target": key, "heading": heading, "options": options}
@@ -219,7 +226,8 @@ def review(request, reply: Reply):
                 ),
             )
             overrides[key] = Passage(
-                "\n".join("- " + r.text for r in rows), [r.evidence[0] for r in rows]
+                "\n".join("- " + r.text for r in rows),
+                [i for r in rows for i in r.evidence],
             )
         else:
             overrides[key] = Passage(rows[0].text, rows[0].evidence)

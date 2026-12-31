@@ -30,6 +30,7 @@ from .java_names import (
     type_declarations,
     type_parameters,
 )
+from .main_flow import extract_main
 from .maven import LocalDependencies
 from .safety import MAX_VALUE, safe_type
 from .scanner import Snapshot
@@ -309,6 +310,14 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
             owners[owner].append(src.module if node.type in TYPES else None)
         if node.type not in TYPES:
             continue
+        body = node.child_by_field_name("body")
+        member = replace(
+            unit,
+            local=unit.local
+            | type_declarations(body).keys()
+            | type_parameters(node)
+            | (unit.inherited(owner).names if not unit.incomplete_scope else set()),
+        )
         unit.out.add(
             src,
             "java",
@@ -319,18 +328,11 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
             owner,
             line=line(name),
             technology="Java",
+            main_flow=extract_main(member, node),
         )
         if unit.incomplete_scope:
             continue
         annotations, ambiguous_base, _ = unit.annotations(node)
-        body = node.child_by_field_name("body")
-        member = replace(
-            unit,
-            local=unit.local
-            | type_declarations(body).keys()
-            | type_parameters(node)
-            | unit.inherited(owner).names,
-        )
         for method in children(body):
             if method.type != "method_declaration":
                 continue
