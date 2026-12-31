@@ -86,7 +86,7 @@ Java のソースや Maven の設定を静的に解析します。対象のコ�
 `main` から読み取り、変換、書き込みまでをたどれた公開クラスには「主要機能」で処理の説明が付きます。
 [出典と対応範囲](development.md#java-の-main-からファイル変換をたどる)も確認できます。
 
-開発版のビルド・テスト欄には、コピーして使えるコマンドを載せます。
+ビルド・テスト欄には、コピーして使えるコマンドを載せます。
 CI の実行記録がない場合は、[POM や手順定義から導けるコマンド](development.md#実行記録がないときの表示)に
 「設定上の手順（実行未確認）」と添えます。設定やテスト宣言の詳細は `audit.json` に残ります。
 実行記録のないビルド・テストや、モジュール間の図がない構成は `missing` に残ります。
@@ -123,7 +123,7 @@ CI の実行記録がない場合は、[POM や手順定義から導けるコマ
 | [REST API][api] | `GET /entries` と `GET /entries/{id}` の HTTP マッピング |
 | [Spring Batch][batch] | CSV の 2 列を読み、大文字に変換して `people` に登録する設定 |
 | [共通ライブラリ][library] | 公開レコード `money.Money` と定義元の `Money.java` |
-| [単一モジュール（開発版）](docs/examples/single/README.md) | `main` からの値の受け渡しと、ビルド・テストのコマンド |
+| [単一モジュール](docs/examples/single/README.md) | `main` からの値の受け渡しと、ビルド・テストのコマンド |
 | [複数モジュール][reactor] | `api` と `batch` が `common` を参照する関係を Mermaid で図示 |
 
 [api]: docs/experiments/phase6n/synthetic/rules/api/README.md
@@ -222,9 +222,13 @@ proofreadme update --check  # 新しい安定版があるか確認
 proofreadme update          # 新しい場合だけ更新
 ```
 
-v0.2.0 では標準生成の選定規則と書式が [`rules-2` と `ja-2`](docs/generation.md#モジュールの選定と掲載率) に変わりました。
-旧版の保存済み選択は新規則に引き継げません。新規則で公開候補を検証する場合は、
-元のソースから新しい保存先に生成し、[取得記録と照合](development.md#取得記録を指定して生成と検証を行う)してください。
+v0.3.0 では、コマンドや Java の呼び出し関係の根拠を[監査記録](docs/generation.md#監査記録の読み方)に保存します。
+旧版の標準生成物を検証する場合は、同じコミットから新しい保存先に再生成し、
+[取得記録と照合](development.md#取得記録を指定して生成と検証を行う)してください。
+`mvnw` や `.mvn` の追加設定がある場合は、[スナップショット](docs/evidence-store.md)も再確認してください。
+
+v0.1.0 から更新する場合は、v0.2.0 で[選定規則と書式](docs/generation.md#モジュールの選定と掲載率)が変わったため、
+当時の保存済み選択は引き継げません。
 
 通常の生成時に更新を確認することはありません。[配布と更新の仕組み](development.md#cliの配布と更新)
 
