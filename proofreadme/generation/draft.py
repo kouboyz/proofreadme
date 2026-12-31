@@ -3,6 +3,8 @@
 from pathlib import PurePosixPath
 
 from ..analysis.methods import role
+from ..analysis.records import relative
+from ..analysis.safety import safe
 
 ROLES = {
     "Java": "実装言語",
@@ -93,3 +95,30 @@ def entry_feature(fact, store):
             )
         return f"{owner} の `main` が処理の入口です。"
     return None
+
+
+def io_feature(fact, store):
+    calls = store.io_calls.get(fact.id)
+    if not calls:
+        return None
+    scope = "" if fact.module == "." else f"`{fact.module}` の "
+    path = next(ref.file for ref in store.evidence if ref.id == fact.evidence_id)
+    simple = fact.object.rsplit(".", 1)[-1]
+    if relative(path) and safe(simple) and len(path) <= 400:
+        names = "、".join(f"[`{c.name}`](./{path}#L{c.line})" for c in calls)
+        return f"{scope}`{simple}` に {names} の呼び出しがあります。"
+    names = "、".join(f"`{call.name}`" for call in calls)
+    return f"{scope}`{fact.object}` に {names} の呼び出しがあります。"
+
+
+def io_overview(facts, store):
+    if not facts or not all(f.id in store.io_calls for f in facts):
+        return None
+    groups = {}
+    for fact in facts:
+        for call in store.io_calls[fact.id]:
+            groups[call.name] = (
+                "ファイル出力" if call.name.startswith("write") else "ファイル入力"
+            )
+    labels = "、".join(f"{purpose}（`{name}`）" for name, purpose in groups.items())
+    return f"呼び出し先のメソッド名から、{labels}に関わる処理と推定できます。"

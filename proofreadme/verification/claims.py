@@ -10,6 +10,8 @@ from ..generation.contract import Audit, in_scope
 from ..generation.draft import (
     entry_feature,
     entry_summary,
+    io_feature,
+    io_overview,
     technology_summary,
     technology_text,
 )
@@ -135,11 +137,26 @@ def main_details(body: str, flow: MainFlow) -> bool:
     )
 
 
-def feature_list(body: str, chosen: list[Fact], refs: dict[str, Evidence]) -> bool:
+def feature_list(
+    body: str,
+    chosen: list[Fact],
+    refs: dict[str, Evidence],
+    store: EvidenceStore | None,
+) -> bool:
     items = body.removeprefix("- ").split("\n- ")
     if not body.startswith("- ") or len(items) != len(chosen):
         return False
     for item, fact in zip(items, chosen, strict=True):
+        flow = refs[fact.evidence_id].main_flow
+        if store is not None and not flow:
+            # A root class's description may be a suffix of a child module's item.
+            # Match the complete item against its own source, including the link.
+            if io := io_feature(fact, store):
+                if item != io:
+                    return False
+                continue
+            if item == (entry_feature(fact, store) or batch_feature(fact, store)):
+                continue
         label, sep, details = item.partition("\n  ")
         if not phrase(
             label,
@@ -148,7 +165,6 @@ def feature_list(body: str, chosen: list[Fact], refs: dict[str, Evidence]) -> bo
             "に" if fact.relation == "has_step" else None,
         ):
             return False
-        flow = refs[fact.evidence_id].main_flow
         if flow:
             if not main_details(details, flow):
                 return False
@@ -358,25 +374,22 @@ def read_claims(
         elif section == "architecture":
             valid = relationships(body, chosen)
         elif section == "features":
-            if audit.guidance and (
-                audit.policy_version == "verified-ai-1" or store.method_sites
-            ):
-                for fact in chosen:
-                    if label := entry_feature(fact, store) or batch_feature(
-                        fact, store
-                    ):
-                        from ..generation.render import feature
-
-                        body = body.replace(label, feature(fact))
             if audit.policy_version == "verified-ai-1":
                 body = checked_phrasing(body, chosen)
-            valid = feature_list(body, chosen, refs)
+            hints = audit.guidance and (
+                audit.policy_version == "verified-ai-1"
+                or store.method_sites
+                or store.io_calls
+            )
+            valid = feature_list(body, chosen, refs, store if hints else None)
         elif section == "overview":
             if audit.policy_version == "verified-ai-1" and body.endswith(
                 "の HTTP マッピングを定義しています。"
             ):
                 body = body.removesuffix("定義しています。") + "宣言しています。"
             valid = overview(body, chosen, store)
+            if audit.guidance and body.replace("\n", " ") == io_overview(chosen, store):
+                valid = True
             if audit.policy_version == "verified-ai-1":
                 sentence = body.replace("\n", " ")
                 if (summary := entry_summary(store)) and sentence in {

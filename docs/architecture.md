@@ -115,6 +115,15 @@ Maven CentralのHTTPS URLを組み立て、SHA-256が一致したPOMだけを新
    通常の管理行の未解決 `unresolved_management` と区別します。
    type と scope がともに式で import の可能性を除外できない場合も、BOM の未解決として扱います。
 
+依存と import BOM の版には、値全体が `${version.lib.*}` や `${jackson.version.*}` の形式に
+一致する参照も使えます。追加した形式では、展開後に数字で始まる版だけを認めます。
+この拡張を scope やプロジェクト座標の解決には使いません。
+
+固定済み外部 BOM とその親に未評価のプロファイルがある場合、
+識別子、有効化条件、ビルド、リポジトリ、配布設定、`argLine` プロパティだけを含むものは、
+通常の依存管理に影響しないため取り込みを継続します。
+`profiles_not_evaluated` は記録します。管理表やその他のプロパティを含む場合は取り込みを保留します。
+
 `--maven-profile` は一意な ID を明示した場合だけ、各 POM の該当プロファイルから
 `properties`、`dependencyManagement`、`dependencies` を読みます。さらに明示選択した
 `build/plugins` のうち、[限定した Surefire と Failsafe の設定](../proofreadme/analysis/lifecycle.py)

@@ -12,7 +12,14 @@ from ..analysis.safety import CREDENTIAL
 from ..models import Record
 from .architecture_choice import Choice, order
 from .contract import FEATURE_LIMIT
-from .draft import entry_feature, entry_summary, technology_summary, technology_text
+from .draft import (
+    entry_feature,
+    entry_summary,
+    io_feature,
+    io_overview,
+    technology_summary,
+    technology_text,
+)
 from .flow import LABELS, SPRING_LABELS, Passage, batch_feature, batch_summary, passages
 from .guidance import preview_audit
 from .render import HEADINGS, feature, overview, render
@@ -175,7 +182,9 @@ def build_request(
         elif key == "overview" and audit.sections.overview:
             ids = [c.fact_id for c in audit.sections.overview]
             text = overview([facts[i] for i in ids], store)
-            if not layout and (summary := entry_summary(store)):
+            if not layout and (io := io_overview([facts[i] for i in ids], store)):
+                options = [option(Passage(io, ids))]
+            elif not layout and (summary := entry_summary(store)):
                 ids = list(dict.fromkeys([*ids, store.entries[0].id]))
                 options = [option(Passage(summary, ids))]
                 options[0]["alternatives"].append(
@@ -219,6 +228,8 @@ def build_request(
                     choice["evidence"] = list(
                         dict.fromkeys([fact.id, *details["overview"].ids])
                     )
+                if not layout and not ref.main_flow and (io := io_feature(fact, store)):
+                    choice = option(Passage(io, [fact.id]), candidate=i)
                 if repo is None and ref.main_flow:
                     # The independent flow checker requires the exact linked steps.
                     choice["alternatives"] = []
@@ -248,6 +259,15 @@ def build_request(
                 "file": pool.evidence[c.evidence_id].file,
                 "line": pool.evidence[c.evidence_id].line,
                 "relation": facts[c.fact_id].relation,
+                **(
+                    {
+                        "io_calls": [
+                            call.model_dump() for call in store.io_calls[c.fact_id]
+                        ]
+                    }
+                    if c.fact_id in store.io_calls
+                    else {}
+                ),
                 "value": facts[c.fact_id].object,
             }
             for section, citations in audit.sections

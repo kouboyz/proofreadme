@@ -13,7 +13,7 @@ from ..models import Command, Record, Text, require_unique
 from . import safety
 from .entrypoints import Entry, validate_entries
 from .lifecycle import Lifecycle
-from .methods import MethodSite
+from .methods import FileCall, MethodSite
 from .settings import Setting, validate_settings
 
 # Retain the existing strict API for non-Java consumers.
@@ -298,6 +298,9 @@ class EvidenceStore(Record):
     source_snapshot: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=lambda value: value is None
     )
+    io_calls: dict[str, list[FileCall]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     method_sites: list[MethodSite] = Field(
         default_factory=list, exclude_if=lambda v: not v
     )
@@ -375,6 +378,18 @@ class EvidenceStore(Record):
             self.settings, self.files, self.facts, self.evidence, self.unresolved
         )
         validate_entries(self.entries, self.files, self.facts, self.evidence)
+        if self.io_calls:
+            owners = {
+                f.id
+                for f in self.facts
+                if f.fact_type == "java_type"
+                and f.usage == "production"
+                and f.relation == "declares_class"
+            }
+            for key, calls in self.io_calls.items():
+                if key not in owners or not calls:
+                    raise ValueError("invalid file call owner")
+                require_unique([c.name for c in calls])
         if self.method_sites:
             entries = {e.id for e in self.entries}
             require_unique([(s.entry_id, s.name) for s in self.method_sites])
@@ -576,6 +591,7 @@ class Collector:
         self.facts: dict[str, Fact] = {}
         self.evidence: dict[str, Evidence] = {}
         self.settings: list[Setting] = []
+        self.io_calls: dict[str, list[FileCall]] = {}
         self.method_sites: list[MethodSite] = []
         self.entries: list[Entry] = []
         self.lifecycles: list[Lifecycle] = []
@@ -635,7 +651,7 @@ class Collector:
         technology: str | None = None,
         origin: DependencyOrigin | None = None,
         main_flow: MainFlow | None = None,
-    ) -> None:
+    ) -> Fact | None:
         if not safety.safe_fields(
             source.file, extractor, relation, symbol, subject, target
         ):
@@ -679,3 +695,4 @@ class Collector:
             main_flow=main_flow,
         )
         self.facts[fid] = Fact(id=fid, evidence_id=eid, **claim.model_dump())
+        return self.facts[fid]

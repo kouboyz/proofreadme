@@ -615,3 +615,38 @@ def test_unproved_import_type_and_scope_cannot_supply_compile(tmp_path):
         "unresolved_dependency",
     ]
     assert trace(snap, store)
+
+
+@pytest.mark.parametrize("affects_management", [False, True])
+def test_pinned_library_versions_and_unresolved_bom_profiles(
+    cached, affects_management
+):
+    repo, cache, pin, _ = cached
+    version = "<properties><version.lib.demo>1</version.lib.demo></properties>"
+    pin("base", model("base", version + manage(bom(version="${version.lib.demo}"))))
+    extra = (
+        manage(dep(KAFKA, "9")) if affects_management else "<build><plugins/></build>"
+    )
+    props = "<properties><jackson.version>2.13.2</jackson.version><jackson.version.module.scala>${jackson.version}</jackson.version.module.scala></properties>"
+    pin(
+        "platform",
+        model(
+            "platform",
+            props
+            + manage(dep(KAFKA, "${jackson.version.module.scala}"))
+            + profile(extra),
+        ),
+    )
+    snap = scan(repo, parent_cache=cache)
+    store = extract(snap)
+    assert trace(snap, store)
+    reasons = {i.reason for i in store.unresolved}
+    assert "profiles_not_evaluated" in reasons
+    if affects_management:
+        assert not deps(store) and "unresolved_bom_import" in reasons
+    else:
+        assert deps(store) == {(".", KAFKA + ":2.13.2", "compile", "production")}
+        proof = origin(store, ".", KAFKA)
+        assert len(proof.import_properties[0]) == 1
+        assert [p.index for p in proof.version_properties] == [2, 1]
+        assert reasons == {"profiles_not_evaluated"}

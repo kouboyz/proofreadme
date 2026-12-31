@@ -7,5 +7,14 @@
   "io.helidon.applications:helidon-applications-project:3.0.1": "5b8800ce0843c7a3d70f6b1be24862a858024cff935f6fa41440ae1766c6be75",
   "io.helidon:helidon-dependencies:3.0.1": "0ba095947ef4b0b7e8432994017319b57676c2bf2ea83d19dcabc4a3056b07e0",
   "io.helidon:helidon-bom:3.0.1": "e5081a395ff0f9e655ace9e59b93527b580b77c2c7c1418e53c34ba702ca4357",
-  "io.helidon:helidon-parent:3.0.1": "8fb4fd0c9b93a3ab5c876aed1c7f2f9aa06f51ed908e749980045790285aceea"
+  "io.helidon:helidon-parent:3.0.1": "8fb4fd0c9b93a3ab5c876aed1c7f2f9aa06f51ed908e749980045790285aceea",
+  "com.oracle.database.jdbc:ojdbc-bom:21.3.0.0": "fb4907da9d458481960df6d153fcc97701646c31888536b42de723d7fa777fc1",
+  "org.glassfish.jersey:jersey-bom:3.0.5": "872cdbdd0bb4c2bdab47e4ae575f6bb3f412dac374b9ef0d5eed1ef6eb244c49",
+  "org.eclipse.ee4j:project:1.0.7": "205c039a42cbae3556efbeb04a483eb3a3cf9550bd75bf84260dc8f28218f105",
+  "com.fasterxml.jackson:jackson-bom:2.13.2.20220328": "94c48fad49eff295752239f853d24c90e52065791df2839f5adf6b9ac2968f76",
+  "com.fasterxml.jackson:jackson-parent:2.13": "2bba89978172af1effcb4d143d09921a3f3082ca4dcf122b1ded98bf55b2ad57",
+  "com.fasterxml:oss-parent:43": "e5585cc1c37079b2e3817a8997945736f158831844d59d0e4d3a45b27611f926",
+  "io.opentelemetry:opentelemetry-bom:1.15.0": "d06d32c97118e748e6bbe8c8c0733eced38f544667381f4fdf6e4434f0125dcc",
+  "com.oracle.oci.sdk:oci-java-sdk-bom:2.37.0": "adc4388f2f95276b231860f6f0e0b34ed33cd34de72dc0e7abff6f9f0610a1ee",
+  "com.oracle.oci.sdk:oci-java-sdk:2.37.0": "d55f9cd5fe6ad4cbb7bb314c67891978db9e8c83e384b1f4b4b64017b5644a18"
 }

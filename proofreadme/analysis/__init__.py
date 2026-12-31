@@ -50,6 +50,7 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
         evidence=evidence,
         settings=out.sorted_settings(),
         entries=out.sorted_entries(),
+        io_calls=out.io_calls,
         method_sites=out.method_sites,
         lifecycles=sorted(out.lifecycles, key=lambda plan: plan.module),
         profile_modules=sorted(out.profile_modules),

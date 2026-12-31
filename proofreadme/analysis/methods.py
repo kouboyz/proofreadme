@@ -1,6 +1,7 @@
 """A small vocabulary for interpreting names. Never assume methods are invoked."""
 
 import re
+from typing import Literal, get_args
 
 from pydantic import Field, model_validator
 
@@ -73,3 +74,38 @@ class MethodSite(Record):
         if not role(self.name):
             raise ValueError("unknown method vocabulary")
         return self
+
+
+FileMethod = Literal["readFile", "writeFile", "readInputFile", "writeOutputFile"]
+FILE_METHODS = frozenset(get_args(FileMethod))
+
+
+class FileCall(Record):
+    """A syntactic call site. Neither the receiver type nor any argument is retained."""
+
+    name: FileMethod
+    line: int = Field(ge=1)
+
+
+def file_calls(body):
+    from .java_names import TYPE_DECLARATIONS, children, line, text
+
+    found = {}
+    for method in children(body):
+        if method.type != "method_declaration":
+            continue
+        stack = children(method.child_by_field_name("body"))[::-1]
+        while stack:
+            node = stack.pop()
+            if node.type in TYPE_DECLARATIONS or node.type in {
+                "lambda_expression",
+                "class_body",
+            }:
+                continue
+            if node.type == "method_invocation":
+                token = node.child_by_field_name("name")
+                name = text(token)
+                if name in FILE_METHODS and name not in found:
+                    found[name] = FileCall(name=name, line=line(token))
+            stack.extend(reversed(children(node)))
+    return list(found.values())

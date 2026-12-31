@@ -509,3 +509,58 @@ def test_reporting_plugin_configuration_is_opaque(family):
     store = checked(family(reports))
     assert not store.unresolved
     assert any(f.module == "app" and f.fact_type == "project" for f in store.facts)
+
+
+def test_library_version_prefix_keeps_child_and_masked_origins(family):
+    parent = (
+        "<properties><version.lib.demo-core>1.0</version.lib.demo-core></properties>"
+        + management("<version>${version.lib.demo-core}</version>")
+    )
+    child = (
+        "<properties><version.lib.demo-core>${release.version}</version.lib.demo-core>"
+        "<release.version>2.1.Final</release.version></properties>" + dependency()
+    )
+    snapshot = family(parent, child)
+    store = checked(snapshot)
+    assert not store.unresolved
+    (fact,) = [f for f in store.facts if f.fact_type == "dependency"]
+    assert fact.object == "org.apache.kafka:kafka-clients:2.1.Final"
+    origin = store.dependency_origins[fact.id]
+    assert origin.version_source == "management"
+    first, masked, last = origin.version_properties
+    assert first.file == last.file == "app/pom.xml"
+    assert masked.file in {"pom.xml", "maven:org.demo:base:1"}
+    assert [first.index, masked.index, last.index] == [1, 1, 2]
+    origin.version_properties.pop()
+    assert not trace(snapshot, store)
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("version.lib.demo", "not-a-version"),
+        ("version.lib.demo", "${version.lib.demo}"),
+        ("version.lib.secret", "2.0"),
+        ("version.lib.demo", "1.0-${suffix}"),
+        ("version.plugin.demo", "1.0"),
+        ("version.lib..demo", "1.0"),
+    ],
+)
+def test_library_version_does_not_publish_unverified_values(family, key, value):
+    props = f"<properties><{key}>{value}</{key}></properties>"
+    store = checked(family(props, dependency("<version>${" + key + "}</version>")))
+    assert not [f for f in store.facts if f.fact_type == "dependency"]
+    assert any(i.reason == "unresolved_dependency" for i in store.unresolved)
+
+
+def test_library_version_property_is_not_a_dependency_key(family):
+    props = "<properties><version.lib.demo>1.0</version.lib.demo></properties>"
+    store = checked(
+        family(
+            props,
+            dependency("<version>1</version>").replace(
+                "kafka-clients", "${version.lib.demo}"
+            ),
+        )
+    )
+    assert not [f for f in store.facts if f.fact_type == "dependency"]
