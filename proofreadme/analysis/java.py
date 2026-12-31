@@ -8,6 +8,7 @@ from pathlib import PurePosixPath
 from tree_sitter import Node, Parser
 
 from .evidence import Collector, SourceFile, Usage, safe
+from .imports import ImportTargets
 from .java_names import (
     BATCH_RESULTS,
     BEAN,
@@ -30,6 +31,7 @@ from .java_names import (
     type_declarations,
     type_parameters,
 )
+from .main_flow import ambiguous_lexing, extract_main
 from .maven import LocalDependencies
 from .safety import MAX_VALUE, safe_type
 from .scanner import Snapshot
@@ -285,7 +287,14 @@ def spring_batch(
     unit.out.issue(unit.source.file, "unresolved_batch_builder", line(method))
 
 
-def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) -> None:
+def declarations(
+    unit: Unit,
+    root: Node,
+    owners: dict,
+    methods: BatchMethods,
+    *,
+    reliable_lexing: bool,
+) -> None:
     for node in children(root):
         if node.type not in TYPE_DECLARATIONS or not any(
             m.type == "public" for m in modifiers(node)
@@ -309,6 +318,14 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
             owners[owner].append(src.module if node.type in TYPES else None)
         if node.type not in TYPES:
             continue
+        body = node.child_by_field_name("body")
+        member = replace(
+            unit,
+            local=unit.local
+            | type_declarations(body).keys()
+            | type_parameters(node)
+            | (unit.inherited(owner).names if not unit.incomplete_scope else set()),
+        )
         unit.out.add(
             src,
             "java",
@@ -319,18 +336,11 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
             owner,
             line=line(name),
             technology="Java",
+            main_flow=extract_main(member, node, reliable_lexing=reliable_lexing),
         )
         if unit.incomplete_scope:
             continue
         annotations, ambiguous_base, _ = unit.annotations(node)
-        body = node.child_by_field_name("body")
-        member = replace(
-            unit,
-            local=unit.local
-            | type_declarations(body).keys()
-            | type_parameters(node)
-            | unit.inherited(owner).names,
-        )
         for method in children(body):
             if method.type != "method_declaration":
                 continue
@@ -363,11 +373,31 @@ def extract_java(
     owners = defaultdict(list)
     methods = BatchMethods()
     units, references = index_units(snapshot, out, parser, dependencies)
+    # A package peer can shadow String or a wildcard-imported Files even if
+    # its name was misread or the parser rejected that file altogether.
+    ambiguous = {
+        (src.module, src.usage)
+        for src in snapshot.files.values()
+        if src.usage == "production"
+        and src.language == "Java"
+        and ambiguous_lexing(snapshot.contents.get(src.file, ""))
+    }
     for unit in units:
         root = parser.parse(snapshot.contents[unit.source.file].encode()).root_node
-        declarations(unit, root, owners, methods)
+        declarations(
+            unit,
+            root,
+            owners,
+            methods,
+            reliable_lexing=unit.scopes.isdisjoint(ambiguous),
+        )
     methods.emit(out)
-    indexed = {unit.source.file for unit in units}
+    indexed = {unit.source.file: unit for unit in units}
+    imports = ImportTargets(out.facts.values())
+    incomplete_maven = any(
+        issue.file.endswith("pom.xml") or issue.file.startswith("maven:")
+        for issue in out.issues
+    )
     unreadable = snapshot.uncertain_java_names | {
         PurePosixPath(src.file).stem
         for src in snapshot.files.values()
@@ -384,13 +414,31 @@ def extract_java(
         targets = owners.get(name, [])
         if not any(targets):
             continue
+        # Count declarations before considering which of them may be shown.
+        # Neither a module key nor the public facts retain private collisions.
+        unit = indexed[src.file]
+        candidates = [
+            module for (module, usage), _ in unit.types[name] if usage == "production"
+        ]
+        target = imports.resolve(src.module, candidates)
+        if target and len(candidates) > 1:
+            # Inherited dependencies can introduce further visible declarations.
+            visible = [scope for scope, _ in unit.types[name] if scope in unit.scopes]
+            if (
+                src.usage != "production"
+                or incomplete_maven
+                or visible != [(target, "production")]
+            ):
+                target = None
         if (
-            len(targets) > 1
+            target is None
+            or None in targets
+            or target not in targets
             or name in snapshot.withheld_public_types
             or name.rpartition(".")[2] in unreadable
         ):
             out.issue(src.file, "ambiguous_import", number)
-        elif targets[0] != src.module:
+        elif target != src.module:
             # Saved evidence must also establish the package of an importer
             # whose path alone would put it outside production.
             if src.file in snapshot.package_dependent and src.file not in public_files:
@@ -403,6 +451,6 @@ def extract_java(
                 "static_import",
                 src.module,
                 "imports",
-                targets[0],
+                target,
                 line=number,
             )

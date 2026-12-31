@@ -121,6 +121,31 @@ cmp reports/analysis.json reports/analysis-repeat.json
 `uv run pytest tests/test_analysis.py -k 'inherited or invalid_child_property'`
 を実行します。子が上書きした版とscope、兄弟モジュールの独立性、直接指定の優先、未解決時の保留を検査します。
 
+### 入力診断と同名型の再現手順
+
+合成ソースの一時コピーで `analyze` と `verify-readme` の診断を照合します。
+次の検査は外部の構文検査を模擬し、モデルやネットワークを使いません。
+
+```sh
+uv run --locked --offline pytest -q tests/test_input_diagnostics.py \
+  tests/test_analysis_security.py tests/test_java_safety.py \
+  tests/test_maven_production_sources.py tests/test_verification.py \
+  tests/test_publication.py tests/test_publication_report.py
+```
+
+- `src/test/data/sample 01.csv` は、単独の通常ファイルで名前の問題が単語間の半角空白だけなら
+  読み込まずに対象外として記録します。同じ場所にリンク、FIFO、種別不明の項目や
+  読めない Java ソースがあれば `REJECT` です。従来の安全性テストにあった `pipe.java` も
+  通常ファイルではないため、ハードリンクとは別に `unsafe_file` を 1 件数えます。
+- 合成 `reactor` で `api` が直接依存するローカルモジュールは `common` だけです。
+  `batch` にも同じ完全修飾名の型を置いたとき、参照先は `common` と確定します。
+  従来の生成物と本番パッケージの区別を検査する負例では、
+  一時コピーに `api` から `batch` への依存を加え、両方の本番型が見えれば `REJECT` になることを確かめます。
+  追加依存を外すと、実行証跡がある合成例は `COMPLETE` に戻ります。
+
+[入力診断の読み方](docs/verification.md#入力診断の読み方)と
+[Java の参照先を絞る条件](docs/architecture.md#javaの同名型を探す範囲)も参照してください。
+
 ### Phase 2の評価を拡張する手順
 
 1. `fixtures/analysis/manifest.json` にケースを追加して版を更新します。
@@ -1964,6 +1989,40 @@ uv run --offline proofreadme generate --repo fixtures/phase7/batch/source \
 `{{ output }}` に対応します。プレビューでは `batch_unresolved` を未解決件数に含めます。
 [保存形式と物理位置の再検査](docs/evidence-store.md#phase-7dのbatch拡張)を参照してください。
 
+### Java の main からファイル変換をたどる
+
+次の合成例は Java も AI も実行しません。標準の「主要機能」と独自書式の4欄を比較します。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_java_main_flow.py tests/test_batch_flow.py \
+  tests/test_batch_methods.py tests/test_descriptions.py
+work=$(mktemp -d)
+example=fixtures/phase7/java-main
+uv run proofreadme generate --repo "$example/source" --output-dir "$work/one"
+uv run proofreadme generate --repo "$example/source" --output-dir "$work/two"
+diff -r "$work/one" "$work/two"
+uv run proofreadme generate --repo "$example/source" --template "$example/template.md" \
+  --output-dir "$work/custom"
+```
+
+[Export.java](fixtures/phase7/java-main/source/src/main/java/demo/Export.java) の7行目が入口です。
+8〜9行目で `data/names.txt` を読み、10行目で呼ぶ `normalize` が15行目で大文字に変換します。
+11行目でその結果を `upper.txt` に書き込むコードを確認できます。
+未使用の `unused` とテスト用の `Example` は説明に含めません。
+標準の `audit.json` の `sections.features` で出典IDを探し、
+`evidence.json` の [main_flow](docs/evidence-store.md#java-main-の出典) で各行を照合します。
+
+独自書式では「入口」「入力」「変換」「出力」の空欄、または
+`{{ entry }}`、`{{ input }}`、`{{ transform }}`、`{{ output }}` の単独行を使います。
+複数のフローを区別できない欄は未確認です。パスだけが動的なら該当する欄だけを未確認にします。
+解決できないパスの式や設定値は保存しません。標準の公開検証では未解決の診断が残ります。
+テストでは Unicode エスケープや単独の CR でコメントが終わり再代入が隠れる例と、
+識別子の比較で無視される文字を含む同名のフィールドや型を検査します。CRLF では行番号を確認します。
+出力の付け替えや変換をしない同名メソッドのほか、模擬AIが追加した時刻と出典の取り違えも検査します。
+却下した文の代わりに、`audit.json` の `rejected` に位置と理由を残します。
+[解析範囲](docs/architecture.md#java-main-のファイル変換)を参照してください。
+
 ## Phase 7eの再現手順
 
 ```sh
@@ -1998,7 +2057,47 @@ cmp "$work/first/README.md" "$work/again/README.md"
 出典の取り違え、`unsupported_text` は時刻の追加や操作の変更を含む不一致です。
 拒否した文は保存せず、固定文または未確認に戻します。再描画は元のソースを再解析し、
 選定履歴と承認済みの案を照合します。対象の移動や書式変更の後は新しく生成してください。
-プレビューは公開判定v0の完全版にはなりません。
+取得記録なしのプレビューは公開判定の対象外です。
+
+### 取得記録付き AI 提案の再検証
+
+この開発版では標準書式で `generate --context ... --ai` を併用すると、
+直接のプレビューとは別の監査形式 `verified-ai-1` を作れます。生成時の AI 設定と
+送信先を事前に確認してください。生成しただけでは公開可否は未評価です。
+次は管理側の取得記録を `$ctx`、読み取り専用のソースを `$source` とした例です。
+
+```sh
+work=$(mktemp -d)
+set -- --context "$ctx" --repo "$source"
+uv run --offline proofreadme generate "$@" --ai --output-dir "$work/proposal" \
+  > "$work/generation.json"
+digest=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["ai_digest"])' \
+  < "$work/generation.json")
+uv run --offline proofreadme verify-readme "$@" --from-dir "$work/proposal" \
+  --ai-digest "$digest" --output "$work/verified.json"
+```
+
+最初の `--offline` は uv の依存取得を抑止します。`generate --ai` 自体は指定したモデルに
+接続します。検証ではモデルを呼ばず、検証機に推論用の認証情報も必要ありません。
+`ai_digest` は生成時の監査 JSON の SHA-256 です。生成時に信頼できる場所へ別途保存し、
+検証対象から取り直さないでください。レビュー文やレポートも検証ディレクトリの外に置きます。
+
+1. 対象 SHA、取得元、CI、解析条件と候補集合を再照合し、保存した選択要求と応答 ID を再生します。
+   種類別の件数、保護対象、モジュール掲載数が固定版の要件を満たさない選定は固定版に戻します。
+2. 標準の概要と主要機能について、出典と許可された文面を再構成します。
+   裏付けられない文は生成時に除き、理由を生成結果の `rejected` に残します。
+   保存物に紛れ込んだ文は再検証で拒否します。
+3. 組み直した全文、図、画像、指定があれば手書き領域を再検証し、
+   静的版と同じ公開条件を適用します。採点や保存済み判定は使いません。
+
+旧プレビューの `--replay` と `--reuse-selection` はこの形式に変換しません。
+独自書式には対応しません。実モデルを使わない再現には次の検査を実行します。
+
+```sh
+uv run --offline pytest -q tests/test_verified_ai.py tests/test_verification.py \
+  tests/test_fault_injection.py tests/test_publication.py \
+  tests/test_publication_report.py tests/test_generation_context.py
+```
 
 ## Phase 7fの再現手順
 

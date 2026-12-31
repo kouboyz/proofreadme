@@ -128,13 +128,22 @@ def spread(candidates: list[Fact]) -> list[Fact]:
     counts = Counter()
     # Count the protected operations before breaking any ties. A module
     # represented by its Job need not consume a tied HTTP slot as well.
-    route = next((f for f in candidates if parameterized_route(f)), None)
+    jobs = [f for f in candidates if f.fact_type == "job"]
+    http_modules = {f.module for f in candidates if f.fact_type == "endpoint"}
+    # If possible, represent a module reachable only through its Job.
+    # Otherwise allow the reserved route to break ties between Jobs.
+    job_modules = {f.module for f in jobs}
+    preferred = (job_modules - http_modules) or job_modules
+    route = min(
+        (f for f in candidates if parameterized_route(f)),
+        key=lambda f: preferred == {f.module},
+        default=None,
+    )
     if route:
         chosen.append(route)
         counts[route.module] += 1
-    jobs = [f for f in candidates if f.fact_type == "job"]
     if jobs:
-        job = min(jobs, key=lambda f: counts[f.module])
+        job = min(jobs, key=lambda f: (f.module not in preferred, counts[f.module]))
         chosen.append(job)
         counts[job.module] += 1
 
@@ -175,11 +184,26 @@ def select(store: EvidenceStore) -> Audit:
     return fixed(store, prepare(store))
 
 
-def fixed(store: EvidenceStore, pool: Pool, *, baseline: bool = False) -> Audit:
+def fixed(
+    store: EvidenceStore,
+    pool: Pool,
+    *,
+    baseline: bool = False,
+    order: list[int] | None = None,
+) -> Audit:
     active, evidence, candidates = pool.active, pool.evidence, pool.candidates
     build, test = pool.build, pool.test
     excluded = pool.excluded.copy()
     features = candidates[:FEATURE_LIMIT] if baseline else spread(candidates)
+    if order is not None:
+        if (
+            baseline
+            or len(set(order)) != len(features)
+            or len(order) != len(features)
+            or any(type(i) is not int or not 1 <= i <= len(candidates) for i in order)
+        ):
+            raise ValueError("invalid feature order")
+        features = [candidates[i - 1] for i in order]
     selected_ids = {f.id for f in features}
     status = None if baseline else module_status(store, candidates, features)
     excluded.extend(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -106,16 +107,19 @@ def line(node: Node) -> int:
     return node.start_point.row + 1
 
 
-def type_declarations(container: Node) -> dict[str, Node]:
+def type_entries(container: Node) -> Iterator[tuple[str, Node]]:
     if container.type == "enum_body":
         for child in children(container):
             if child.type == "enum_body_declarations":
-                return type_declarations(child)
-    return {
-        text(node.child_by_field_name("name")): node
-        for node in children(container)
-        if node.type in TYPE_DECLARATIONS
-    }
+                yield from type_entries(child)
+                return
+    for node in children(container):
+        if node.type in TYPE_DECLARATIONS:
+            yield text(node.child_by_field_name("name")), node
+
+
+def type_declarations(container: Node) -> dict[str, Node]:
+    return dict(type_entries(container))
 
 
 def type_parameters(node: Node) -> set[str]:
@@ -160,7 +164,7 @@ class Unit:
     out: Collector
     package: str
     local: set[str]
-    types: dict[str, dict[Scope, SourceType]]
+    types: dict[str, list[tuple[Scope, SourceType]]]
     scopes: set[Scope]
     incomplete_scope: bool = False
     imports: dict[str, str] = field(default_factory=dict)
@@ -169,12 +173,12 @@ class Unit:
     static_imports: dict[str, str] = field(default_factory=dict)
 
     def declared(self, name: str) -> bool:
-        return name in self.types and not self.scopes.isdisjoint(self.types[name])
+        return any(scope in self.scopes for scope, _ in self.types.get(name, ()))
 
     def has_bases(self, owner: str) -> bool:
         return any(
             declaration.bases
-            for scope, declaration in self.types.get(owner, {}).items()
+            for scope, declaration in self.types.get(owner, ())
             if scope in self.scopes
         )
 
@@ -229,7 +233,7 @@ class Unit:
                 result.complete = False
                 continue
             expanding = expanding | {prefix} if suffix else frozenset()
-            for scope, base_type in self.types.get(prefix, {}).items():
+            for scope, base_type in self.types.get(prefix, ()):
                 if scope not in self.scopes:
                     continue
                 if current != owner and not suffix:
@@ -249,7 +253,7 @@ class Unit:
         for owner in owners:
             if not self.declared(owner):
                 return True
-            for scope, declaration in self.types[owner].items():
+            for scope, declaration in self.types[owner]:
                 if scope in self.scopes and (
                     name in declaration.members
                     or (
@@ -418,7 +422,7 @@ def index_types(unit: Unit, root: Node) -> None:
     pending = [(unit.package, root)]
     while pending:
         prefix, container = pending.pop()
-        for name, node in type_declarations(container).items():
+        for name, node in type_entries(container):
             if len(prefix) + len(name) > MAX_VALUE:
                 unit.out.issue(unit.source.file, "unsafe_value", line(node))
                 continue
@@ -439,9 +443,12 @@ def index_types(unit: Unit, root: Node) -> None:
                     members.add(member)
                 else:
                     package_members.add(member)
-            unit.types[owner][scope] = SourceType(
+            # A package-private declaration can collide with a public one in
+            # the very same source set, even within one compilation unit.
+            declaration = SourceType(
                 unit.package, members, package_members, supertypes(node), imports, stars
             )
+            unit.types[owner].append((scope, declaration))
 
 
 def source_scopes(
@@ -501,7 +508,7 @@ def index_units(
 
     # Index non-public declarations too, before resolving any wildcard.
     # Store names only so we can release each syntax tree after indexing.
-    types: dict[str, dict[Scope, SourceType]] = defaultdict(dict)
+    types: dict[str, list[tuple[Scope, SourceType]]] = defaultdict(list)
     units = []
     for source in sources:
         path = source.file

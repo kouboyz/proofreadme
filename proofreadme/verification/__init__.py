@@ -11,9 +11,12 @@ from ..generation.ai import Model, choose
 from ..generation.selection import prepare
 from ..generation.validation import check_inputs
 from ..managed import ChangeError, boundaries, propose
+from .ai import ProposedAudit, pin
+from .ai import reconstruct as reconstruct_proposal
 from .binding import Context, matches, trace
 from .bundle import read_bundle
 from .checks import Checks, check_bundle, check_execution, selection
+from .diagnostics import input_diagnostics
 from .syntax import SyntaxTools
 
 UNSAFE = {
@@ -51,6 +54,7 @@ def run_verification(
     baseline: bool = False,
     model: Model | None = None,
     from_dir: Path | None = None,
+    ai_digest: str | None = None,
     parent_cache: Path | None = None,
     node: Path | None = None,
     tools_dir: Path | None = None,
@@ -105,12 +109,26 @@ def run_verification(
                     if bind_context:
                         audit = context.bind(audit)
                     files = render(store, audit)
+                if isinstance(audit, ProposedAudit):
+                    if audit.context_digest != digest(context.model_dump()):
+                        checks.snapshot_matches = False
+                        raise ChangeError("context_mismatch")
+                    if not bind_context or ai_digest != pin(audit):
+                        raise ChangeError("ai_digest_mismatch")
+                elif ai_digest is not None:
+                    raise ChangeError("unexpected_ai_digest")
                 canonical = files
                 if context.managed is not None:
                     if not bind_context:
                         raise ChangeError("managed_requires_binding")
                     # Derive the allowed bytes without trusting any supplied selection.
-                    canonical = render(store, selection(store, None, omit_run))
+                    if isinstance(audit, ProposedAudit):
+                        checked, replacements, _ = reconstruct_proposal(
+                            store, context, audit.plan, audit.proposal
+                        )
+                        canonical = render(store, checked, replacements=replacements)
+                    else:
+                        canonical = render(store, selection(store, None, omit_run))
                     proposed, manifest = propose(repo, context.managed, canonical)
                     if from_dir is not None and files != proposed:
                         # Count affected READMEs, never managed text or badge edits.
@@ -188,6 +206,15 @@ def run_verification(
         )
     if context.managed is not None:
         report["handwritten_changes"] = handwritten_changes
+    if accepted and isinstance(audit, ProposedAudit):
+        report["ai_digest"] = ai_digest
+        report["ai"] = {
+            "failures": [call.error for call in audit.plan.calls if call.error],
+            "retries": audit.plan.retries,
+            "fallback": audit.selection_fallback,
+        }
+    if store and (store.unresolved or store.excluded_inputs):
+        report["diagnostics"] = input_diagnostics(store)
     if accepted and changes is not None:
         report["changes"] = changes
     return Result(

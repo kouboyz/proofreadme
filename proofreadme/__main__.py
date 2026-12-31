@@ -129,6 +129,7 @@ def main() -> int:
             "--tools-dir", type=Path, help="検査用 CLI を置いたディレクトリの絶対パス"
         )
     verify.add_argument("--repo", type=Path, required=True)
+    verify.add_argument("--ai-digest", help="取得記録付き AI 選択の生成時 SHA-256")
     for command in (generate_parser, verify):
         command.add_argument(
             "--context",
@@ -342,6 +343,7 @@ def main() -> int:
                 load_context(args.context),
                 bind_context=True,
                 from_dir=args.from_dir,
+                ai_digest=args.ai_digest,
                 parent_cache=args.parent_cache,
                 node=args.node,
                 tools_dir=args.tools_dir,
@@ -364,7 +366,7 @@ def main() -> int:
             if args.reuse_selection and not args.ai:
                 parser.error("--reuse-selection は --ai と併用してください")
             if args.context and (
-                args.evidence or args.template or args.ai or args.replay
+                args.evidence or args.template or args.reuse_selection or args.replay
             ):
                 parser.error("--context はソースからの標準生成に指定してください")
             if args.evidence is None:

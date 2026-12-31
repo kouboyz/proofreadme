@@ -66,7 +66,14 @@ def test_symlinks_special_files_and_large_files(tmp_path):
         "symlink",
         "symlink",
         "unsafe_file",
+        "unsafe_file",
     ]
+    assert {
+        (i.file, i.target) for i in store.unresolved if i.reason == "unsafe_file"
+    } == {
+        ("Hard.java", "link"),
+        ("pipe.java", "special"),
+    }
 
 
 def test_no_dtd_expansion_or_build_execution(tmp_path):

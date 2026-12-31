@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 from ..analysis.evidence import Evidence, EvidenceStore, Execution, Fact
 from ..analysis.safety import SENSITIVE, safe_type
 from .contract import FEATURES, Audit, in_scope, tree_path
+from .flow import main_text
 from .validation import validate_selection
 
 MERMAID_MAX_TEXT_SIZE = 50_000
@@ -109,11 +110,21 @@ def wrap_overview(text: str) -> str:
     return wrap_overview(text[:cut]) + "\n" + wrap_overview(text[cut + 1 :])
 
 
-def feature(f: Fact) -> str:
+def feature(f: Fact, ref: Evidence | None = None) -> str:
     module = "" if f.module == "." else module_prefix(f, "の")
     if f.relation == "has_step":
         return f"{module}Job `{f.subject}` に Step `{f.object}` を定義"
-    return f"{module}{description(f)}"
+    label = f"{module}{description(f)}"
+    if ref and ref.main_flow:
+        sentences = main_text(ref.main_flow)
+        parts = [
+            sentences["entry"] + sentences.get("input", "入力ファイルは未確認です。"),
+            sentences["transform"],
+            sentences.get("output", "出力ファイルは未確認です。"),
+        ]
+        for part in parts:
+            label += "\n  " + wrap_overview(part).replace("\n", "\n  ")
+    return label
 
 
 def path_label(ref: Evidence) -> str:
@@ -242,7 +253,7 @@ def bodies(
         elif section == "overview":
             body = wrap_overview(overview(selected, store))
         elif section == "features":
-            body = "\n".join(f"- {feature(f)}" for f in selected)
+            body = "\n".join(f"- {feature(f, refs[f.evidence_id])}" for f in selected)
         elif section == "tree":
             body = "\n".join(f"- {path_label(refs[f.evidence_id])}" for f in selected)
         elif section == "architecture":
