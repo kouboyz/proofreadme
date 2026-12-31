@@ -159,3 +159,60 @@ def test_no_retries_redirects_or_raw_details(
     assert len(requests) == 1
     assert "private-error" not in caplog.text
     assert "private-input" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("result", "retryable"),
+    [
+        (httpx2.ConnectError("unreachable"), True),
+        (httpx2.ReadTimeout("slow"), True),
+        (httpx2.Response(429), True),
+        (httpx2.Response(503), True),
+        (httpx2.Response(401), False),
+        (httpx2.Response(400), False),
+        (httpx2.Response(307, headers={"location": "https://other.invalid"}), False),
+        (httpx2.Response(200, text="invalid"), False),
+    ],
+)
+def test_transport_signals_for_local_retries(result, retryable, transport):
+    requests = transport(result)
+    with pytest.raises(ConnectionFailure) as error:
+        call("ollama")
+    assert error.value.retryable is retryable
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (httpx2.ReadError("hidden"), "connection_error"),
+        (httpx2.ReadTimeout("hidden"), "timeout"),
+    ],
+)
+def test_connection_lost_after_success_headers(transport, error, reason):
+    class BrokenStream(httpx2.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'{"choices":'
+            raise error
+
+    requests = transport(httpx2.Response(200, stream=BrokenStream()))
+    with pytest.raises(ConnectionFailure) as result:
+        call("ollama")
+    assert str(result.value) == reason
+    assert result.value.retryable
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize("status", [401, 307])
+def test_permanent_http_status_precedes_body_timeout(transport, status):
+    class BrokenStream(httpx2.AsyncByteStream):
+        async def __aiter__(self):
+            yield b"invalid"
+            raise httpx2.ReadTimeout("hidden")
+
+    requests = transport(httpx2.Response(status, stream=BrokenStream()))
+    with pytest.raises(ConnectionFailure) as result:
+        call("ollama")
+    assert not result.value.retryable
+    assert str(result.value) == "connection_error"
+    assert len(requests) == 1

@@ -10,9 +10,11 @@ from ..generation import Audit, render
 from ..generation.ai import Model, choose
 from ..generation.selection import prepare
 from ..generation.validation import check_inputs
+from ..managed import ChangeError, propose
 from .binding import Context, matches, trace
 from .bundle import read_bundle
 from .checks import Checks, check_bundle, check_execution, selection
+from .diagnostics import input_diagnostics
 from .syntax import SyntaxTools
 
 UNSAFE = {
@@ -33,6 +35,13 @@ class Result:
     audit: Audit | None
     store: EvidenceStore | None
     context: Context
+
+
+def output_digest(files: dict[str, str], audit: Audit, changes: dict | None) -> str:
+    payload = [files, audit.model_dump()]
+    if changes is not None:
+        payload.append(changes)
+    return digest(payload)
 
 
 def run_verification(
@@ -66,6 +75,7 @@ def run_verification(
     files = {}
     final = "blocked"
     for index in range(2):
+        changes = None
         checks = Checks()
         try:
             snapshot = scan(repo, parent_cache=parent_cache)
@@ -95,10 +105,20 @@ def run_verification(
                     if bind_context:
                         audit = context.bind(audit)
                     files = render(store, audit)
+                canonical = files
+                if context.managed is not None:
+                    if not bind_context:
+                        raise ChangeError("managed_requires_binding")
+                    # Derive the allowed bytes without trusting any supplied selection.
+                    canonical = render(store, selection(store, None, omit_run))
+                    proposed, manifest = propose(repo, context.managed, canonical)
+                    if from_dir is not None and files != proposed:
+                        raise ChangeError("managed_change_scope")
+                    files, changes = proposed, manifest
                 check_bundle(
                     store,
                     audit,
-                    files,
+                    canonical,
                     checks,
                     context=context if bind_context else None,
                     tools=tools,
@@ -113,6 +133,8 @@ def run_verification(
                 )
                 if reasons:
                     checks.issues.append("extraction_gap")
+        except ChangeError as exc:
+            checks.fail(str(exc))
         except (ValueError, OSError, RecursionError):
             checks.fail("invalid_input_or_bundle")
         attempts.append(asdict(checks))
@@ -134,7 +156,7 @@ def run_verification(
         "context_digest": digest(context.model_dump()),
         "store_digest": digest(store.model_dump()) if accepted and store else None,
         "policy_version": audit.policy_version if accepted and audit else None,
-        "output_digest": digest([files, audit.model_dump()])
+        "output_digest": output_digest(files, audit, changes)
         if accepted and audit
         else None,
         "attempts": attempts,
@@ -155,6 +177,10 @@ def run_verification(
             if accepted and audit and audit.module_coverage
             else None
         )
+    if store and (store.unresolved or store.excluded_inputs):
+        report["diagnostics"] = input_diagnostics(store)
+    if accepted and changes is not None:
+        report["changes"] = changes
     return Result(
         report,
         files if accepted else {},
