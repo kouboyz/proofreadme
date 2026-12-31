@@ -256,6 +256,25 @@ def command(body: str, section: str, f: Fact, audit: Audit) -> bool:
     return bool(match and match.groups() == expected)
 
 
+def checked_phrasing(body, chosen):
+    """Strip only approved sentence endings before reading the full feature list."""
+    lines = body.split("\n- ")
+    if len(lines) != len(chosen):
+        return body
+    for index, fact in enumerate(chosen):
+        if fact.relation in {"declares_job_bean", "declares_step_bean"}:
+            suffixes = (" があります。",)
+        elif fact.relation == "has_step":
+            suffixes = ("しています。",)
+        else:
+            suffixes = (" を宣言しています。", " を定義しています。")
+        for suffix in suffixes:
+            if lines[index].endswith(suffix):
+                lines[index] = lines[index][: -len(suffix)]
+                break
+    return "\n- ".join(lines)
+
+
 def read_claims(
     bodies: dict[str, str], store: EvidenceStore, audit: Audit, files: dict[str, str]
 ) -> set[str]:
@@ -286,8 +305,14 @@ def read_claims(
         elif section == "architecture":
             valid = relationships(body, chosen)
         elif section == "features":
+            if audit.policy_version == "verified-ai-1":
+                body = checked_phrasing(body, chosen)
             valid = feature_list(body, chosen, refs)
         elif section == "overview":
+            if audit.policy_version == "verified-ai-1" and body.endswith(
+                "の HTTP マッピングを定義しています。"
+            ):
+                body = body.removesuffix("定義しています。") + "宣言しています。"
             valid = overview(body, chosen, store)
         elif section == "badges":
             valid = badges(

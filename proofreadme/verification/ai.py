@@ -1,0 +1,67 @@
+"""Reconstruct a bound standard proposal without invoking a provider."""
+
+import hashlib
+from collections import Counter
+from typing import Literal
+
+from ..generation import json_text
+from ..generation.contract import parameterized_route
+from ..generation.descriptions import Reply, build_request, review
+from ..generation.selection import prepare, spread
+from ..generation.staged import Plan, choose_features
+from .binding import BoundAudit, Digest
+
+
+class ProposedAudit(BoundAudit):
+    policy_version: Literal["verified-ai-1"]
+    candidates_digest: Digest
+    plan: Plan
+    proposal: Reply
+    selection_fallback: bool
+
+
+def pin(audit):
+    return hashlib.sha256(json_text(audit.model_dump()).encode()).hexdigest()
+
+
+def proposal_request(store, context, plan):
+    """Preserve the protected kinds and at least the static module coverage."""
+    from .checks import selection
+
+    pool = prepare(store)
+    _, checked = choose_features(store, pool, "staged", 0, replay=plan)
+    candidates = pool.candidates
+    selected = [candidates[i - 1] for i in checked.selected]
+    fixed = spread(candidates)
+    fallback = bool(
+        checked.fallback
+        or Counter(f.fact_type for f in selected) != Counter(f.fact_type for f in fixed)
+        or len({f.module for f in selected}) < len({f.module for f in fixed})
+        or (
+            any(map(parameterized_route, fixed))
+            and not any(map(parameterized_route, selected))
+        )
+    )
+    if fallback:
+        selected = fixed
+    index = {f.id: i for i, f in enumerate(candidates, 1)}
+    ids = [index[f.id] for f in selected]
+    audit = context.bind(selection(store, None, context.execution is None, order=ids))
+    request = build_request(None, store, None, None, audit, ids)
+    return audit, request, fallback
+
+
+def reconstruct(store, context, plan, reply, *, filter_rejected=False):
+    audit, request, fallback = proposal_request(store, context, plan)
+    replacements, approved, rejected = review(request, reply)
+    if rejected and not filter_rejected:
+        raise ValueError("unverified claim")
+    result = ProposedAudit(
+        **audit.model_dump(exclude={"policy_version"}),
+        policy_version="verified-ai-1",
+        plan=plan,
+        proposal=approved,
+        candidates_digest=prepare(store).candidates_digest,
+        selection_fallback=fallback,
+    )
+    return result, {k: v.text for k, v in replacements.items()}, rejected

@@ -5,9 +5,11 @@ import re
 from pathlib import Path
 
 from ..analysis.evidence import EvidenceStore
+from ..generation import json_text
 from ..generation.ai import SelectionAudit
 from ..generation.contract import Audit
 from ..models import unique_keys
+from .ai import ProposedAudit
 from .binding import BoundAudit
 
 LIMIT = 16 * 1024 * 1024
@@ -46,16 +48,25 @@ def read_bundle(root: Path, store: EvidenceStore) -> tuple[Audit, dict[str, str]
             files[name] = path.read_bytes().decode()
 
     read(root)
-    if "evidence.json" in files:
+    has_evidence = "evidence.json" in files
+    if has_evidence:
         evidence = json.loads(files.pop("evidence.json"), object_pairs_hook=unique_keys)
         if EvidenceStore.model_validate(evidence) != store:
             raise ValueError("stale evidence")
-    raw = json.loads(files.pop("audit.json", ""), object_pairs_hook=unique_keys)
+    serialized = files.pop("audit.json", "")
+    raw = json.loads(serialized, object_pairs_hook=unique_keys)
     # Decode the supplied shape only. The caller sets the required contract.
     kind = Audit
     if isinstance(raw, dict):
-        if "context_digest" in raw:
+        if raw.get("policy_version") == "verified-ai-1":
+            if not has_evidence:
+                raise ValueError("missing AI evidence")
+            kind = ProposedAudit
+        elif "context_digest" in raw:
             kind = BoundAudit
         elif raw.get("policy_version") == "ai-1":
             kind = SelectionAudit
-    return kind.model_validate(raw), files
+    audit = kind.model_validate(raw)
+    if isinstance(audit, ProposedAudit) and serialized != json_text(audit.model_dump()):
+        raise ValueError("noncanonical proposal")
+    return audit, files

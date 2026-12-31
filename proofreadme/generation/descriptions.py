@@ -110,7 +110,9 @@ def fields(layout):
     return result
 
 
-def build_request(repo: Path, store, data, layout, audit, selected: list[int] | None):
+def build_request(
+    repo: Path | None, store, data, layout, audit, selected: list[int] | None
+):
     """None lets a session choose from the whole eligible pool."""
     facts = validate_selection(store, audit)
     pool = prepare(store)
@@ -119,7 +121,7 @@ def build_request(repo: Path, store, data, layout, audit, selected: list[int] | 
     if selected is None and not any(key == "features" for _, key, _ in slots):
         candidates = []
     eligible = selected if selected is not None else list(range(1, len(candidates) + 1))
-    details = batch_text(data, passages(store, data))
+    details = batch_text(data, passages(store, data)) if data is not None else {}
     if selected is None and (
         len(eligible) > 512
         or len(eligible) * sum(k == "features" for _, k, _ in slots) > 1024
@@ -150,7 +152,11 @@ def build_request(repo: Path, store, data, layout, audit, selected: list[int] | 
                 else:
                     text = label + " を宣言しています。"
                 ids = [fact.id, ref.id] if ref.main_flow else [fact.id]
-                options.append(option(Passage(text, ids), candidate=i))
+                choice = option(Passage(text, ids), candidate=i)
+                if repo is None and ref.main_flow:
+                    # The independent flow checker requires the exact linked steps.
+                    choice["alternatives"] = []
+                options.append(choice)
         if options:
             items.append(
                 {"id": field, "target": key, "heading": heading, "options": options}
@@ -167,7 +173,17 @@ def build_request(repo: Path, store, data, layout, audit, selected: list[int] | 
         request["candidates"] = [
             {"id": i, "label": feature(f)} for i, f in enumerate(candidates, 1)
         ]
-    request["request_id"] = digest([str(repo.resolve()), request, data.model_dump()])
+    if repo is None:
+        if layout or data is not None:
+            raise ValueError("standard bound template required")
+        request["template_id"] = "ja-2"
+        request["request_id"] = digest(
+            [audit.model_dump(), request, prepare(store).candidates_digest]
+        )
+    else:
+        request["request_id"] = digest(
+            [str(repo.resolve()), request, data.model_dump()]
+        )
     if CREDENTIAL.search(json.dumps(request, ensure_ascii=False)):
         raise ValueError("unsafe proposal request")
     return request

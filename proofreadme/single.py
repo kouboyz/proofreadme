@@ -76,6 +76,67 @@ def request_descriptions(client, request, selection):
     return response, client.calls - before, []
 
 
+def description_status(client, prior, calls, issues, rejected, accepted):
+    from .direct import stage
+
+    reasons = client.errors[prior:] + [r["reason"] for r in rejected]
+    if issues:
+        failure = issues[0]["reason"]
+        status = (
+            failure
+            if failure in {"timeout", "connection_error", "budget_exhausted"}
+            else "rejected"
+        )
+        if failure not in reasons:
+            reasons.append(failure)
+    elif not calls:
+        status = "skipped"
+    elif not accepted:
+        status = "rejected"
+        if not rejected:
+            reasons.append("empty_proposal")
+    else:
+        status = "partial" if rejected else "accepted"
+    return stage(status, calls, accepted, reasons, bool(calls and client.retryable))
+
+
+def bound_preview(store, ctx):
+    from .direct import configure, select
+    from .verification.ai import pin, proposal_request, reconstruct
+
+    client = configure()
+    _, plan, info = select(store, client)
+    _, request, fallback = proposal_request(store, ctx, plan)
+    # The fallback order can differ from the old staged prefix.
+    selection = plan.model_copy(update={"selected": request["selected"]})
+    prior = len(client.errors)
+    reply, calls, issues = request_descriptions(client, request, selection)
+    audit, overrides, rejected = reconstruct(
+        store, ctx, plan, reply, filter_rejected=True
+    )
+    info["descriptions"] = description_status(
+        client, prior, calls, issues, rejected, len(audit.proposal.descriptions)
+    )
+    if fallback and not plan.fallback:
+        info["selection"].update(status="fallback", accepted=0)
+        info["selection"]["reasons"].append("protected_features")
+        info["fallback"] = "protected_features"
+    files = render(store, audit, replacements=overrides)
+    return (
+        audit,
+        files,
+        {
+            "preview": True,
+            "generation": "generated",
+            "publication": "not_evaluated",
+            "ai": info,
+            "description_calls": calls,
+            "ai_digest": pin(audit),
+            "rejected": [*rejected, *issues],
+        },
+    )
+
+
 def read_record(path: Path):
     if (
         path.is_symlink()
@@ -149,7 +210,7 @@ def run(
     reuse_selection: Path | None = None,
     parent_cache: Path | None = None,
 ) -> dict:
-    from .direct import configure, select, stage
+    from .direct import configure, select
 
     check_parent_cache(
         parent_cache, repo, output, context, template, replay, reuse_selection
@@ -163,8 +224,10 @@ def run(
     ):
         raise ValueError("temporary output inside parent cache")
     if context is not None:
-        if ai or replay or template or overlaps(context, repo):
-            raise ValueError("context requires an external record and static source")
+        if reuse_selection or replay or template or overlaps(context, repo):
+            raise ValueError(
+                "context requires an external record and standard template"
+            )
         if output and (overlaps(output, context) or overlaps(context, output)):
             raise ValueError("unsafe output")
         ctx = load_context(context)
@@ -172,11 +235,18 @@ def run(
         store = extract(snapshot, ctx.target.repository)
         if not matches(ctx, snapshot, store):
             raise ValueError("acquisition mismatch")
-        audit = ctx.bind(
-            verified_selection(store, None, omit_run=ctx.execution is None)
-        )
-        files = render(store, audit)
-        extra = {}
+        if ai:
+            if output is not None and (
+                overlaps(output, repo) or overlaps(repo, output) or output.exists()
+            ):
+                raise ValueError("invalid output")
+            audit, files, extra = bound_preview(store, ctx)
+        else:
+            audit = ctx.bind(
+                verified_selection(store, None, omit_run=ctx.execution is None)
+            )
+            files = render(store, audit)
+            extra = {}
         if ctx.managed is not None:
             files, extra["changes"] = propose(repo, ctx.managed, files)
         return persist(destination(repo, output), store, None, audit, files, **extra)
@@ -228,27 +298,13 @@ def run(
         prior = len(client.errors)
         reply, calls, issues = request_descriptions(client, request, selection)
         preview, files = describe(store, flow, layout, audit, request, reply)
-        accepted = len(preview.proposal["descriptions"])
-        reasons = client.errors[prior:] + [r["reason"] for r in preview.rejected]
-        if issues:
-            failure = issues[0]["reason"]
-            status = (
-                failure
-                if failure in {"timeout", "connection_error", "budget_exhausted"}
-                else "rejected"
-            )
-            if failure not in reasons:
-                reasons.append(failure)
-        elif not calls:
-            status = "skipped"
-        elif not accepted:
-            status = "rejected"
-            if not preview.rejected:
-                reasons.append("empty_proposal")
-        else:
-            status = "partial" if preview.rejected else "accepted"
-        info["descriptions"] = stage(
-            status, calls, accepted, reasons, bool(calls and client.retryable)
+        info["descriptions"] = description_status(
+            client,
+            prior,
+            calls,
+            issues,
+            preview.rejected,
+            len(preview.proposal["descriptions"]),
         )
         preview.method = "direct"
         preview.ai = {**info, "description_calls": calls}

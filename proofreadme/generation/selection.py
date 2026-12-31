@@ -184,11 +184,26 @@ def select(store: EvidenceStore) -> Audit:
     return fixed(store, prepare(store))
 
 
-def fixed(store: EvidenceStore, pool: Pool, *, baseline: bool = False) -> Audit:
+def fixed(
+    store: EvidenceStore,
+    pool: Pool,
+    *,
+    baseline: bool = False,
+    order: list[int] | None = None,
+) -> Audit:
     active, evidence, candidates = pool.active, pool.evidence, pool.candidates
     build, test = pool.build, pool.test
     excluded = pool.excluded.copy()
     features = candidates[:FEATURE_LIMIT] if baseline else spread(candidates)
+    if order is not None:
+        if (
+            baseline
+            or len(set(order)) != len(features)
+            or len(order) != len(features)
+            or any(type(i) is not int or not 1 <= i <= len(candidates) for i in order)
+        ):
+            raise ValueError("invalid feature order")
+        features = [candidates[i - 1] for i in order]
     selected_ids = {f.id for f in features}
     status = None if baseline else module_status(store, candidates, features)
     excluded.extend(
