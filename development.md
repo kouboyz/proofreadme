@@ -163,6 +163,31 @@ PY
 `api` の `ledger-core` は管理表から `1.2.0` を補います。`kafka-clients` は直接指定した
 `3.8.0` で、用途はテストです。[記録の読み方](docs/evidence-store.md#依存の決定元と未解決の内訳)
 
+### 入力診断と同名型の再現手順
+
+合成ソースの一時コピーで `analyze` と `verify-readme` の診断を照合します。
+次の検査は外部の構文検査を模擬し、モデルやネットワークを使いません。
+
+```sh
+uv run --locked --offline pytest -q tests/test_input_diagnostics.py \
+  tests/test_analysis_security.py tests/test_java_safety.py \
+  tests/test_maven_production_sources.py tests/test_verification.py \
+  tests/test_publication.py tests/test_publication_report.py
+```
+
+- `src/test/data/sample 01.csv` は、単独の通常ファイルで名前の問題が単語間の半角空白だけなら
+  読み込まずに対象外として記録します。同じ場所にリンク、FIFO、種別不明の項目や
+  読めない Java ソースがあれば `REJECT` です。従来の安全性テストにあった `pipe.java` も
+  通常ファイルではないため、ハードリンクとは別に `unsafe_file` を 1 件数えます。
+- 合成 `reactor` で `api` が直接依存するローカルモジュールは `common` だけです。
+  `batch` にも同じ完全修飾名の型を置いたとき、参照先は `common` と確定します。
+  従来の生成物と本番パッケージの区別を検査する負例では、
+  一時コピーに `api` から `batch` への依存を加え、両方の本番型が見えれば `REJECT` になることを確かめます。
+  追加依存を外すと、実行証跡がある合成例は `COMPLETE` に戻ります。
+
+[入力診断の読み方](docs/verification.md#入力診断の読み方)と
+[Java の参照先を絞る条件](docs/architecture.md#javaの同名型を探す範囲)も参照してください。
+
 ### Phase 2の評価を拡張する手順
 
 1. `fixtures/analysis/manifest.json` にケースを追加して版を更新します。
@@ -214,6 +239,32 @@ uv run ruff format --check .
   Mixedの `export` だけが `missing_analysis` に残り、`missing_generation` は全件空です。
   根拠のある25欄はすべて掲載し、10欄は未確認です。
 - ケースを追加するときは解析用の正解を先に作り、生成器を動かす前に `fixtures/generation/manifest.json` の掲載可能な事実と版、[手計算の期待値](tests/test_generation.py)を更新します。規則や表示を変更したら対応する版を見直し、[見本](docs/examples/reactor/README.md)の差を出典に照らして確認します。見本を採点の正解には使いません。
+
+### モジュール別の選定を再現する
+
+標準生成と `evaluate-generation` は[選定規則 `rules-2` と書式 `ja-2`](docs/generation.md#モジュールの選定と掲載率)を使います。
+次のテストは5モジュールの作成順を逆にして全出力を照合し、入れ子の20モジュールでは
+掲載5件と全パスの索引を検査します。HTTP操作とJobの保護、テスト用の型、候補なし、上限超過、
+旧版の監査や改変したリンクの拒否も検査します。構文検査はテスト内で模擬します。
+
+```sh
+export UV_OFFLINE=1 UV_PYTHON_DOWNLOADS=never
+uv run pytest tests/test_module_coverage.py tests/test_generation*.py \
+  tests/test_benchmark*.py tests/test_staged.py tests/test_protected.py
+mkdir -p reports
+out=$(mktemp -d "$PWD/reports/modules.XXXXXXXX")
+uv run python -m proofreadme evaluate-generation --samples-dir "$out/new" \
+  --output "$out/new.json"
+uv run python -m proofreadme evaluate-generation --from-dir "$out/new" \
+  --output "$out/check.json"
+cmp "$out/new.json" "$out/check.json"
+uv run python -m proofreadme evaluate-benchmark --output "$out/old.json"
+cmp fixtures/benchmark/baseline.json "$out/old.json"
+```
+
+合成5件では `overall.module_coverage` は9/9、手書き正解に対する `overall.coverage` は9/10です。
+`evaluate-benchmark` と Phase 5d の `evaluate-publication` は比較用の旧規則を再生します。
+新規の公開候補は[取得記録を指定した手順](#取得記録を指定して生成と検証を行う)で生成・検証してください。
 
 ### Markdownと図の検査
 
@@ -1798,7 +1849,7 @@ Setext形式の見出しには対応しません。
 `slots` の `filled` は挿入、`handwritten` は既存本文や表題を保持した欄です。
 未知、複数の項目を含む曖昧な名前、重複、根拠不足、未対応の式はそれぞれ
 `unknown`、`ambiguous`、`duplicate`、`missing`、`invalid_variable` です。
-標準出力の `missing` は要確認の行番号です。公開検証の `ja-1` としては受け付けません。
+標準出力の `missing` は要確認の行番号です。公開検証の `ja-2` としては受け付けません。
 
 ## Phase 7cの再現手順
 
@@ -1928,8 +1979,8 @@ example=fixtures/phase7/java-main
 uv run proofreadme generate --repo "$example/source" --output-dir "$work/one"
 uv run proofreadme generate --repo "$example/source" --output-dir "$work/two"
 diff -r "$work/one" "$work/two"
-uv run proofreadme generate --repo "$example/source" --template "$example/template.md" \
-  --output-dir "$work/custom"
+uv run proofreadme generate --repo "$example/source" \
+  --template "$example/template.md" --output-dir "$work/custom"
 ```
 
 [Export.java](fixtures/phase7/java-main/source/src/main/java/demo/Export.java) の7行目が入口です。

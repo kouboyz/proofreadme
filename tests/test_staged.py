@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from proofreadme.analysis import analyze
-from proofreadme.generation import generate, render
+from proofreadme.generation import generate_baseline, render
 from proofreadme.generation.selection import prepare
 from proofreadme.generation.staged import choose_features
 from proofreadme.generation_report import check_accounting
@@ -46,7 +46,7 @@ def library(root, n):
 @pytest.mark.parametrize("size", range(7))
 def test_boundaries(tmp_path, size):
     store = library(tmp_path, size)
-    baseline, files = generate(store)
+    baseline, files = generate_baseline(store)
     for method in ("rules", "diverse", "staged"):
         model = Last()
         audit, plan = choose_features(store, prepare(store), method, 23, model=model)
@@ -134,7 +134,7 @@ def test_no_truncation_and_original_ids(many):
 def test_invalid_choices_are_not_saved(many, reply, error):
     model = Last({1: reply, 2: reply, 3: reply})
     audit, plan = choose_features(many, prepare(many), "staged", 11, model=model)
-    assert plan.fallback and audit == generate(many)[0]
+    assert plan.fallback and audit == generate_baseline(many)[0]
     assert [c.error for c in plan.calls] == [error] * 3
     assert plan.retries == 2 and plan.selected == [1, 2, 3, 4, 5]
     assert "hidden" not in plan.model_dump_json()
@@ -149,7 +149,7 @@ def test_case_wide_retry_budget_and_late_failure(many):
     model = Last({1: "x", 3: "x", 5: "x"})
     fixed, plan = choose_features(many, prepare(many), "staged", 11, model=model)
     assert plan.fallback and plan.retries == 2 and len(plan.calls) == 5
-    assert fixed == generate(many)[0]
+    assert fixed == generate_baseline(many)[0]
     model = Last({2: OSError("hidden")})
     _, plan = choose_features(many, prepare(many), "staged", 11, model=model)
     assert plan.fallback and len(plan.calls) == 2 and plan.retries == 0
@@ -210,7 +210,7 @@ def test_retry_at_final_stage_cannot_restore_eliminated_id(many):
     model = Last({final: bad, final + 1: bad, final + 2: bad})
     fixed, plan = choose_features(many, pool, "staged", 11, model=model)
     assert plan.fallback == "retry_limit" and plan.levels == original.levels[:-1]
-    assert plan.selected == [1, 2, 3, 4, 5] and fixed == generate(many)[0]
+    assert plan.selected == [1, 2, 3, 4, 5] and fixed == generate_baseline(many)[0]
 
 
 def test_changed_evidence_before_model(tmp_path):

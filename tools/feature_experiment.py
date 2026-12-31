@@ -29,7 +29,7 @@ from proofreadme.experiment import (
     describe,
     sha,
 )
-from proofreadme.generation import generate, json_text, render, save
+from proofreadme.generation import generate_baseline, json_text, render, save
 from proofreadme.generation.ai import Model
 from proofreadme.generation.balance import BALANCE_METHODS
 from proofreadme.generation.contract import FEATURE_LIMIT, Citation
@@ -204,7 +204,12 @@ def decision(source, cache, store, audit, files):
         bundle = Path(temp).resolve()
         save(bundle, audit, files)
         verified = run_verification(
-            source, context, from_dir=bundle, parent_cache=cache, bind_context=False
+            source,
+            context,
+            from_dir=bundle,
+            parent_cache=cache,
+            bind_context=False,
+            baseline=True,
         )
     return {
         **publication(verified),
@@ -306,7 +311,7 @@ class Session:
             self.record and catalog != self.record.catalog.get(key)
         ):
             raise ValueError("changed candidates")
-        baseline = generate(store)
+        baseline = generate_baseline(store)
         saved = previous.cases[key] if previous else None
         started = datetime.now(UTC).isoformat()
         start = perf_counter_ns()

@@ -1,13 +1,12 @@
 """Preselect baseline declarations using only the validated production pool."""
 
-import re
 from collections import Counter, defaultdict
 from typing import Literal
 
 from pydantic import Field
 
 from ..models import Record
-from .contract import FEATURE_LIMIT
+from .contract import FEATURE_LIMIT, parameterized_route
 from .selection import Pool
 
 CAPS = {"protect_one": 1, "protect_two": 2}
@@ -37,7 +36,7 @@ def protect(pool: Pool, capacity: int) -> list[Protection]:
         elif fact.fact_type == "endpoint":
             verb, _, path = fact.object.partition(" ")
             parts = [part for part in path.split("/") if part]
-            if any(re.fullmatch(r"\{[\w.-]+\}", part) for part in parts):
+            if parameterized_route(fact):
                 fixed_tail = not ("{" in parts[-1] or "}" in parts[-1])
                 rank = (1, verbs[fact.module, verb], not fixed_tail, len(parts))
                 ranked[index] = (rank, "parameterized_route")

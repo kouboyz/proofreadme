@@ -104,12 +104,12 @@ def test_missing_archives_remain_unscored(tmp_path):
 @pytest.mark.parametrize("title", ["# password=hidden", "# different"])
 def test_modified_preview_is_not_a_sample(title):
     from proofreadme.analysis import analyze
-    from proofreadme.generation import generate
+    from proofreadme.generation import generate_baseline
     from tools.feature_experiment import DATASET, check_preview
 
     store = analyze(DATASET / "benchmark/analysis/api-many/source")
-    baseline = generate(store)
-    audit, files = generate(store)
+    baseline = generate_baseline(store)
+    audit, files = generate_baseline(store)
     files["README.md"] = title + "\n\n" + files["README.md"]
     with pytest.raises(ValueError):
         check_preview(store, audit, files, baseline)

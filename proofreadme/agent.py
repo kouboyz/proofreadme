@@ -6,7 +6,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from .analysis.batch_store import analyze_flow
-from .generation import generate
+from .generation import generate_baseline
 from .generation.ai import reconstruct
 from .generation.descriptions import DESCRIPTION_LIMIT, Reply, build_request
 from .generation.selection import prepare
@@ -41,7 +41,7 @@ def decode(text):
 def exchange(repo, template=None, *, reply=None, output=None):
     layout = plan(template) if template else None
     store, flow = analyze_flow(repo)
-    audit, _ = generate(store)
+    audit, _ = generate_baseline(store)
     request = build_request(repo, store, flow, layout, audit, None)
     rows = sum(
         request["limit"] if field["target"] == "features" else 1

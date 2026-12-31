@@ -9,9 +9,9 @@ from .analysis import extract
 from .analysis.evidence import EvidenceStore, digest
 from .analysis.scanner import Snapshot, scan
 from .analysis_report import AnalysisManifest, Gold, match_facts
-from .generation import Audit, generate, render, save
+from .generation import Audit, generate, generate_baseline, render, save
 from .generation.contract import FEATURE_LIMIT, OVERVIEW_LIMIT, Sections, in_scope
-from .generation.selection import select
+from .generation.selection import fixed, prepare
 from .models import Identifier, Record, Text
 from .report import InputError, load
 from .scoring import metric
@@ -191,7 +191,7 @@ def check_accounting(store: EvidenceStore, audit: Audit) -> None:
         raise InputError("invalid_audit")
 
 
-def read_audit(root: Path, store: EvidenceStore) -> Audit:
+def read_audit(root: Path, store: EvidenceStore, *, baseline: bool = False) -> Audit:
     for path in (root, root / "badges", root / "audit.json", root / "evidence.json"):
         if path.is_symlink():
             raise InputError("unsafe_output")
@@ -203,7 +203,13 @@ def read_audit(root: Path, store: EvidenceStore) -> Audit:
     if not (root / "audit.json").is_file():
         raise InputError("missing_output")
     audit = load(root / "audit.json", Audit)
-    if audit.policy_version != "rules-1" or audit.excluded != select(store).excluded:
+    expected = fixed(store, prepare(store), baseline=baseline)
+    if (
+        audit.policy_version != expected.policy_version
+        or audit.excluded != expected.excluded
+        or audit.module_status != expected.module_status
+        or (not baseline and audit.sections.features != expected.sections.features)
+    ):
         raise InputError("invalid_audit")
     return audit
 
@@ -225,12 +231,14 @@ def evaluate_sample(
     from_dir: Path | None,
     *,
     producer: Generator | None = None,
+    baseline: bool = False,
 ) -> tuple[dict, VerifiedSample | None]:
     store = extract(snapshot, name)
     if from_dir is None:
-        audit, files = (producer or generate)(store)
+        generator = producer or (generate_baseline if baseline else generate)
+        audit, files = generator(store)
     else:
-        audit = read_audit(from_dir / name, store)
+        audit = read_audit(from_dir / name, store, baseline=baseline)
     result, overview_groups = score_sections(gold, allowed, snapshot, store, audit)
     check_accounting(store, audit)
     try:
@@ -268,7 +276,11 @@ def evaluate_case(
     samples_dir: Path | None,
     from_dir: Path | None,
 ) -> dict:
-    result, _ = evaluate_sample(gold, allowed, snapshot, name, samples_dir, from_dir)
+    result, sample = evaluate_sample(
+        gold, allowed, snapshot, name, samples_dir, from_dir
+    )
+    if sample is not None:
+        result["module_coverage"] = sample.audit.module_coverage.model_dump()
     return result
 
 
@@ -302,7 +314,7 @@ def evaluate_generation(
     groups = defaultdict(list)
     for case in sorted(manifest.cases, key=lambda c: c.case_id):
         name = case.case_id
-        row = {"case_id": name, "kind": case.kind}
+        row = {"case_id": name, "kind": case.kind, "module_coverage": None}
         try:
             gold = load(directory / f"{name}.json", Gold)
             if name not in expectations.cases:
@@ -331,6 +343,9 @@ def evaluate_generation(
             "publication",
         ],
         "cases": rows,
-        "overall": summarize(rows),
-        "by_kind": {kind: summarize(group) for kind, group in groups.items()},
+        "overall": summarize(rows, (*METRICS, "module_coverage")),
+        "by_kind": {
+            kind: summarize(group, (*METRICS, "module_coverage"))
+            for kind, group in groups.items()
+        },
     }

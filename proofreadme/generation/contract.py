@@ -1,8 +1,9 @@
 """Common citation format, vocabulary and budgets shared by selection and evaluation."""
 
-from typing import Literal
+import re
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ..analysis.evidence import Evidence, Execution, Fact
 from ..models import Identifier, Record
@@ -53,15 +54,65 @@ class Exclusion(Citation):
     ]
 
 
+ModuleStatus = Literal["selected", "feature_limit", "no_candidate", "out_of_scope"]
+
+
+class ModuleCoverage(Record):
+    numerator: int = Field(ge=0, le=FEATURE_LIMIT)
+    denominator: int = Field(ge=0)
+    rate: float | None = Field(ge=0, le=1)
+
+    @classmethod
+    def from_status(cls, status: dict[str, ModuleStatus]) -> Self:
+        shown = sum(value == "selected" for value in status.values())
+        eligible = shown + sum(value == "feature_limit" for value in status.values())
+        return cls(
+            numerator=shown,
+            denominator=eligible,
+            rate=shown / eligible if eligible else None,
+        )
+
+
 class Audit(Record):
     policy_version: Identifier
-    template_version: Literal["ja-1"]
+    template_version: Literal["ja-1", "ja-2"]
     repository: str
     snapshot: str
     sections: Sections
     excluded: list[Exclusion]
     missing: list[Section]
     unresolved_count: int
+    module_status: dict[str, ModuleStatus] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    module_coverage: ModuleCoverage | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def versioned_fields(self) -> Self:
+        if self.policy_version == "rules-2":
+            if (
+                self.template_version != "ja-2"
+                or self.module_status is None
+                or self.module_coverage
+                != ModuleCoverage.from_status(self.module_status)
+            ):
+                raise ValueError("invalid module coverage")
+        elif (
+            self.template_version != "ja-1"
+            or self.module_status is not None
+            or self.module_coverage is not None
+        ):
+            raise ValueError("invalid legacy audit")
+        return self
+
+
+def parameterized_route(fact: Fact) -> bool:
+    return fact.fact_type == "endpoint" and any(
+        re.fullmatch(r"\{[\w.-]+\}", part)
+        for part in fact.object.partition(" ")[2].split("/")
+    )
 
 
 def tree_path(ref: Evidence) -> str:

@@ -14,6 +14,7 @@ from .evidence import (
     ExternalBom,
     ExternalParent,
     FileUsage,
+    InputTarget,
     Issue,
     SourceFile,
     check_profile,
@@ -62,6 +63,7 @@ class Snapshot:
     external_boms: dict[str, ExternalBom] = field(default_factory=dict)
     maven_profile: str | None = None
     source_snapshot: str | None = None
+    excluded_inputs: list[Issue] = field(default_factory=list)
 
     def parents_match(self) -> bool:
         links = list(self.external_parents.values())
@@ -177,6 +179,33 @@ class ReadError(Exception):
     """A fixed reason code, without the path or OS error text."""
 
 
+def entry_target(path: PurePosixPath, info: os.stat_result) -> InputTarget:
+    if stat.S_ISDIR(info.st_mode):
+        return "directory"
+    if stat.S_ISLNK(info.st_mode) or info.st_nlink != 1:
+        return "link"
+    if not stat.S_ISREG(info.st_mode):
+        return "special"
+    if path.suffix == ".java":
+        return "java"
+    if path.suffix == ".csv":
+        return "csv"
+    return "file"
+
+
+def excluded_csv(path: PurePosixPath, target: InputTarget) -> bool:
+    # A space between ordinary name components is the only exception. Never
+    # open, traverse or export this single-link regular file.
+    return (
+        target == "csv"
+        and path.parts[-4:-1] == ("src", "test", "data")
+        and classify(path) == "test"
+        and re.fullmatch(r"\w[\w.-]*(?: \w[\w.-]*)+\.csv", path.name) is not None
+        and safe(str(path))
+        and safe(str(path).replace(" ", ""))
+    )
+
+
 def scan(
     repo: Path, *, parent_cache: Path | None = None, maven_profile: str | None = None
 ) -> Snapshot:
@@ -184,6 +213,9 @@ def scan(
     check_parent_cache(parent_cache, repo)
     contents: dict[str, str] = {}
     issues: list[Issue] = []
+    excluded_inputs: list[Issue] = []
+    # Keep an entry's actual path only until the Maven roots are known.
+    pending: dict[PurePosixPath, Issue] = {}
     directories = []
     paths = []
     withheld: dict[PurePosixPath, tuple[str | None, set[str] | None]] = {}
@@ -211,10 +243,6 @@ def scan(
     def confirmed(fd: int, path: PurePosixPath) -> bool:
         # No tentative name may enter the inventory or an error message.
         try:
-            if not stat.S_ISREG(
-                os.stat(path.name, dir_fd=fd, follow_symlinks=False).st_mode
-            ):
-                return False
             content = read(fd, path)
         except (OSError, ReadError, UnicodeDecodeError):
             withheld[path] = None, None
@@ -248,6 +276,17 @@ def scan(
         contents[str(path)] = content
         return True
 
+    def entry_issue(path: PurePosixPath, reason: str, target: InputTarget) -> None:
+        unsafe = reason == "unsafe_name"
+        issue = Issue(
+            file=str(path.parent if unsafe else path), reason=reason, target=target
+        )
+        pending[path] = issue
+        if unsafe and excluded_csv(path, target):
+            excluded_inputs.append(issue)
+        else:
+            issues.append(issue)
+
     def walk(fd: int, directory: PurePosixPath) -> None:
         nonlocal count
         with os.scandir(fd) as entries:
@@ -262,18 +301,37 @@ def scan(
                 continue
             path = directory / name
             valid_name = NAME.fullmatch(name)
-            if not valid_name or not safe(str(path)):
-                if valid_name and java_file(str(path)) and confirmed(fd, path):
+            unsafe = not valid_name or not safe(str(path))
+            try:
+                info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            except OSError:
+                if valid_name and path.suffix == ".java":
+                    withheld[path] = None, None
+                entry_issue(path, "unsafe_name" if unsafe else "unreadable", "unknown")
+                continue
+            target = entry_target(path, info)
+            if valid_name and target in {"link", "special"} and path.suffix == ".java":
+                withheld[path] = None, None
+            if unsafe:
+                if (
+                    target == "java"
+                    and valid_name
+                    and java_file(str(path))
+                    and confirmed(fd, path)
+                ):
                     continue
-                issues.append(Issue(file=str(directory), reason="unsafe_name"))
+                entry_issue(path, "unsafe_name", target)
                 continue
             try:
-                mode = os.stat(name, dir_fd=fd, follow_symlinks=False).st_mode
-                if stat.S_ISLNK(mode):
-                    issues.append(Issue(file=str(path), reason="symlink"))
-                elif stat.S_ISDIR(mode):
+                if target in {"link", "special"}:
+                    entry_issue(
+                        path,
+                        "symlink" if stat.S_ISLNK(info.st_mode) else "unsafe_file",
+                        target,
+                    )
+                elif target == "directory":
                     if len(path.parts) > 48:
-                        issues.append(Issue(file=str(path), reason="depth_limit"))
+                        entry_issue(path, "depth_limit", target)
                         continue
                     child = os.open(name, DIRECTORY, dir_fd=fd)
                     try:
@@ -281,7 +339,7 @@ def scan(
                         walk(child, path)
                     finally:
                         os.close(child)
-                elif stat.S_ISREG(mode):
+                else:
                     batch = path.suffix == ".xml" and path.parts[-3:-1] == (
                         "META-INF",
                         "batch-jobs",
@@ -302,7 +360,10 @@ def scan(
             except OSError:
                 if count > MAX_ENTRIES:
                     raise
-                issues.append(Issue(file=str(path), reason="unreadable"))
+                if target == "directory":
+                    entry_issue(path, "unreadable", target)
+                else:
+                    issues.append(Issue(file=str(path), reason="unreadable"))
 
     root = open_directory(repo)
     try:
@@ -329,13 +390,24 @@ def scan(
         for name, text in contents.items()
     }
     snapshot = Snapshot(
-        "", directories, files, contents, issues, maven_profile=maven_profile
+        "",
+        directories,
+        files,
+        contents,
+        issues,
+        maven_profile=maven_profile,
+        excluded_inputs=excluded_inputs,
     )
     if parent_cache is not None:
         load_parents(snapshot, parent_cache)
     tests, snapshot.source_layouts = source_layouts(snapshot)
 
-    def assign(path: PurePosixPath, src: SourceFile, content: str | None) -> None:
+    def assign(
+        path: PurePosixPath, src: SourceFile | Issue, content: str | None
+    ) -> None:
+        directory = isinstance(src, Issue) and src.target == "directory"
+        if isinstance(src, Issue):
+            src.usage = classify(path)
         if path.name in TOOLS or path.name == "ci.json":
             return
         # A nested build owns its sources. An inferred src/ boundary does
@@ -344,35 +416,42 @@ def scan(
         relative = path.relative_to(owner)
         layout = snapshot.source_layouts.get(owner)
         declared = (
-            src.language == "Java"
+            (path.suffix == ".java" or directory)
             and layout is not None
-            and layout.directory in relative.parents
+            and (
+                layout.directory in relative.parents
+                or (directory and layout.directory == relative)
+            )
         )
         if src.usage == "excluded":
             # A dedicated build or a matching sourceDirectory owns the file.
             # A loose android/ file alone does not exclude the repository root.
-            if owner != "." or declared:
+            if isinstance(src, SourceFile) and (owner != "." or declared):
                 src.module = owner
                 snapshot.excluded_java_modules.add(owner)
             return
         # Package peers must share an owner even when their path-based usages
         # differ. Assign ownership before applying any test exclusions.
-        if declared:
+        if declared and isinstance(src, SourceFile):
             src.module = owner
         if any(
-            p in group
+            (directory and relative in group) or not group.isdisjoint(relative.parents)
             for group in tests.get(owner, ())
             if group
-            for p in relative.parents
         ):
             src.usage = "test"
             return
         if not declared:
             return
-        root = PurePosixPath(owner) / layout.directory
         src.usage = classify(path, module=owner)
-        if src.usage == "production" or relative.is_relative_to("src/test/java"):
+        # A diagnostic alone has no parsed package and cannot supply a type name.
+        if (
+            isinstance(src, Issue)
+            or src.usage == "production"
+            or relative.is_relative_to("src/test/java")
+        ):
             return
+        root = PurePosixPath(owner) / layout.directory
         folders = path.parent.relative_to(root).parts
         if (
             not folders
@@ -397,7 +476,9 @@ def scan(
 
     for path in paths:
         assign(path, files[str(path)], contents.get(str(path)))
-    identity = [directories, list(files), hashes, [i.model_dump() for i in issues]]
+    for path, issue in pending.items():
+        if path not in withheld:
+            assign(path, issue, None)
     # Withheld files may still disprove import uniqueness. Apply the same Maven
     # boundaries without adding their paths or contents to the exported inventory.
     for path, (content, public) in withheld.items():
@@ -408,11 +489,13 @@ def scan(
             language="Java",
         )
         assign(path, src, content)
+        pending[path].usage = src.usage
         if src.usage == "production":
             if public is None:
                 snapshot.uncertain_java_names.add(path.stem)
             else:
                 snapshot.withheld_public_types.update(public)
+    identity = [directories, list(files), hashes, [i.model_dump() for i in issues]]
     if withheld:
         identity.extend(
             [
@@ -421,6 +504,8 @@ def scan(
                 sorted(snapshot.excluded_java_modules),
             ]
         )
+    if excluded_inputs:
+        identity.append({"excluded_inputs": [i.model_dump() for i in excluded_inputs]})
     snapshot.id = digest(identity)
     if snapshot.external_parents or snapshot.external_boms or maven_profile:
         snapshot.source_snapshot = snapshot.id

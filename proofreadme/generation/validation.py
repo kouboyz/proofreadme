@@ -13,6 +13,7 @@ from ..analysis.evidence import (
     Fact,
     safe,
 )
+from ..analysis.imports import ImportTargets
 from ..analysis.java import VERBS
 from ..analysis.maven import MAX_PARENT_DEPTH, TECH, source_path
 from ..analysis.records import FLAGS, GOALS, identifier, relative
@@ -175,6 +176,7 @@ def check_edges(store: EvidenceStore, refs: dict[str, Evidence]) -> None:
         elif f.fact_type == "dependency" and f.usage == "production":
             ref = refs[f.evidence_id]
             declarations.add((f.module, f.scope, ref.file, ref.symbol, f.object))
+    imports = ImportTargets(store.facts)
     linked = {
         (src, scope, file, symbol, projects[gav][0])
         for src, scope, file, symbol, gav in declarations
@@ -191,7 +193,10 @@ def check_edges(store: EvidenceStore, refs: dict[str, Evidence]) -> None:
             methods.add(key)
         if f.relation == "has_step" and (ref.file, f.subject) not in jobs:
             raise ValueError("job mismatch")
-        if f.fact_type == "static_import" and owners[ref.symbol] != [f.object]:
+        if (
+            f.fact_type == "static_import"
+            and imports.resolve(f.module, owners[ref.symbol]) != f.object
+        ):
             raise ValueError("import target mismatch")
         if (
             f.fact_type == "module_dependency"
@@ -347,6 +352,14 @@ def validate_selection(store: EvidenceStore, audit: Audit) -> dict[str, Fact]:
     """Guard the renderer even if a caller bypassed the default ranking."""
     store.references()
     check_inputs(store)
+    if audit.template_version == "ja-2" and (
+        set(store.modules) != {source.module for source in store.files}
+        or any(
+            not PurePosixPath(source.file).is_relative_to(source.module)
+            for source in store.files
+        )
+    ):
+        raise ValueError("invalid module inventory")
     if (store.repository, store.snapshot) != (audit.repository, audit.snapshot):
         raise ValueError("wrong snapshot")
     if (

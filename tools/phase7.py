@@ -14,7 +14,7 @@ from unittest.mock import patch
 from proofreadme.agent import decode, exchange
 from proofreadme.analysis.batch_store import analyze_flow
 from proofreadme.direct import Choices
-from proofreadme.generation import json_text
+from proofreadme.generation import generate_baseline, json_text
 from proofreadme.generation.descriptions import Reply
 from proofreadme.single import destination, run
 
@@ -71,6 +71,8 @@ def execute(source, method, layout, record, first, again):
         return Reply.model_validate(recorded(json.loads(prompt), record))
 
     with (
+        # Keep the measured fixed version alongside the original AI selections.
+        patch("proofreadme.single.generate", generate_baseline),
         patch.dict(os.environ, ENV if method == "direct" else {}, clear=True),
         patch("proofreadme.connection.ask", side_effect=mock) as calls,
     ):

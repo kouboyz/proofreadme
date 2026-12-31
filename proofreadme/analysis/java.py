@@ -8,6 +8,7 @@ from pathlib import PurePosixPath
 from tree_sitter import Node, Parser
 
 from .evidence import Collector, SourceFile, Usage, safe
+from .imports import ImportTargets
 from .java_names import (
     BATCH_RESULTS,
     BEAN,
@@ -391,7 +392,12 @@ def extract_java(
             reliable_lexing=unit.scopes.isdisjoint(ambiguous),
         )
     methods.emit(out)
-    indexed = {unit.source.file for unit in units}
+    indexed = {unit.source.file: unit for unit in units}
+    imports = ImportTargets(out.facts.values())
+    incomplete_maven = any(
+        issue.file.endswith("pom.xml") or issue.file.startswith("maven:")
+        for issue in out.issues
+    )
     unreadable = snapshot.uncertain_java_names | {
         PurePosixPath(src.file).stem
         for src in snapshot.files.values()
@@ -408,13 +414,31 @@ def extract_java(
         targets = owners.get(name, [])
         if not any(targets):
             continue
+        # Count declarations before considering which of them may be shown.
+        # Neither a module key nor the public facts retain private collisions.
+        unit = indexed[src.file]
+        candidates = [
+            module for (module, usage), _ in unit.types[name] if usage == "production"
+        ]
+        target = imports.resolve(src.module, candidates)
+        if target and len(candidates) > 1:
+            # Inherited dependencies can introduce further visible declarations.
+            visible = [scope for scope, _ in unit.types[name] if scope in unit.scopes]
+            if (
+                src.usage != "production"
+                or incomplete_maven
+                or visible != [(target, "production")]
+            ):
+                target = None
         if (
-            len(targets) > 1
+            target is None
+            or None in targets
+            or target not in targets
             or name in snapshot.withheld_public_types
             or name.rpartition(".")[2] in unreadable
         ):
             out.issue(src.file, "ambiguous_import", number)
-        elif targets[0] != src.module:
+        elif target != src.module:
             # Saved evidence must also establish the package of an importer
             # whose path alone would put it outside production.
             if src.file in snapshot.package_dependent and src.file not in public_files:
@@ -427,6 +451,6 @@ def extract_java(
                 "static_import",
                 src.module,
                 "imports",
-                targets[0],
+                target,
                 line=number,
             )

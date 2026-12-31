@@ -25,6 +25,13 @@
 - `common/` 配下の `Account.java`
 - `pom.xml`
 
+モジュール索引
+
+- [`.`](./)
+- [`api`](./api/)
+- [`batch`](./batch/)
+- [`common`](./common/)
+
 ## アーキテクチャ
 
 ```mermaid
