@@ -19,6 +19,7 @@ from ..analysis.maven import extract_maven
 from ..analysis.scanner import Snapshot
 from ..generation.contract import Audit
 from ..locations import Locations
+from ..managed import Managed
 from ..maven_locations import source_location
 from ..models import Record
 from ..report import InputError, load
@@ -54,6 +55,9 @@ class Context(Record):
     target: Target
     source: Target
     execution: Run | None
+    managed: Managed | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     def bind(self, audit: Audit) -> BoundAudit:
         return BoundAudit(
