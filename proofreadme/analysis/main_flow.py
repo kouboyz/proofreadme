@@ -1,6 +1,7 @@
 """Prove a direct Files.readString → static String helper → Files.writeString chain."""
 
 import re
+from unicodedata import category
 
 from tree_sitter import Node
 
@@ -17,6 +18,18 @@ from .java_names import (
 
 NIO = "java.nio.file."
 STRING = "java.lang.String"
+
+
+def ambiguous_lexing(source: str) -> bool:
+    """Detect differences between raw Tree-sitter input and Java lexical rules."""
+    # Java translates Unicode escapes before processing comments, recognizes
+    # lone CR as a line terminator and ignores certain characters in names.
+    # Inspect the whole source, including comments, without rewriting offsets.
+    return bool(
+        re.search(r"\\u+[0-9a-fA-F]{4}|\r(?!\n)|[\x00-\x08\x0e-\x1b\x7f-\x9f]", source)
+        or not source.isascii()
+        and any(category(c) == "Cf" for c in source)
+    )
 
 
 def name(node: Node) -> str:
@@ -104,7 +117,7 @@ def transform(unit: Unit, methods: list[Node], call: Node) -> StringTransform | 
     )
 
 
-def extract_main(unit: Unit, node: Node) -> MainFlow | None:
+def extract_main(unit: Unit, node: Node, *, reliable_lexing: bool) -> MainFlow | None:
     if (
         node.type != "class_declaration"
         or unit.source.usage != "production"
@@ -231,6 +244,9 @@ def extract_main(unit: Unit, node: Node) -> MainFlow | None:
 
     source, dest = access(read), access(write)
     if not source or not dest:
+        return None
+    if not reliable_lexing:
+        unit.out.issue(unit.source.file, "unresolved_main_source")
         return None
     for key, site in (("input", source), ("output", dest)):
         if site.path is None:

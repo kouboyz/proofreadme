@@ -30,7 +30,7 @@ from .java_names import (
     type_declarations,
     type_parameters,
 )
-from .main_flow import extract_main
+from .main_flow import ambiguous_lexing, extract_main
 from .maven import LocalDependencies
 from .safety import MAX_VALUE, safe_type
 from .scanner import Snapshot
@@ -286,7 +286,14 @@ def spring_batch(
     unit.out.issue(unit.source.file, "unresolved_batch_builder", line(method))
 
 
-def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) -> None:
+def declarations(
+    unit: Unit,
+    root: Node,
+    owners: dict,
+    methods: BatchMethods,
+    *,
+    reliable_lexing: bool,
+) -> None:
     for node in children(root):
         if node.type not in TYPE_DECLARATIONS or not any(
             m.type == "public" for m in modifiers(node)
@@ -328,7 +335,7 @@ def declarations(unit: Unit, root: Node, owners: dict, methods: BatchMethods) ->
             owner,
             line=line(name),
             technology="Java",
-            main_flow=extract_main(member, node),
+            main_flow=extract_main(member, node, reliable_lexing=reliable_lexing),
         )
         if unit.incomplete_scope:
             continue
@@ -365,9 +372,24 @@ def extract_java(
     owners = defaultdict(list)
     methods = BatchMethods()
     units, references = index_units(snapshot, out, parser, dependencies)
+    # A package peer can shadow String or a wildcard-imported Files even if
+    # its name was misread or the parser rejected that file altogether.
+    ambiguous = {
+        (src.module, src.usage)
+        for src in snapshot.files.values()
+        if src.usage == "production"
+        and src.language == "Java"
+        and ambiguous_lexing(snapshot.contents.get(src.file, ""))
+    }
     for unit in units:
         root = parser.parse(snapshot.contents[unit.source.file].encode()).root_node
-        declarations(unit, root, owners, methods)
+        declarations(
+            unit,
+            root,
+            owners,
+            methods,
+            reliable_lexing=unit.scopes.isdisjoint(ambiguous),
+        )
     methods.emit(out)
     indexed = {unit.source.file for unit in units}
     unreadable = snapshot.uncertain_java_names | {

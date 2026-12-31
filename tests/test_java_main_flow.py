@@ -8,7 +8,7 @@ import pytest
 
 from proofreadme.analysis import analyze
 from proofreadme.analysis.batch_store import analyze_flow, verify_flow
-from proofreadme.analysis.evidence import EvidenceStore
+from proofreadme.analysis.evidence import EvidenceStore, evidence_id
 from proofreadme.analysis.scanner import scan
 from proofreadme.generation import generate, save
 from proofreadme.generation.flow import passages, verify_slots
@@ -224,15 +224,8 @@ def test_ambiguous_entry_never_merges_two_sources(tmp_path):
     assert "Export" in second and "大文字" in second and "test-only.txt" not in second
 
 
-def test_source_recheck_rejects_rehashed_flow():
-    from proofreadme.analysis.evidence import evidence_id
-
-    store, data = analyze_flow(SOURCE)
-    ref = next(e for e in store.evidence if e.main_flow)
+def rehash(store, ref):
     fact = next(f for f in store.facts if f.evidence_id == ref.id)
-    ref.main_flow.output.path = "unused.txt"
-    with pytest.raises(ValueError):
-        store.references()
     ref.id = fact.evidence_id = evidence_id(
         store.repository,
         store.snapshot,
@@ -245,6 +238,15 @@ def test_source_recheck_rejects_rehashed_flow():
         ref.main_flow,
     )
     store.references()
+
+
+def test_source_recheck_rejects_rehashed_flow():
+    store, data = analyze_flow(SOURCE)
+    ref = next(e for e in store.evidence if e.main_flow)
+    ref.main_flow.output.path = "unused.txt"
+    with pytest.raises(ValueError):
+        store.references()
+    rehash(store, ref)
     assert not trace(scan(SOURCE), store)
     with pytest.raises(ValueError):
         verify_flow(SOURCE, store, data)
@@ -360,3 +362,91 @@ def test_alternate_paths_and_string_operations(tmp_path, before, after, expected
     text = files["README.md"]
     assert expected in text
     assert not read_claims(sections(text), store, audit, files)
+
+
+@pytest.mark.parametrize(
+    "separator",
+    [r"\u000a", r"\uuuu000D", "\r"],
+    ids=["escaped-lf", "escaped-cr", "bare-cr"],
+)
+def test_comment_cannot_hide_reassignment(tmp_path, separator):
+    repo = changed(
+        tmp_path,
+        "String result = normalize(names);",
+        "String result = normalize(names);\n        // comment"
+        + separator
+        + " result = names;",
+    )
+    store, data = analyze_flow(repo)
+    assert not any(e.main_flow for e in store.evidence)
+    assert not passages(store, data)
+    assert "大文字" not in generate(store)[1]["README.md"]
+    assert [(i.file, i.reason, i.line) for i in store.unresolved] == [
+        (FILE, "unresolved_main_source", None)
+    ]
+
+    # Reattaching the old flow with new, internally consistent IDs must fail
+    # source verification even when a parser would still see the same calls.
+    ref = next(e for e in store.evidence if e.file == FILE)
+    ref.main_flow = next(e.main_flow for e in analyze(SOURCE).evidence if e.main_flow)
+    ref.main_flow.output.call_line += 1
+    ref.main_flow.output.path_line += 1
+    ref.main_flow.transform.declaration_line += 1
+    ref.main_flow.transform.operation_line += 1
+    rehash(store, ref)
+    assert not trace(scan(repo), store)
+    with pytest.raises(ValueError):
+        verify_flow(repo, store, data)
+
+
+def test_bare_cr_has_no_flow_but_crlf_retains_physical_lines(tmp_path):
+    repo = shutil.copytree(SOURCE, tmp_path / "source")
+    path = repo / FILE
+    source = path.read_bytes()
+    path.write_bytes(source.replace(b"\n", b"\r\n"))
+    store = analyze(repo)
+    (flow,) = [e.main_flow for e in store.evidence if e.main_flow]
+    assert (
+        flow.entry_line,
+        flow.input.call_line,
+        flow.transform.operation_line,
+        flow.output.call_line,
+    ) == (7, 9, 15, 11)
+    assert trace(scan(repo), store)
+    path.write_bytes(source.replace(b"\n", b"\r"))
+    other = analyze(repo)
+    assert not any(e.main_flow for e in other.evidence)
+    assert [(i.file, i.reason, i.line) for i in other.unresolved] == [
+        (FILE, "unresolved_main_source", None)
+    ]
+
+
+@pytest.mark.parametrize("ignored", ["\u200c", "\u200d", "\u00ad", "\ufeff"])
+def test_ignorable_character_cannot_hide_files_field(tmp_path, ignored):
+    repo = changed(
+        tmp_path,
+        "public class Export {",
+        "public class Export {\n"
+        f"    static Fake F{ignored}iles = new Fake();\n"
+        "    static class Fake {\n"
+        '        String readString(Path p) { return "fake"; }\n'
+        "        void writeString(Path p, String s) {}\n"
+        "    }",
+    )
+    store, data = analyze_flow(repo)
+    assert not passages(store, data)
+    assert not any(e.main_flow for e in store.evidence)
+    assert "upper.txt" not in generate(store)[1]["README.md"]
+
+
+def test_ignorable_character_in_wildcard_competitor(tmp_path):
+    repo = changed(tmp_path, "import java.nio.file.Files;", "import java.nio.file.*;")
+    peer = (
+        "package demo; class F\u200ciles { "
+        'static String readString(java.nio.file.Path p) { return "fake"; } '
+        "static void writeString(java.nio.file.Path p, String s) {} }"
+    )
+    (repo / "src/test/java/demo/Peer.java").write_text(peer)
+    assert len(passages(*analyze_flow(repo))) == 4
+    (repo / "src/main/java/demo/Peer.java").write_text(peer)
+    assert not passages(*analyze_flow(repo))
