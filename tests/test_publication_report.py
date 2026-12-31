@@ -78,7 +78,7 @@ def test_comparison_only_ai_is_not_eligible(syntax):
         def complete(self, **request):
             return '{"features":[4,3,2,1],"overview":[1,2]}'
 
-    result = run_verification(SOURCE, attested(), model=All())
+    result = run_verification(SOURCE, attested(), model=All(), bind_context=False)
     assert result.report["final"] == "verified"
     assert decide(policy_input(result)) == "REJECT"
 
