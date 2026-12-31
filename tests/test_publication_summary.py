@@ -282,3 +282,119 @@ def test_verification_error_keeps_later_criteria(
     assert report["totals"]["COMPLETE"] == report["totals"]["not_evaluated"] == 1
     assert report["totals"]["issues"] == {"verification_error": 1}
     assert report["totals"]["coverage"]["denominator"] == 8
+
+
+def test_invalid_case_retains_only_safe_independent_expectations(
+    tmp_path, summary, syntax
+):
+    incomplete = {
+        "repo": str(SOURCE.absolute()),
+        "context": str(FIXTURES / "verification/reactor.json"),
+        "reference": REFERENCE,
+    }
+    cases = {"failed": dict(incomplete, from_dir=None), "invalid": incomplete}
+    report, _ = summary(manifest(tmp_path, cases), 1)
+    totals = report["totals"]
+    assert totals["planned"] == totals["not_evaluated"] == totals["unscored"] == 2
+    assert totals["issues"] == {"generation_failed": 1, "invalid_case": 1}
+    assert totals["coverage"] == {
+        "numerator": None,
+        "denominator": 8,
+        "unscored": 8,
+        "rate": None,
+    }
+    invalid = report["cases"][1]
+    assert invalid["score_failure"] == "invalid_case"
+    assert invalid["required_features"] == 4
+    assert invalid["errors"] is invalid["coverage"] is invalid["decision"] is None
+    assert not syntax
+
+
+@pytest.mark.parametrize("source", ["in_tree", "linked", "malformed"])
+def test_invalid_case_cannot_supply_untrusted_gold(tmp_path, summary, source):
+    root = tmp_path / "untrusted"
+    (root / "analysis").mkdir(parents=True)
+    path = root / "analysis/reactor.json"
+    if source == "linked":
+        path.symlink_to(FIXTURES / "analysis/reactor.json")
+    else:
+        shutil.copy(FIXTURES / "analysis/reactor.json", path)
+    invalid = {
+        "repo": "untrusted" if source == "in_tree" else str(SOURCE.absolute()),
+        "reference": {"dataset": "untrusted", "case_id": "reactor"}
+        if source != "malformed"
+        else {"dataset": "privateValue"},
+    }
+    report, _ = summary(manifest(tmp_path, {"invalid": invalid}), 1)
+    assert report["totals"]["coverage"] is None
+    assert report["cases"][0]["required_features"] is None
+    assert report["cases"][0]["score_failure"] == "invalid_case"
+
+
+def test_managed_lone_cr_rejected_with_unknown_handwriting(
+    tmp_path, complete, summary, syntax, monkeypatch, capsys
+):
+    repo = shutil.copytree(SOURCE, tmp_path / "project")
+    record = json.loads((tmp_path / "context.json").read_bytes())
+    record["managed"] = {
+        "initialize": True,
+        "readme_sha256": None,
+        "managed_sha256": None,
+        "images": {},
+    }
+    ctx = tmp_path / "managed.json"
+    ctx.write_text(json.dumps(record))
+    bundle = tmp_path / "managed"
+    run(repo, bundle, context=ctx)
+    (bundle / "README.md").write_bytes(
+        b"intro\r\r<!-- proofreadme:start -->\rtext\r<!-- proofreadme:end -->"
+    )
+    case = dict(complete, repo="project", context=ctx.name, from_dir="managed")
+    report, _ = summary(manifest(tmp_path, {"tampered": case}), 1)
+    row = report["cases"][0]
+    assert row["decision"] == "REJECT"
+    assert row["issues"] == ["managed_change_scope"]
+    assert row["handwritten_changes"] is None
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "proofreadme",
+            "verify-readme",
+            "--repo",
+            str(repo),
+            "--context",
+            str(ctx),
+            "--from-dir",
+            str(bundle),
+        ],
+    )
+    assert main() == 1
+    checked = json.loads(capsys.readouterr().out)
+    assert checked["publication"]["decision"] == "REJECT"
+    assert checked["issues"] == ["managed_change_scope"]
+    assert checked["handwritten_changes"] is None and not syntax
+
+
+def test_generated_count_is_independent_of_context_and_cache(
+    tmp_path, complete, summary, syntax
+):
+    cases = {
+        "absent": dict(complete, context="missing.json"),
+        "no_key": {k: v for k, v in complete.items() if k != "context"},
+        "bad_type": dict(complete, parent_cache=1),
+        "inside": dict(complete, context=str(SOURCE.absolute() / "ci.json")),
+        "bad_cache": dict(complete, parent_cache=str(SOURCE.absolute())),
+        "alias": dict(complete, from_dir="alias", context="missing.json"),
+    }
+    (tmp_path / "alias").symlink_to(tmp_path / "valid")
+    report, _ = summary(manifest(tmp_path, cases), 1)
+    assert report["totals"]["generated"] == 5
+    assert {r["case_id"]: r["generated"] for r in report["cases"]} == {
+        "absent": True,
+        "no_key": True,
+        "bad_type": True,
+        "inside": True,
+        "bad_cache": True,
+        "alias": False,
+    }
+    assert report["totals"]["not_evaluated"] == 6 and not syntax

@@ -71,6 +71,15 @@ def _regular(path: Path) -> bool:
     )
 
 
+def _output(repo: Path, bundle: Path) -> tuple[bool, str | None]:
+    # A broken acquisition record or cache does not erase existing output.
+    if overlaps(bundle, repo) or overlaps(repo, bundle):
+        return False, "unsafe_inputs"
+    if not bundle.exists():
+        return False, "missing_output"
+    return all(_regular(bundle / f) for f in ("README.md", "audit.json")), None
+
+
 def _verify(row: dict, case: Case, inputs: Inputs) -> Result | None:
     if case.from_dir is None:
         row["issues"] = ["generation_failed"]
@@ -79,20 +88,18 @@ def _verify(row: dict, case: Case, inputs: Inputs) -> Result | None:
     repo, bundle = base / case.repo, base / case.from_dir
     context = base / case.context
     cache = base / case.parent_cache if case.parent_cache else None
+    row["generated"], issue = _output(repo, bundle)
+    if issue:
+        row["issues"] = [issue]
+        return None
     if (
-        overlaps(bundle, repo)
-        or overlaps(repo, bundle)
-        or inputs.untrusted(inputs.manifest)
+        inputs.untrusted(inputs.manifest)
         or inputs.untrusted(context)
         or (cache is not None and inputs.untrusted(cache))
     ):
         row["issues"] = ["unsafe_inputs"]
         return None
     check_parent_cache(cache, repo, bundle, context, inputs.manifest)
-    if not bundle.exists():
-        row["issues"] = ["missing_output"]
-        return None
-    row["generated"] = all(_regular(bundle / f) for f in ("README.md", "audit.json"))
     try:
         record = load_context(context)
     except InputError:
@@ -120,21 +127,36 @@ def _verify(row: dict, case: Case, inputs: Inputs) -> Result | None:
     return result
 
 
+def _gold(raw: object, inputs: Inputs) -> tuple[Reference, Gold] | None:
+    """The required groups are independent of a proposal's validity."""
+    try:
+        reference = Reference.model_validate(raw)
+        path = (
+            inputs.manifest.parent
+            / reference.dataset
+            / "analysis"
+            / f"{reference.case_id}.json"
+        )
+        if inputs.untrusted(path) or not _regular(path):
+            return None
+        return reference, load(path, Gold)
+    except (InputError, ValueError, OSError):
+        return None
+
+
 def _score(row: dict, case: Case, inputs: Inputs, result: Result | None) -> None:
     base = inputs.manifest.parent
     if case.reference is None:
         row["score_failure"] = "no_reference"
         return
     row["score_failure"] = "invalid_reference"
-    reference = Reference.model_validate(case.reference)
-    dataset = base / reference.dataset
-    gold_path = dataset / "analysis" / f"{reference.case_id}.json"
-    rules_path = dataset / "generation/manifest.json"
-    repo = base / case.repo
-    if inputs.untrusted(gold_path) or not _regular(gold_path):
+    expected = _gold(case.reference, inputs)
+    if expected is None:
         return
-    gold = load(gold_path, Gold)
+    reference, gold = expected
     row["required_features"] = len(gold.required_features)
+    rules_path = base / reference.dataset / "generation/manifest.json"
+    repo = base / case.repo
     if result is None or result.store is None or result.audit is None:
         row["score_failure"] = "unverified_output"
         return
@@ -170,6 +192,18 @@ def _case(name: str, raw: object, inputs: Inputs) -> dict:
         case = Case.model_validate(raw)
     except ValueError:
         row["issues"] = ["invalid_case"]
+        if not isinstance(raw, dict):
+            return row
+        if expected := _gold(raw.get("reference"), inputs):
+            _, gold = expected
+            row["required_features"] = len(gold.required_features)
+        paths = raw.get("repo"), raw.get("from_dir")
+        if all(isinstance(p, str) and p.strip() for p in paths):
+            try:
+                repo, bundle = (inputs.manifest.parent / p for p in paths)
+                row["generated"], _ = _output(repo, bundle)
+            except (OSError, ValueError):
+                pass  # no independent evidence of output
         return row
     try:
         result = _verify(row, case, inputs)

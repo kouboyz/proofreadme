@@ -78,7 +78,14 @@ def original(repo: Path, name: str) -> bytes | None:
         os.close(directory)
 
 
+def _check_text(raw: str) -> None:
+    # CommonMark normalizes bare CR to LF. Physical lines must match its line map.
+    if "\r" in raw.replace("\r\n", "") or "\x00" in raw:
+        raise ChangeError("managed_encoding")
+
+
 def boundaries(raw: str) -> tuple[str, str, str]:
+    _check_text(raw)
     # Match physical lines and CommonMark top-level comments. A marker inside
     # a fence, list, quote or raw HTML block must never become a boundary.
     markers = re.findall(r"(?i)<!--\s*proofreadme\s*:", raw)
@@ -110,8 +117,7 @@ def merge(raw: bytes | None, generated: str, spec: Managed) -> tuple[str, str]:
         source = (raw or b"").decode("utf-8")
     except UnicodeDecodeError as exc:
         raise ChangeError("managed_encoding") from exc
-    if "\r" in source.replace("\r\n", "") or "\x00" in source:
-        raise ChangeError("managed_encoding")
+    _check_text(source)
     if spec.initialize:
         if spec.managed_sha256 is not None or spec.images:
             raise ChangeError("managed_initial_state")
