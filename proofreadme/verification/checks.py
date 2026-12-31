@@ -142,7 +142,7 @@ def check_bundle(
     for name, items in audit.sections:
         result.sections[name] = "verified" if items else "missing"
     diagram = None
-    if audit.sections.architecture:
+    if audit.sections.architecture or "```mermaid" in bodies["architecture"]:
         diagram = (
             bodies["architecture"].partition("```mermaid\n")[2].partition("\n```")[0]
         )

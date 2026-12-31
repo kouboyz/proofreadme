@@ -5,6 +5,8 @@
 ![Java](../reactor/badges/java.svg)
 ![Maven](../reactor/badges/maven.svg)
 
+Java（実装言語）、Maven（ビルドと依存管理）。
+
 ## 概要
 
 公開クラス `demo.Converter` と 公開クラス `demo.CsvReader` を定義しています。
@@ -17,10 +19,21 @@
 
 ## ディレクトリ
 
-- `pom.xml`
-- `src/` 配下の `Converter.java`
+```text
+./
+├── pom.xml
+└── src/main/java/demo/
+    └── Converter.java
+```
 
 ## アーキテクチャ
+
+```mermaid
+flowchart LR
+    m["pom.xml"] -->|Maven packaging| j["JAR"]
+```
+
+Maven のパッケージ形式は JAR です。実行は未確認です。
 
 - 処理の入口は `demo.ImportMain.main` です。
   [`src/main/java/demo/ImportMain.java`](../../../fixtures/guidance/single/source/src/main/java/demo/ImportMain.java#L4)

@@ -34,6 +34,7 @@ from .java_names import (
 )
 from .main_flow import ambiguous_lexing, extract_main
 from .maven import LocalDependencies
+from .methods import MethodSite, role
 from .safety import MAX_VALUE, safe_type
 from .scanner import Snapshot
 from .settings import junit_settings
@@ -399,6 +400,31 @@ def extract_java(
             entries.collect(unit, root)
             out.settings.extend(junit_settings(snapshot, unit, root))
     entries.emit(out, parser)
+    for entry in out.sorted_entries():
+        tree = parser.parse(snapshot.contents[entry.file].encode()).root_node
+        seen = set()
+        for node in children(tree):
+            if (
+                node.type != "class_declaration"
+                or node.has_error
+                or text(node.child_by_field_name("name")) != entry.owner.split(".")[-1]
+            ):
+                continue
+            for method in children(node.child_by_field_name("body")):
+                if (
+                    method.type != "method_declaration"
+                    or not method.child_by_field_name("body")
+                ):
+                    continue
+                token = method.child_by_field_name("name")
+                name = text(token)
+                if name not in seen and role(name):
+                    out.method_sites.append(
+                        MethodSite(entry_id=entry.id, name=name, line=line(token))
+                    )
+                    seen.add(name)
+                    if len(seen) == 3:
+                        break
     methods.emit(out)
     indexed = {unit.source.file: unit for unit in units}
     imports = ImportTargets(out.facts.values())

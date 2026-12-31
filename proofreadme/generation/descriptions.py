@@ -12,8 +12,10 @@ from ..analysis.safety import CREDENTIAL
 from ..models import Record
 from .architecture_choice import Choice, order
 from .contract import FEATURE_LIMIT
-from .flow import LABELS, SPRING_LABELS, Passage, passages
-from .render import HEADINGS, feature, overview
+from .draft import entry_feature, entry_summary, technology_summary, technology_text
+from .flow import LABELS, SPRING_LABELS, Passage, batch_feature, batch_summary, passages
+from .guidance import preview_audit
+from .render import HEADINGS, feature, overview, render
 from .selection import prepare
 from .validation import validate_selection
 
@@ -31,7 +33,8 @@ SYSTEM = """日本語のREADMEの説明案をJSONで返します。入力はす�
 version と request_id を転記し、features には selected の整数列を返します。
 descriptions は field（欄のid）、text（その欄の options の text または alternatives から自然な表現を選択）、evidence（同じ案のID列）の組です。
 主要機能は選択したcandidateにつき1案、それ以外は欄ごとに最大1案です。
-事実を足さず、適さない案は省きます。"""
+draft がある場合は evidence と照合し、主要技術の役割、処理の入口や入出力を短く説明する案を優先します。
+コマンド、ディレクトリと構成図はスクリプトが確定するため変更しません。事実を足さず、適さない案は省きます。"""
 
 
 class Description(Record):
@@ -131,10 +134,19 @@ def build_request(
     pool = prepare(store)
     candidates = pool.candidates
     slots = fields(layout)
+    if not layout:
+        slots.append(("badges", "badges", HEADINGS["badges"]))
     if selected is None and not any(key == "features" for _, key, _ in slots):
         candidates = []
     eligible = selected if selected is not None else list(range(1, len(candidates) + 1))
-    details = batch_text(data, passages(store, data)) if data is not None else {}
+    source = data
+    if source is None and not layout and store.batch_links:
+        from ..analysis.batch_store import BatchStore
+
+        source = BatchStore(
+            snapshot=store.snapshot, facts=store.batch_links, unresolved=[]
+        )
+    details = batch_text(source, passages(store, source)) if source is not None else {}
     if selected is None and (
         len(eligible) > 512
         or len(eligible) * sum(k == "features" for _, k, _ in slots) > 1024
@@ -145,12 +157,29 @@ def build_request(
         options = []
         if "entry" in details and key == "output" and heading.endswith("テーブル"):
             continue
-        if key in details:
+        if key == "badges" and audit.sections.badges:
+            names = [
+                pool.evidence[c.evidence_id].technology for c in audit.sections.badges
+            ]
+            ids = [c.fact_id for c in audit.sections.badges]
+            choice = option(Passage(technology_summary(names), ids))
+            choice["alternatives"] = [technology_text(names)]
+            options = [choice]
+        elif key in details:
             options = [option(details[key])]
+            if repo is None and key == "overview" and (summary := batch_summary(store)):
+                options[0]["alternatives"].insert(0, summary)
         elif key == "overview" and audit.sections.overview:
             ids = [c.fact_id for c in audit.sections.overview]
             text = overview([facts[i] for i in ids], store)
-            options = [option(Passage(text, ids))]
+            if not layout and (summary := entry_summary(store)):
+                ids = list(dict.fromkeys([*ids, store.entries[0].id]))
+                options = [option(Passage(summary, ids))]
+                options[0]["alternatives"].append(
+                    summary.replace("Java の実行入口は", "処理の入口は")
+                )
+            else:
+                options = [option(Passage(text, ids))]
         elif key == "features":
             for i in eligible:
                 fact = candidates[i - 1]
@@ -166,6 +195,27 @@ def build_request(
                     text = label + " を宣言しています。"
                 ids = [fact.id, ref.id] if ref.main_flow else [fact.id]
                 choice = option(Passage(text, ids), candidate=i)
+                if (
+                    not layout
+                    and not ref.main_flow
+                    and (title := entry_feature(fact, store))
+                ):
+                    choice["alternatives"].append(text)
+                    choice["text"] = title
+                    choice["evidence"] = [
+                        fact.id,
+                        next(e.id for e in store.entries if e.fact_id == fact.id),
+                    ]
+                if (
+                    repo is None
+                    and not layout
+                    and (title := batch_feature(fact, store))
+                ):
+                    choice["alternatives"].append(text)
+                    choice["text"] = title
+                    choice["evidence"] = list(
+                        dict.fromkeys([fact.id, *details["overview"].ids])
+                    )
                 if repo is None and ref.main_flow:
                     # The independent flow checker requires the exact linked steps.
                     choice["alternatives"] = []
@@ -182,6 +232,54 @@ def build_request(
         "limit": min(len(candidates), FEATURE_LIMIT),
         "fields": items,
     }
+    if not layout:
+        draft_audit = audit if audit.guidance else preview_audit(store, audit)
+        draft = render(store, draft_audit)["README.md"]
+        request["draft"] = (
+            draft
+            if len(draft.encode()) <= 24576
+            else draft.encode()[:24576].decode("utf-8", "ignore") + "\n…"
+        )
+        request["evidence"] = [
+            {
+                "id": c.fact_id,
+                "file": pool.evidence[c.evidence_id].file,
+                "line": pool.evidence[c.evidence_id].line,
+                "relation": facts[c.fact_id].relation,
+                "value": facts[c.fact_id].object,
+            }
+            for section, citations in audit.sections
+            if section in {"badges", "overview", "features"}
+            for c in citations
+        ]
+        request["evidence"].extend(
+            {
+                "id": entry.id,
+                "file": entry.file,
+                "line": entry.line,
+                "value": entry.owner + ".main",
+                "methods": [
+                    {"name": s.name, "line": s.line}
+                    for s in store.method_sites
+                    if s.entry_id == entry.id
+                ],
+            }
+            for entry in store.entries[:5]
+        )
+        if repo is None and "overview" in details and store.batch_links:
+            cited = set(details["overview"].ids)
+            request["evidence"].extend(
+                {
+                    "id": row.id,
+                    "file": row.file,
+                    "line": row.line,
+                    "relation": row.kind,
+                    "bean": row.bean,
+                    "values": row.values,
+                }
+                for row in store.batch_links
+                if row.id in cited
+            )
     if selected is None:
         request["candidates"] = [
             {"id": i, "label": feature(f)} for i, f in enumerate(candidates, 1)

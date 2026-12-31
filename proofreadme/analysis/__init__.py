@@ -30,7 +30,7 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
             batch_xml(src, content, out)
     facts = sorted(out.facts.values(), key=lambda f: f.id)
     evidence = sorted(out.evidence.values(), key=lambda e: e.id)
-    return EvidenceStore(
+    store = EvidenceStore(
         repository=repository,
         snapshot=snapshot.id,
         source_snapshot=snapshot.source_snapshot,
@@ -50,6 +50,7 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
         evidence=evidence,
         settings=out.sorted_settings(),
         entries=out.sorted_entries(),
+        method_sites=out.method_sites,
         lifecycles=sorted(out.lifecycles, key=lambda plan: plan.module),
         profile_modules=sorted(out.profile_modules),
         wrappers=sorted(snapshot.wrappers),
@@ -57,6 +58,13 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
         excluded_inputs=snapshot.excluded_inputs,
         unresolved=sorted(out.issues, key=lambda i: (i.file, i.line or 0, i.reason)),
     )
+    if any(f.relation == "declares_job_bean" for f in facts):
+        from .batch_store import collect_flow
+
+        batch = collect_flow(snapshot, store)
+        if not batch.unresolved:
+            store = store.model_copy(update={"batch_links": batch.facts})
+    return store
 
 
 def analyze(

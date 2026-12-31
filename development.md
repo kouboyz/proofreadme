@@ -2311,3 +2311,31 @@ cmp fixtures/benchmark/baseline.json "$out/baseline.json"
 実モデルの再推論は、承認した接続先を[設定](#phase-7cの再現手順)してから
 [同じ書式と入力](#phase-7eの再現手順)で別の出力先に生成し、選定と説明の差を確認します。
 保存した応答を使う再描画と、モデルへの新しい問い合わせは別々に記録してください。
+
+## ローカルでドラフトと推論結果を比較する
+
+同期済みの環境で、ローカルの Ollama に導入したモデルを指定してください。
+下記は合成例を使います。出力先は毎回新しく作ります。
+未確認の欄がある場合も生成物を保存し、終了コード 1 を返します。
+
+```bash
+export PROOFREADME_MODEL=ollama:qwen3.8:27b
+export PROOFREADME_OLLAMA_URL=http://127.0.0.1:11434/v1
+export PROOFREADME_OLLAMA_TIMEOUT=600
+src=fixtures/guidance/single
+out=$(mktemp -d)
+out=$(cd "$out" && pwd -P)
+uv run proofreadme generate --repo "$src/source" --context "$src/context.json" \
+  --output-dir "$out/draft" || test $? = 1
+uv run proofreadme generate --repo "$src/source" --context "$src/context.json" \
+  --ai --output-dir "$out/ai" > "$out/status.json" || test $? = 1
+diff -u "$out/draft/README.md" "$out/ai/README.md" || test $? = 1
+uv run proofreadme verify-readme --repo "$src/source" --context "$src/context.json" \
+  --from-dir "$out/ai" --ai-digest "$(jq -r .ai_digest "$out/status.json")" \
+  --output "$out/verification.json" || test $? = 1
+uv run pytest -q tests/test_draft.py tests/test_verified_ai.py tests/test_maven_fallback.py
+```
+
+検証にはローカルの markdownlint と Mermaid CLI が必要です。
+生成時のダイジェストは検証対象のディレクトリの外に保管します。
+同じ入力から再検証できても、CI 実績や解析不足を含めた公開判定を別途確認してください。

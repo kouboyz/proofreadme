@@ -21,9 +21,9 @@ PACKAGE = (
 )
 # Hand-checked markdownlint-cli2 0.18.1 diagnostics. Not every long line violates MD013.
 WARNINGS = [
-    {"rule": "MD013", "line": 19, "length": 184, "limit": 80},
-    {"rule": "MD013", "line": 49, "length": 89, "limit": 80},
-    {"rule": "MD013", "line": 52, "length": 89, "limit": 80},
+    {"rule": "MD013", "line": 21, "length": 184, "limit": 80},
+    {"rule": "MD013", "line": 57, "length": 89, "limit": 80},
+    {"rule": "MD013", "line": 60, "length": 89, "limit": 80},
 ]
 
 
@@ -114,8 +114,8 @@ def test_long_names_survive_publication(
     assert result.report["policy_version"] == ("verified-ai-1" if ai else "rules-2")
     assert result.report["issues"] == []
     lines = result.files["README.md"].splitlines()
-    assert PACKAGE + ".Account" in lines[18]
-    assert [len(lines[i - 1]) for i in (19, 49, 52)] == [184, 89, 89]
+    assert PACKAGE + ".Account" in lines[20]
+    assert [len(lines[i - 1]) for i in (21, 57, 60)] == [184, 89, 89]
     assert (
         result.report["warnings"]
         == result.report["attempts"][-1]["warnings"]

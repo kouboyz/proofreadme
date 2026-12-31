@@ -55,9 +55,11 @@ def test_test_sources_do_not_override_skip_setting(tmp_path):
 - テスト用ソースの配置 [`src/test/java`](./src/test/java/)
 - JUnit Jupiter のテスト宣言 `trimsInput`
   [`src/test/java/demo/ImportTest.java`](./src/test/java/demo/ImportTest.java#L6)"""
+    assert not accepts("test", declarations)
+    declarations = declarations.split("\n- JUnit")[0]
     assert accepts("test", declarations)
     assert not accepts("test", "未確認です。")
-    assert not accepts("test", declarations.replace("#L6", "#L7"))
+    assert not accepts("test", declarations.replace("./src/", "./other/"))
     assert not accepts("test", declarations + "\n\nテスト成功")
     assert not accepts("test", LABEL + "```sh\nmvn test\n```")
 

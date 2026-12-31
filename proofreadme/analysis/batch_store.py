@@ -4,35 +4,12 @@ import re
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
-
 from ..models import Record, require_unique
 from . import extract
-from .evidence import EvidenceStore, Issue, digest, safe
+from .evidence import BatchFact, EvidenceStore, Issue, digest, safe
 from .scanner import scan
 
 COMPONENTS = {"input": "reader", "uppercase": "processor", "insert": "writer"}
-
-
-class BatchFact(Record):
-    id: str
-    kind: Literal[
-        "start",
-        "reader",
-        "processor",
-        "writer",
-        "chunk",
-        "input",
-        "uppercase",
-        "insert",
-    ]
-    module: str
-    file: str
-    line: int = Field(ge=1)
-    bean: str
-    values: list[str] = Field(min_length=1)
-    step_id: str | None
-    job_id: str | None
 
 
 class BatchStore(Record):
@@ -84,10 +61,18 @@ def identity(snapshot, fields):
 def analyze_flow(
     repo: Path, *, parent_cache: Path | None = None, maven_profile: str | None = None
 ) -> tuple[EvidenceStore, BatchStore]:
-    from .batch_flow import collect
-
     snapshot = scan(repo, parent_cache=parent_cache, maven_profile=maven_profile)
     store = extract(snapshot)
+    if store.batch_links:
+        return store, BatchStore(
+            snapshot=store.snapshot, facts=store.batch_links, unresolved=[]
+        )
+    return store, collect_flow(snapshot, store)
+
+
+def collect_flow(snapshot, store):
+    from .batch_flow import collect
+
     rows = {}
     issues = []
 
@@ -115,7 +100,7 @@ def analyze_flow(
         unresolved=sorted(issues, key=lambda i: (i.file, i.line or 0, i.reason)),
     )
     data.check(store)
-    return store, data
+    return data
 
 
 def verify_flow(

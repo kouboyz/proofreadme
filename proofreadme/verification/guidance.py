@@ -4,8 +4,15 @@ import re
 from collections import Counter, defaultdict
 
 from ..analysis.evidence import EvidenceStore, Execution, Fact
-from ..generation.commands import Omission, blocked_projects, omissions
+from ..generation.commands import (
+    Omission,
+    blocked_projects,
+    documented_example,
+    omissions,
+    reason_counts,
+)
 from ..generation.contract import Audit, Guidance, Instruction
+from ..generation.flow import component_caption, components
 
 
 def lines(text: str) -> list[str]:
@@ -181,12 +188,13 @@ def read_declarations(title: str, body: str, item: Omission) -> bool:
     ):
         return False
 
+    if not item.settings and not item.roots:
+        return not body
     labels = {
         "パッケージ形式の宣言": "packaging",
         "Java コンパイル対象の宣言（`target`）": "compiler_target",
         "Java コンパイル対象の宣言（`release`）": "compiler_release",
         "Java ソースレベルの宣言（`source`）": "compiler_source",
-        "JUnit Jupiter のテスト宣言": "junit_jupiter",
     }
     expected = [
         (
@@ -245,6 +253,25 @@ def commands(
         if status is not None:
             return status and not selected and not rows
     fallback = [] if guidance.executions else omissions(store, section, rows)
+    if example := documented_example(store, section, rows, fallback):
+        return not selected and body.splitlines() == [
+            "既存 README の記載例（プロファイル未確定・実行未確認）",
+            "",
+            "```sh",
+            example,
+            "```",
+        ]
+    if counts := reason_counts(rows, fallback):
+        lines = body.splitlines()
+        if selected or len(lines) != len(counts):
+            return False
+        for line, (reason, n) in zip(lines, counts.items(), strict=True):
+            prefix = f"- {n} モジュールで"
+            if not line.startswith(prefix) or not read_declarations(
+                line[len(prefix) :], "", Omission(".", reason, [], [])
+            ):
+                return False
+        return True
     if fallback:
         blocks = body.split("\n\n")
         for item in reversed(fallback):
@@ -311,6 +338,35 @@ def read_supplement(
 ) -> tuple[str, bool | None]:
     """Return the graph for further checks, or a complete section verdict."""
     guidance = audit.guidance
+    if section == "architecture" and (info := components(store, audit)):
+        if guidance.entries:
+            body, _, detail = body.rpartition("\n\n")
+            if not internal(detail, guidance):
+                return "", False
+        graph, _, caption = body.partition("\n\n")
+        if caption != component_caption(info):
+            return "", False
+        rows = graph.splitlines()
+        if rows[:2] != ["```mermaid", "flowchart LR"] or rows[-1:] != ["```"]:
+            return "", False
+        edges = rows[2:-1]
+        if info["jar"] and (
+            not edges
+            or edges.pop(0) != f'    m["{info["label"]}"] -->|Maven packaging| j["JAR"]'
+        ):
+            return "", False
+        if "step" in info:
+            if info["jar"] and (not edges or edges.pop() != "    m -->|Step| s"):
+                return "", False
+            match = re.fullmatch(
+                r'    f\["([^"]+)"\] -->\|Reader\| s\["([^"]+)"\]\n    s -->\|JDBC INSERT\| d\[\("DB: ([^"]+)"\)\]',
+                "\n".join(edges),
+            )
+            return "", bool(
+                match
+                and match.groups() == (info["source"], info["step"], info["table"])
+            )
+        return "", not edges
     if section == "architecture" and guidance.entries:
         graph, _, detail = body.rpartition("\n\n")
         if not internal(detail, guidance):

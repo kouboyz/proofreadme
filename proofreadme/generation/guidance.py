@@ -5,8 +5,16 @@ from pathlib import PurePosixPath
 
 from ..analysis.evidence import EvidenceStore, Execution, Fact, safe
 from .architecture_choice import order
-from .commands import Omission, commands, omissions, test_directories
+from .commands import (
+    Omission,
+    commands,
+    documented_example,
+    omissions,
+    reason_counts,
+    test_directories,
+)
 from .contract import Audit, Citation, Exclusion, Guidance
+from .flow import component_caption, components
 
 
 def collect(store: EvidenceStore, *, executed: bool) -> Guidance:
@@ -150,7 +158,7 @@ def wrap_command(command: str) -> str:
     return "\n".join([*lines, command[start:]])
 
 
-def declarations(item: Omission) -> str:
+def notice(item: Omission) -> str:
     """A literal declaration is not necessarily the effective Maven setting."""
     cause = {
         "unresolved_profile": "実行プロファイルを確定できない",
@@ -165,12 +173,15 @@ def declarations(item: Omission) -> str:
     }[item.reason]
     scope = f"`{item.module}` は" if item.module != "." else ""
     notice = f"{scope}{cause}ため、コマンドは未掲載です（実行未確認）。"
+    return notice
+
+
+def declarations(item):
     labels = {
         "packaging": "パッケージ形式の宣言",
         "compiler_target": "Java コンパイル対象の宣言（`target`）",
         "compiler_release": "Java コンパイル対象の宣言（`release`）",
         "compiler_source": "Java ソースレベルの宣言（`source`）",
-        "junit_jupiter": "JUnit Jupiter のテスト宣言",
     }
     citations = [
         bullet("テスト用ソースの配置", f"[`{root}`](./{root}/)") for root in item.roots
@@ -180,7 +191,7 @@ def declarations(item: Omission) -> str:
         if site.property_file:
             parts.extend(["参照先", link(site.property_file, site.property_line)])
         citations.append(bullet(*parts))
-    return notice + "\n\n" + "\n".join(citations)
+    return notice(item) + "\n\n" + "\n".join(citations)
 
 
 def instructions(
@@ -199,6 +210,13 @@ def instructions(
             f"- `{run.module}` の CI はテスト {run.command.tests_skipped} 件をスキップしました。"
         )
     fallback = [] if run else omissions(store, section, rows)
+    if example := documented_example(store, section, rows, fallback):
+        return f"既存 README の記載例（プロファイル未確定・実行未確認）\n\n```sh\n{example}\n```"
+    if counts := reason_counts(rows, fallback):
+        return "\n".join(
+            f"- {n} モジュールで" + notice(Omission(".", reason, [], []))
+            for reason, n in counts.items()
+        )
     if not rows:
         if not fallback:
             parts.append(outcome(section, audit, facts, "未確認です。"))
@@ -233,10 +251,30 @@ def supplement(
     standalone: bool,
 ) -> str:
     if section == "architecture":
+        info = components(store, audit)
+        if info:
+            graph = ["```mermaid", "flowchart LR"]
+            if info["jar"]:
+                graph.append(f'    m["{info["label"]}"] -->|Maven packaging| j["JAR"]')
+            if "step" in info:
+                graph.append(
+                    f'    f["{info["source"]}"] -->|Reader| s["{info["step"]}"]'
+                )
+                graph.append(f'    s -->|JDBC INSERT| d[("DB: {info["table"]}")]')
+                if info["jar"]:
+                    graph.append("    m -->|Step| s")
+            body = "\n".join(
+                [
+                    *graph,
+                    "```",
+                    "",
+                    component_caption(info),
+                ]
+            )
         if not audit.guidance.entries:
             return body
         rows = "\n".join(architecture_rows(audit))
-        return body + "\n\n" + rows if audit.sections.architecture else rows
+        return body + "\n\n" + rows if audit.sections.architecture or info else rows
     if section in {"build", "test"}:
         return instructions(store, section, audit, facts, standalone)
     return body

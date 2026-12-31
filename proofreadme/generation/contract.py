@@ -85,7 +85,7 @@ class Instruction(Command):
 class Guidance(Record):
     """Additional citations. Never count these as verified runs or diagrams."""
 
-    version: Literal["guidance-2"] = "guidance-2"
+    version: Literal["guidance-3"] = "guidance-3"
     commands: list[Instruction]
     projects: list[Citation]
     settings: list[Setting]

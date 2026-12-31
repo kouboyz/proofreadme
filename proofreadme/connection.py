@@ -9,7 +9,7 @@ import pydantic_ai
 from anthropic import AsyncAnthropic
 from openai import AsyncOpenAI
 from pydantic import BaseModel
-from pydantic_ai import Agent, PromptedOutput
+from pydantic_ai import Agent, NativeOutput, PromptedOutput
 from pydantic_ai.exceptions import (
     ModelRequestTimeout,
     ModelTimeoutError,
@@ -70,6 +70,16 @@ def _model(provider, name, base_url, key, http, timeout):
 
 
 async def _ask(provider, model, base_url, key, system, prompt, output, timeout):
+    decode = None
+    from .generation.descriptions import Reply
+
+    if provider == "ollama" and output is Reply:
+        from .generation.menu import SYSTEM, menu, selection_schema
+
+        request = json.loads(prompt)
+        if "draft" in request and request["selected"] is not None:
+            prompt, decode = menu(request)
+            system, output = SYSTEM, selection_schema(request)
     messages = provider == "anthropic"
     endpoint = httpx2.URL(
         base_url.rstrip("/") + ("/v1/messages" if messages else "/chat/completions")
@@ -109,7 +119,7 @@ async def _ask(provider, model, base_url, key, system, prompt, output, timeout):
     ) as http:
         agent = Agent(
             _model(provider, model, base_url, key, http, timeout),
-            output_type=PromptedOutput(output),
+            output_type=NativeOutput(output) if decode else PromptedOutput(output),
             instructions=system,
             retries=0,
         )
@@ -119,7 +129,7 @@ async def _ask(provider, model, base_url, key, system, prompt, output, timeout):
             # PromptedOutput validates the type but JSON decoding can discard
             # repeated keys. Keep the same strict wire format as staged replay.
             json.loads(result.response.text, object_pairs_hook=unique_keys)
-            return result.output
+            return decode(result.output) if decode else result.output
         except (
             ModelTimeoutError,
             ModelRequestTimeout,
