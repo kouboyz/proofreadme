@@ -163,3 +163,93 @@ def test_partial_evidence_stays_with_one_module(tmp_path):
     )
     store.directories.remove("alpha/src/test/resources/features")
     assert not trace(scan(tmp_path), store)
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        ("writer.writeFile(out, row)", "writer.writeFile(row = another, row)"),
+        ("writer.writeFile(out, row)", "(row = another).writeFile(out, row)"),
+        ("for (Product", "rows.add(rows.size()); for (Product"),
+    ],
+)
+def test_modified_query_result_does_not_prove_an_export(tmp_path, old, new):
+    sample(tmp_path, SOURCE.replace(old, new))
+    store, _, _, md = draft(tmp_path)
+    (call,) = next(iter(store.io_calls.values()))
+    assert call.flow is None
+    assert "[`writeFile`]" in md and "差分ファイル" not in md
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        SOURCE.replace("part++)", "part++, part++)"),
+        SOURCE.replace("part", "department").replace("PARTS", "DEPARTMENTS"),
+    ],
+)
+def test_unsupported_loop_keeps_only_the_proven_export(tmp_path, code):
+    sample(tmp_path, code)
+    md = draft(tmp_path)[-1]
+    assert "8区分" not in md and "商品情報を取得" in md
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"name": "readFile"},
+        {"query_line": 99},
+        {"subject": "社外秘顧客情報"},
+    ],
+)
+def test_reject_inconsistent_stored_export(tmp_path, change):
+    from pydantic import ValidationError
+
+    from proofreadme.analysis.evidence import EvidenceStore
+
+    sample(tmp_path)
+    store = extract(scan(tmp_path))
+    data = store.model_dump()
+    assert EvidenceStore.model_validate(data) == store
+    (call,) = next(iter(data["io_calls"].values()))
+    if "name" in change:
+        call.update(change)
+    else:
+        call["flow"].update(change)
+    with pytest.raises(ValidationError):
+        EvidenceStore.model_validate(data)
+
+
+@pytest.mark.parametrize("flag", [" true ", "TRUE"])
+def test_second_default_profile_is_not_hidden_by_formatting(tmp_path, flag):
+    sample(tmp_path)
+    pom = tmp_path / "pom.xml"
+    other = (
+        f"<profile><id>other</id><activation><activeByDefault>{flag}</activeByDefault>"
+        "</activation></profile>"
+    )
+    pom.write_text(pom.read_text().replace("</profiles>", other + "</profiles>"))
+    assert "-Plocal" not in draft(tmp_path)[-1]
+
+
+def test_local_test_example_respects_padded_plugin_name(tmp_path):
+    sample(
+        tmp_path,
+        extra="<build><plugins><plugin><artifactId> maven-surefire-plugin </artifactId>"
+        "<configuration><skipTests>true</skipTests></configuration>"
+        "</plugin></plugins></build>",
+    )
+    md = draft(tmp_path)[-1]
+    assert "-Plocal package" in md and "-Plocal test" not in md
+
+
+@pytest.mark.parametrize("group", ["demo", "external"])
+def test_local_profile_must_not_link_sibling_projects(tmp_path, group):
+    sample(
+        tmp_path / "alpha",
+        extra=f"<dependencies><dependency><groupId>{group}</groupId>"
+        "<artifactId>beta</artifactId><version>1</version></dependency></dependencies>",
+    )
+    sample(tmp_path / "beta")
+    md = draft(tmp_path)[-1]
+    assert ("-Plocal" in md) == (group == "external")

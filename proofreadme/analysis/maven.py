@@ -1481,7 +1481,7 @@ def extract_maven(
             )
         if src.usage == "build" and project.profiles.selected and safe(project.gav):
             out.profile_modules.add(module)
-        if plan := lifecycle(project, snapshot):
+        if plan := lifecycle(project, snapshot, by_ga.keys()):
             out.lifecycles.append(plan)
         out.settings.extend(sites.packaging(project))
         java_version(project, out, sites)

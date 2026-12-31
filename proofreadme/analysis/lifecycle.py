@@ -13,6 +13,7 @@ from ..models import Record
 from .safety import safe
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from xml.etree.ElementTree import Element
 
     from .maven import Project
@@ -360,7 +361,9 @@ def _bindings(project: Project, plugins, sources: list[LifecycleSource]) -> _Bin
     return state
 
 
-def lifecycle(project: Project, snapshot: Snapshot) -> Lifecycle | None:
+def lifecycle(
+    project: Project, snapshot: Snapshot, local_projects: Collection[str] = ()
+) -> Lifecycle | None:
     """Return a phase binding. Default test still requires independent test evidence."""
     from .maven import field
     from .records import relative
@@ -402,7 +405,7 @@ def lifecycle(project: Project, snapshot: Snapshot) -> Lifecycle | None:
             ),
             profile=profile,
             reason=reason,
-            local_example=local_example(project, snapshot)
+            local_example=local_example(project, snapshot, local_projects)
             if reason == "unresolved_profile"
             else None,
             sources=sources,
@@ -440,30 +443,49 @@ def lifecycle(project: Project, snapshot: Snapshot) -> Lifecycle | None:
     return result(reason="skipped")
 
 
-def local_example(project, snapshot):
+def local_example(project, snapshot, local_projects):
     """A declaration-only example, never an effective profile or a CI result."""
+    from .maven import dependency_key, local_name
+
     if snapshot.maven_profile or snapshot.maven_overrides or snapshot.wrappers:
         return None
     rows = project.xml.findall("profiles/profile")
-    ids = [r.findtext("id") for r in rows]
-    defaults = [r for r in rows if r.findtext("activation/activeByDefault") == "true"]
+    ids = [(r.findtext("id") or "").strip() for r in rows]
+    defaults = [
+        r
+        for r in rows
+        if (r.findtext("activation/activeByDefault") or "").strip().lower() == "true"
+    ]
     if (
         len(defaults) != 1
-        or defaults[0].findtext("id") != "local"
+        or (defaults[0].findtext("id") or "").strip() != "local"
         or len(defaults[0].find("activation")) != 1
         or len(set(ids)) != len(ids)
         or any(
-            len(r.findall("id")) != 1 or len(r.findall("activation")) > 1 for r in rows
+            len(r.findall("id")) != 1
+            or len(r.findall("activation")) > 1
+            or len(r.findall("activation/activeByDefault")) > 1
+            for r in rows
         )
         or not all(ids)
         or len(project.xml.findall("profiles")) != 1
     ):
         return None
+    # Unselected profile dependencies do not contribute ordinary depends_on facts.
+    if len(local_projects) > 1:
+        try:
+            if any(
+                dependency_key(node, project) in local_projects
+                for node in defaults[0].findall("dependencies/dependency")
+            ):
+                return None
+        except ValueError:
+            return None
     tests = True
     for owner in project.lineage():
-        if (
-            owner is not project
-            and owner.xml.find("profiles/profile[id='local']") is not None
+        if owner is not project and any(
+            (p.findtext("id") or "").strip() == "local"
+            for p in owner.xml.findall("profiles/profile")
         ):
             return None
         for layer in [owner.xml, *owner.xml.findall("profiles/profile")]:
@@ -481,8 +503,8 @@ def local_example(project, snapshot):
             for plugin in layer.findall("build/plugins/plugin") + layer.findall(
                 "build/pluginManagement/plugins/plugin"
             ):
-                if plugin.findtext("artifactId") in PLUGINS and (
-                    any(n.tag in SKIPS for n in plugin.iter())
+                if (plugin.findtext("artifactId") or "").strip() in PLUGINS and (
+                    any(local_name(n) in SKIPS for n in plugin.iter())
                     or plugin.find("executions") is not None
                 ):
                     tests = False

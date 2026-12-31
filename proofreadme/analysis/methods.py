@@ -88,6 +88,14 @@ class FileCall(Record):
     flow: ExportFlow | None = Field(default=None, exclude_if=lambda v: v is None)
     line: int = Field(ge=1)
 
+    @model_validator(mode="after")
+    def check_flow(self):
+        if self.flow and (
+            not self.name.startswith("write") or self.flow.query_line > self.line
+        ):
+            raise ValueError("inconsistent export flow")
+        return self
+
 
 def file_calls(body):
     from .java_names import TYPE_DECLARATIONS, children, line, text
