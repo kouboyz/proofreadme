@@ -8,6 +8,7 @@ from ..generation.commands import (
     Omission,
     blocked_projects,
     documented_example,
+    local_instruction,
     omissions,
     reason_counts,
 )
@@ -260,6 +261,8 @@ def commands(
             example,
             "```",
         ]
+    if local := local_instruction(store, section, rows, guidance.executions):
+        return not selected and body == local
     fallback = [] if guidance.executions else omissions(store, section, rows)
     if counts := reason_counts(rows, fallback):
         lines = body.splitlines()

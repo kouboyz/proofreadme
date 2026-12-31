@@ -6,6 +6,7 @@ from typing import Literal, get_args
 from pydantic import Field, model_validator
 
 from ..models import Record
+from .exports import ExportFlow, export_flow
 
 VERBS = {
     "read": "読み込み",
@@ -84,7 +85,16 @@ class FileCall(Record):
     """A syntactic call site. Neither the receiver type nor any argument is retained."""
 
     name: FileMethod
+    flow: ExportFlow | None = Field(default=None, exclude_if=lambda v: v is None)
     line: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def check_flow(self):
+        if self.flow and (
+            not self.name.startswith("write") or self.flow.query_line > self.line
+        ):
+            raise ValueError("inconsistent export flow")
+        return self
 
 
 def file_calls(body):
@@ -106,6 +116,12 @@ def file_calls(body):
                 token = node.child_by_field_name("name")
                 name = text(token)
                 if name in FILE_METHODS and name not in found:
-                    found[name] = FileCall(name=name, line=line(token))
+                    found[name] = FileCall(
+                        name=name,
+                        line=line(token),
+                        flow=export_flow(node, body)
+                        if name.startswith("write")
+                        else None,
+                    )
             stack.extend(reversed(children(node)))
     return list(found.values())

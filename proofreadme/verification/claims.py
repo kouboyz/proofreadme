@@ -10,8 +10,10 @@ from ..generation.contract import Audit, in_scope
 from ..generation.draft import (
     entry_feature,
     entry_summary,
+    export_phrases,
     io_feature,
     io_overview,
+    java_tree,
     technology_summary,
     technology_text,
 )
@@ -142,6 +144,8 @@ def feature_list(
     chosen: list[Fact],
     refs: dict[str, Evidence],
     store: EvidenceStore | None,
+    *,
+    ai: bool = False,
 ) -> bool:
     items = body.removeprefix("- ").split("\n- ")
     if not body.startswith("- ") or len(items) != len(chosen):
@@ -152,7 +156,7 @@ def feature_list(
             # A root class's description may be a suffix of a child module's item.
             # Match the complete item against its own source, including the link.
             if io := io_feature(fact, store):
-                if item != io:
+                if item != io and not (ai and item in export_phrases(fact, store)):
                     return False
                 continue
             if item == (entry_feature(fact, store) or batch_feature(fact, store)):
@@ -381,7 +385,13 @@ def read_claims(
                 or store.method_sites
                 or store.io_calls
             )
-            valid = feature_list(body, chosen, refs, store if hints else None)
+            valid = feature_list(
+                body,
+                chosen,
+                refs,
+                store if hints else None,
+                ai=audit.policy_version == "verified-ai-1",
+            )
         elif section == "overview":
             if audit.policy_version == "verified-ai-1" and body.endswith(
                 "の HTTP マッピングを定義しています。"
@@ -392,6 +402,14 @@ def read_claims(
                 valid = True
             if audit.policy_version == "verified-ai-1":
                 sentence = body.replace("\n", " ")
+                summary = io_overview(chosen, store)
+                if (
+                    summary
+                    and summary.endswith("に出力します。")
+                    and sentence
+                    == summary.removesuffix("に出力します。") + "に書き出します。"
+                ):
+                    valid = True
                 if (summary := entry_summary(store)) and sentence in {
                     summary,
                     summary.replace("Java の実行入口は", "処理の入口は"),
@@ -428,6 +446,10 @@ def read_claims(
                 body, [refs[f.evidence_id].technology for f in chosen], files
             )
         elif section == "tree":
+            if audit.guidance and (layout := java_tree(store, chosen)):
+                if body != layout:
+                    invalid.add(section)
+                continue
             valid = (check_tree if audit.guidance else tree)(
                 body, [refs[f.evidence_id] for f in chosen]
             )

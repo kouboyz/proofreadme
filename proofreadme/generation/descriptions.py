@@ -15,6 +15,7 @@ from .contract import FEATURE_LIMIT
 from .draft import (
     entry_feature,
     entry_summary,
+    export_phrases,
     io_feature,
     io_overview,
     technology_summary,
@@ -184,6 +185,10 @@ def build_request(
             text = overview([facts[i] for i in ids], store)
             if not layout and (io := io_overview([facts[i] for i in ids], store)):
                 options = [option(Passage(io, ids))]
+                if io.endswith("に出力します。"):
+                    options[0]["alternatives"].append(
+                        io.removesuffix("に出力します。") + "に書き出します。"
+                    )
             elif not layout and (summary := entry_summary(store)):
                 ids = list(dict.fromkeys([*ids, store.entries[0].id]))
                 options = [option(Passage(summary, ids))]
@@ -230,6 +235,9 @@ def build_request(
                     )
                 if not layout and not ref.main_flow and (io := io_feature(fact, store)):
                     choice = option(Passage(io, [fact.id]), candidate=i)
+                    if variants := export_phrases(fact, store):
+                        choice["alternatives"] = [v for v in variants if v != io]
+                        choice["summarize"] = True
                 if repo is None and ref.main_flow:
                     # The independent flow checker requires the exact linked steps.
                     choice["alternatives"] = []
