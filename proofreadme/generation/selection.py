@@ -128,13 +128,22 @@ def spread(candidates: list[Fact]) -> list[Fact]:
     counts = Counter()
     # Count the protected operations before breaking any ties. A module
     # represented by its Job need not consume a tied HTTP slot as well.
-    route = next((f for f in candidates if parameterized_route(f)), None)
+    jobs = [f for f in candidates if f.fact_type == "job"]
+    http_modules = {f.module for f in candidates if f.fact_type == "endpoint"}
+    # If possible, represent a module reachable only through its Job.
+    # Otherwise allow the reserved route to break ties between Jobs.
+    job_modules = {f.module for f in jobs}
+    preferred = (job_modules - http_modules) or job_modules
+    route = min(
+        (f for f in candidates if parameterized_route(f)),
+        key=lambda f: preferred == {f.module},
+        default=None,
+    )
     if route:
         chosen.append(route)
         counts[route.module] += 1
-    jobs = [f for f in candidates if f.fact_type == "job"]
     if jobs:
-        job = min(jobs, key=lambda f: counts[f.module])
+        job = min(jobs, key=lambda f: (f.module not in preferred, counts[f.module]))
         chosen.append(job)
         counts[job.module] += 1
 

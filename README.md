@@ -79,9 +79,16 @@ proofreadme generate
 [監査記録](docs/generation.md#モジュールの選定と掲載率)で、どのモジュールに候補があり、何件を紹介できたか確認できます。
 
 Java のソースや Maven の設定を静的に解析します。対象のコードやビルドは実行しません。
+開発版では、[Java のファイル変換例](fixtures/phase7/java-main/source/src/main/java/demo/Export.java)のように、
+`main` から読み取り、変換、書き込みまでをたどれた公開クラスには「主要機能」で処理の説明が付きます。
+[出典と対応範囲](development.md#java-の-main-からファイル変換をたどる)も確認できます。
 ビルドやテストの CI 実行記録がない場合、該当欄は「未確認」になります。
 `missing` は未確認の項目（独自書式では要確認の行番号）、`unresolved` は解析で解決できなかった件数です。
 [保存先と終了コードの詳細](development.md#phase-7aの再現手順)も参照してください。
+
+開発版の `verify-readme` では、ファイル名の問題、UTF-8 の読み取り失敗、Java の参照先の
+曖昧さを `diagnostics` で区別できます。原因ごとの件数や影響する用途を調べるには
+[入力診断の読み方](docs/verification.md#入力診断の読み方)を参照してください。
 
 この開発版で公開候補を検証するときは、対象外で管理した取得記録を `generate --context` に渡します。
 検証時も同じ記録を別途指定し、`verify-readme --from-dir` の `publication.decision` を確認します。

@@ -326,3 +326,17 @@ def test_context_proposal_from_cli_preserves_protected_features(
         publication(verify(project, key, out, info["ai_digest"]))["decision"]
         == "COMPLETE"
     )
+
+
+def test_java_main_and_other_features_are_checked_together(
+    project, monkeypatch, syntax
+):
+    from pathlib import Path
+
+    source = Path("fixtures/phase7/java-main/source/src/main/java/demo/Export.java")
+    shutil.copyfile(source, project / "common/src/main/java/demo/Export.java")
+    key, out, info = propose(project, monkeypatch)
+    result = verify(project, key, out, info["ai_digest"])
+    assert "upper.txt" in (out / "README.md").read_text()
+    assert publication(result)["decision"] == "COMPLETE"
+    assert "upper.txt" in syntax[0][0]

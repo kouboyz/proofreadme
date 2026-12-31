@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from typing import Literal, Self
 
 from pydantic import Field, model_validator
@@ -38,10 +39,16 @@ class SourceFile(Record):
     build_tool: str | None = None
 
 
+InputTarget = Literal["java", "csv", "file", "directory", "link", "special", "unknown"]
+
+
 class Issue(Record):
     file: Text
     reason: Text
     line: int | None = None
+    # Name and entry failures do not have an ordinary file inventory record.
+    target: InputTarget | None = Field(default=None, exclude_if=lambda v: v is None)
+    usage: FileUsage | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 MAX_PARENT_DEPTH = 48
@@ -99,6 +106,50 @@ class Fact(Claim):
     evidence_id: Text
 
 
+def main_path(value: str) -> bool:
+    return safe(value) and bool(
+        re.fullmatch(
+            r"[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*", value
+        )
+    )
+
+
+class FileAccess(Record):
+    call_line: int = Field(ge=1)
+    path_line: int = Field(ge=1)
+    path: str | None
+
+    @model_validator(mode="after")
+    def check_path(self) -> Self:
+        if self.path is not None and not main_path(self.path):
+            raise ValueError("invalid file literal")
+        return self
+
+
+class StringTransform(Record):
+    call_line: int = Field(ge=1)
+    method: str = Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
+    declaration_line: int = Field(ge=1)
+    operation_line: int = Field(ge=1)
+    operation: Literal["toUpperCase", "toLowerCase", "trim", "strip"]
+
+    @model_validator(mode="after")
+    def check_name(self) -> Self:
+        if not safe(self.method):
+            raise ValueError("invalid method")
+        return self
+
+
+class MainFlow(Record):
+    """Physical sites in the cited production Java class, all in the same file."""
+
+    version: Literal["java-main-1"] = "java-main-1"
+    entry_line: int = Field(ge=1)
+    input: FileAccess
+    transform: StringTransform
+    output: FileAccess
+
+
 class Evidence(Record):
     id: Text
     file: Text
@@ -107,6 +158,7 @@ class Evidence(Record):
     extractor: Extractor
     version: Text
     technology: Text | None = None
+    main_flow: MainFlow | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 def fact_id(repository: str, claim: Claim, file: str, symbol: str) -> str:
@@ -124,10 +176,12 @@ def evidence_id(
     extractor: Extractor,
     version: str,
     technology: str | None,
+    main_flow: MainFlow | None = None,
 ) -> str:
-    return "e_" + digest(
-        [repository, snapshot, file, line, symbol, extractor, version, technology]
-    )
+    fields = [repository, snapshot, file, line, symbol, extractor, version, technology]
+    if main_flow is not None:
+        fields.append(main_flow.model_dump())
+    return "e_" + digest(fields)
 
 
 class EvidenceStore(Record):
@@ -146,6 +200,9 @@ class EvidenceStore(Record):
     facts: list[Fact]
     evidence: list[Evidence]
     unresolved: list[Issue]
+    excluded_inputs: list[Issue] = Field(
+        default_factory=list, exclude_if=lambda items: not items
+    )
 
     @model_validator(mode="after")
     def references(self) -> Self:
@@ -179,10 +236,21 @@ class EvidenceStore(Record):
                 ref.extractor,
                 ref.version,
                 ref.technology,
+                ref.main_flow,
             ):
                 raise ValueError("inconsistent evidence ID")
         for fact in self.facts:
             ref = refs[fact.evidence_id]
+            if ref.main_flow is not None:
+                if not (
+                    ref.extractor == "java"
+                    and ref.line is not None
+                    and fact.usage == "production"
+                    and fact.fact_type == "java_type"
+                    and fact.relation == "declares_class"
+                ):
+                    raise ValueError("invalid main flow owner")
+                MainFlow.model_validate(ref.main_flow.model_dump())
             if fact.id != fact_id(self.repository, fact, ref.file, ref.symbol):
                 raise ValueError("inconsistent fact ID")
         return self
@@ -281,6 +349,7 @@ class Collector:
         scope: str | None = None,
         command: Execution | Command | None = None,
         technology: str | None = None,
+        main_flow: MainFlow | None = None,
     ) -> None:
         if not safety.safe_fields(
             source.file, extractor, relation, symbol, subject, target
@@ -310,6 +379,7 @@ class Collector:
             extractor,
             version,
             technology,
+            main_flow,
         )
         self.evidence[eid] = Evidence(
             id=eid,
@@ -319,5 +389,6 @@ class Collector:
             extractor=extractor,
             version=version,
             technology=technology,
+            main_flow=main_flow,
         )
         self.facts[fid] = Fact(id=fid, evidence_id=eid, **claim.model_dump())

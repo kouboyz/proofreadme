@@ -4,7 +4,7 @@ import re
 from collections import Counter
 from pathlib import PurePosixPath
 
-from ..analysis.evidence import Evidence, EvidenceStore, Fact
+from ..analysis.evidence import Evidence, EvidenceStore, Fact, MainFlow
 from ..analysis.records import parse_xml
 from ..generation.contract import Audit, in_scope
 from ..generation.render import UNKNOWN
@@ -103,18 +103,50 @@ def phrase(text: str, f: Fact, module: str | None, parent: str | None) -> bool:
     )
 
 
-def feature_list(body: str, chosen: list[Fact]) -> bool:
-    lines = body.splitlines()
-    return len(lines) == len(chosen) and all(
-        line.startswith("- ")
-        and phrase(
-            line[2:],
-            f,
-            "の" if f.module != "." else None,
-            "に" if f.relation == "has_step" else None,
-        )
-        for line, f in zip(lines, chosen, strict=True)
+def main_details(body: str, flow: MainFlow) -> bool:
+    # Read back the full continuation, including both ends of the transformation.
+    operation = {
+        "toUpperCase": "大文字に変換します。",
+        "toLowerCase": "小文字に変換します。",
+        "trim": "`String.trim` に渡して前後の空白を取り除きます。",
+        "strip": "`String.strip` に渡して前後の空白を取り除きます。",
+    }[flow.transform.operation]
+    source = (
+        f"`{flow.input.path}` から文字列を読み取ります。"
+        if flow.input.path
+        else "入力ファイルは未確認です。"
     )
+    destination = (
+        f"変換結果を `{flow.output.path}` に書き込みます。"
+        if flow.output.path
+        else "出力ファイルは未確認です。"
+    )
+    return body.replace("\n  ", " ") == (
+        f"入口は `main` です。{source} "
+        f"`{flow.transform.method}` で読み取った文字列を{operation} {destination}"
+    )
+
+
+def feature_list(body: str, chosen: list[Fact], refs: dict[str, Evidence]) -> bool:
+    items = body.removeprefix("- ").split("\n- ")
+    if not body.startswith("- ") or len(items) != len(chosen):
+        return False
+    for item, fact in zip(items, chosen, strict=True):
+        label, sep, details = item.partition("\n  ")
+        if not phrase(
+            label,
+            fact,
+            "の" if fact.module != "." else None,
+            "に" if fact.relation == "has_step" else None,
+        ):
+            return False
+        flow = refs[fact.evidence_id].main_flow
+        if flow:
+            if not main_details(details, flow):
+                return False
+        elif sep:
+            return False
+    return True
 
 
 def overview(body: str, chosen: list[Fact], store: EvidenceStore) -> bool:
@@ -226,7 +258,7 @@ def command(body: str, section: str, f: Fact, audit: Audit) -> bool:
 
 def checked_phrasing(body, chosen):
     """Strip only approved sentence endings before reading the full feature list."""
-    lines = body.splitlines()
+    lines = body.split("\n- ")
     if len(lines) != len(chosen):
         return body
     for index, fact in enumerate(chosen):
@@ -240,7 +272,7 @@ def checked_phrasing(body, chosen):
             if lines[index].endswith(suffix):
                 lines[index] = lines[index][: -len(suffix)]
                 break
-    return "\n".join(lines)
+    return "\n- ".join(lines)
 
 
 def read_claims(
@@ -275,7 +307,7 @@ def read_claims(
         elif section == "features":
             if audit.policy_version == "verified-ai-1":
                 body = checked_phrasing(body, chosen)
-            valid = feature_list(body, chosen)
+            valid = feature_list(body, chosen, refs)
         elif section == "overview":
             if audit.policy_version == "verified-ai-1" and body.endswith(
                 "の HTTP マッピングを定義しています。"

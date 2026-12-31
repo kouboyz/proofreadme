@@ -1,11 +1,19 @@
-"""Project one uniquely wired Step into independently cited sections."""
+"""Project one uniquely identified flow into independently cited sections."""
 
 from dataclasses import dataclass
 
 from ..analysis.batch_store import COMPONENTS, BatchStore
-from ..analysis.evidence import EvidenceStore
+from ..analysis.evidence import EvidenceStore, MainFlow
 
-LABELS = {"input": "入力", "transform": "変換", "output": "出力"}
+SPRING_LABELS = {"input": "入力", "transform": "変換", "output": "出力"}
+
+LABELS = {"entry": "入口", **SPRING_LABELS}
+OPERATIONS = {
+    "toUpperCase": "大文字に変換します。",
+    "toLowerCase": "小文字に変換します。",
+    "trim": "`String.trim` に渡して前後の空白を取り除きます。",
+    "strip": "`String.strip` に渡して前後の空白を取り除きます。",
+}
 
 
 @dataclass(frozen=True)
@@ -14,8 +22,44 @@ class Passage:
     ids: list[str]
 
 
+def main_text(flow: MainFlow) -> dict[str, str]:
+    step = flow.transform
+    result = {
+        "entry": "入口は `main` です。",
+        "transform": f"`{step.method}` で読み取った文字列を{OPERATIONS[step.operation]}",
+    }
+    if flow.input.path:
+        result["input"] = f"`{flow.input.path}` から文字列を読み取ります。"
+    if flow.output.path:
+        result["output"] = f"変換結果を `{flow.output.path}` に書き込みます。"
+    return result
+
+
+def main_passages(store: EvidenceStore, data: BatchStore) -> dict[str, Passage]:
+    owners = [e for e in store.evidence if e.main_flow]
+    if len(owners) != 1 or data.facts or data.unresolved:
+        return {}
+    ref = owners[0]
+    owner = next(f for f in store.facts if f.evidence_id == ref.id)
+    texts = main_text(ref.main_flow)
+    texts["entry"] = f"入口は `{owner.object}` の `main` です。"
+    # Each citation points into a single hashed source record. Later
+    # statements also cite the preceding data dependencies, even for a
+    # dynamic (unpublished) path.
+    ids = [owner.id]
+    result = {}
+    for key in LABELS:
+        field = "entry_line" if key == "entry" else key
+        ids.append(f"{ref.id}#/main_flow/{field}")
+        if key in texts:
+            result[key] = Passage(texts[key], ids.copy())
+    return result
+
+
 def passages(store: EvidenceStore, data: BatchStore) -> dict[str, Passage]:
     data.check(store)
+    if any(e.main_flow for e in store.evidence):
+        return main_passages(store, data)
     starts = [row for row in data.facts if row.kind == "start"]
     if len(starts) != 1:
         return {}
