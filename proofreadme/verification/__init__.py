@@ -14,6 +14,7 @@ from ..managed import ChangeError, propose
 from .binding import Context, matches, trace
 from .bundle import read_bundle
 from .checks import Checks, check_bundle, check_execution, selection
+from .diagnostics import input_diagnostics
 from .syntax import SyntaxTools
 
 UNSAFE = {
@@ -165,6 +166,8 @@ def run_verification(
             "fallback": fallback,
         },
     }
+    if store and (store.unresolved or store.excluded_inputs):
+        report["diagnostics"] = input_diagnostics(store)
     if accepted and changes is not None:
         report["changes"] = changes
     return Result(

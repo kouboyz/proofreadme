@@ -121,6 +121,31 @@ cmp reports/analysis.json reports/analysis-repeat.json
 `uv run pytest tests/test_analysis.py -k 'inherited or invalid_child_property'`
 を実行します。子が上書きした版とscope、兄弟モジュールの独立性、直接指定の優先、未解決時の保留を検査します。
 
+### 入力診断と同名型の再現手順
+
+合成ソースの一時コピーで `analyze` と `verify-readme` の診断を照合します。
+次の検査は外部の構文検査を模擬し、モデルやネットワークを使いません。
+
+```sh
+uv run --locked --offline pytest -q tests/test_input_diagnostics.py \
+  tests/test_analysis_security.py tests/test_java_safety.py \
+  tests/test_maven_production_sources.py tests/test_verification.py \
+  tests/test_publication.py tests/test_publication_report.py
+```
+
+- `src/test/data/sample 01.csv` は、単独の通常ファイルで名前の問題が単語間の半角空白だけなら
+  読み込まずに対象外として記録します。同じ場所にリンク、FIFO、種別不明の項目や
+  読めない Java ソースがあれば `REJECT` です。従来の安全性テストにあった `pipe.java` も
+  通常ファイルではないため、ハードリンクとは別に `unsafe_file` を 1 件数えます。
+- 合成 `reactor` で `api` が直接依存するローカルモジュールは `common` だけです。
+  `batch` にも同じ完全修飾名の型を置いたとき、参照先は `common` と確定します。
+  従来の生成物と本番パッケージの区別を検査する負例では、
+  一時コピーに `api` から `batch` への依存を加え、両方の本番型が見えれば `REJECT` になることを確かめます。
+  追加依存を外すと、実行証跡がある合成例は `COMPLETE` に戻ります。
+
+[入力診断の読み方](docs/verification.md#入力診断の読み方)と
+[Java の参照先を絞る条件](docs/architecture.md#javaの同名型を探す範囲)も参照してください。
+
 ### Phase 2の評価を拡張する手順
 
 1. `fixtures/analysis/manifest.json` にケースを追加して版を更新します。

@@ -205,6 +205,18 @@ def test_package_below_source_root_cannot_hide_a_duplicate(tmp_path, root, packa
 @pytest.mark.usefixtures("pipeline_syntax")
 def test_generated_tree_and_package_have_different_publication_outcomes(tmp_path):
     root = shutil.copytree(SOURCE, tmp_path / "repo")
+    # The original reactor exposes only common to api. Make both production
+    # definitions visible so that the generated-source distinction is tested.
+    api = root / "api/pom.xml"
+    original = api.read_text()
+    api.write_text(
+        original.replace(
+            "</dependencies>",
+            """<dependency><groupId>org.example</groupId>
+            <artifactId>ledger-jobs</artifactId><version>1.2.0</version>
+            </dependency></dependencies>""",
+        )
+    )
     build = root / "batch/pom.xml"
     build.write_text(
         build.read_text().replace("</project>", f"<build>{SRC}</build></project>")
@@ -226,6 +238,17 @@ def test_generated_tree_and_package_have_different_publication_outcomes(tmp_path
     result = run_verification(root, context(root))
     assert result.report["issues"] == ["extraction_gap"]
     assert publication(result)["decision"] == "REJECT" and not result.files
+
+    api.write_text(original)
+    result = run_verification(root, context(root))
+    assert publication(result)["decision"] == "COMPLETE"
+    refs = {ref.id: ref for ref in result.store.evidence}
+    assert [
+        (fact.module, fact.object)
+        for fact in result.store.facts
+        if fact.relation == "imports"
+        and refs[fact.evidence_id].symbol == "org.build.Value"
+    ] == [("api", "common")]
 
 
 def test_package_name_cannot_override_module_test_or_generated_root(tmp_path):
