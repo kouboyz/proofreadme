@@ -57,3 +57,40 @@ def test_diagnostics_count_only_rejected_names(tmp_path):
         "java": {"credential_marker": 1},
         "directory": {"path_limit": 1},
     }
+
+
+def test_counts_are_diagnostic_only(tmp_path):
+    repo = tmp_path / "source"
+    repo.mkdir()
+    (repo / "pom.xml").write_text("<project/>")
+    original = repo / "TokenData.txt"
+    original.touch()
+    before, after = tmp_path / "before", tmp_path / "after"
+    first = run(repo, before)
+    original.rename(repo / "SecretData.txt")
+    second = run(repo, after)
+    assert first["unsafe_names"] == {"file": {"token_marker": 1}}
+    assert second["unsafe_names"] == {"file": {"credential_marker": 1}}
+    assert first["unresolved"] == second["unresolved"]
+    for filename in ("evidence.json", "audit.json", "README.md"):
+        assert (before / filename).read_bytes() == (after / filename).read_bytes()
+
+
+def test_template_counts_each_rejected_input_once(tmp_path):
+    repo = tmp_path / "source"
+    repo.mkdir()
+    (repo / "Context.java").write_text("public class Context {}")
+    (repo / "Secret Token.txt").touch()
+    (repo / "MyToken.txt").touch()
+    (repo / "Other TOKEN.txt").touch()
+    blocked = repo / "blocked folder"
+    blocked.mkdir()
+    (blocked / "NestedToken.java").touch()
+    template = tmp_path / "template.md"
+    template.write_text("## 主要機能")
+    result = run(repo, tmp_path / "out", template=template)
+    assert result["unsafe_names"] == {
+        "file": {"credential_marker": 1, "token_marker": 2},
+        "directory": {"characters": 1},
+    }
+    assert result["unresolved"] == 4
