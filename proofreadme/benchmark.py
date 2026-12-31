@@ -131,6 +131,8 @@ def benchmark_evidence_digest(store: EvidenceStore) -> str:
                 "dependency_origins",
                 "batch_links",
                 "documented_commands",
+                "java_titles",
+                "public_members",
                 "io_calls",
                 "method_sites",
                 "maven_diagnostics",

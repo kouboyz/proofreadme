@@ -15,7 +15,7 @@ Java（実装言語）、Maven（ビルドと依存管理）、Spring MVC（HTTP
 
 ## 主要機能
 
-- `api` の HTTP マッピング `GET /accounts/{id}`
+- `api` の `GET /accounts/{id}` → [`Accounts.find`](../../../fixtures/analysis/reactor/source/api/src/main/java/demo/web/Accounts.java#L13)（メソッド名から検索と推定）
 - `batch` の Job `reconcileAccounts`
 - `batch` の Step `checkAccount`
 - `common` の公開レコード `demo.core.Account`

@@ -143,8 +143,7 @@ def test_remove_one_bean(original, source, delete_job, removed, kept):
 
 def test_comment_moves_locations_only(original, source):
     replace(source / API, "@RestController", "// unrelated\n@RestController")
-    result, _ = compare(original, source)
-    assert result.files == original.files
+    result, _ = compare(original, source, "features")
     assert [f.id for f in result.store.facts] == [f.id for f in original.store.facts]
 
     def line(store):
@@ -153,6 +152,12 @@ def test_comment_moves_locations_only(original, source):
         )
 
     assert line(result.store) == line(original.store) + 1
+    before = original.files["README.md"]
+    old = f"{API}#L{line(original.store)}"
+    assert before.count(old) == 1
+    assert result.files["README.md"] == before.replace(
+        old, f"{API}#L{line(result.store)}"
+    )
 
 
 def test_directory_enumeration_order(monkeypatch):

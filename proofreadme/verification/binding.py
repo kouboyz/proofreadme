@@ -147,6 +147,8 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
         replay.sorted_settings() != store.settings
         or replay.sorted_entries() != store.entries
         or replay.method_sites != store.method_sites
+        or replay.java_titles != store.java_titles
+        or replay.public_members != store.public_members
         or replay.io_calls != store.io_calls
         or {e.id: e for e in store.evidence if e.main_flow}
         != {e.id: e for e in replay.evidence.values() if e.main_flow}

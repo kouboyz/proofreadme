@@ -2391,3 +2391,13 @@ uv run proofreadme verify-readme --repo "$src/source" --context "$src/context.js
 検証にはローカルの markdownlint と Mermaid CLI が必要です。
 生成時のダイジェストは検証対象のディレクトリの外に保管します。
 同じ入力から再検証できても、CI 実績や解析不足を含めた公開判定を別途確認してください。
+
+### Java の公開メンバーと HTTP ルートの検証
+
+```sh
+uv run pytest -q tests/test_java_roles.py tests/test_verified_ai.py tests/test_metamorphic.py
+```
+
+[合成例](tests/test_java_roles.py)で宣言の範囲、見出し、リンクの改変、AI 選定時の説明件数を確認します。
+照合時はソースを再解析し、各機能の根拠を読み戻します。取得記録付きの AI 出力は選定も再構成します。
+説明候補や選定が変わった場合は生成し直してください。過去の比較用の入力と現在の提案を区別します。

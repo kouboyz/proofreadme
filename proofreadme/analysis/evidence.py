@@ -13,6 +13,7 @@ from ..models import Command, Record, Text, require_unique
 from . import safety
 from .entrypoints import Entry, validate_entries
 from .lifecycle import Lifecycle
+from .members import JavaTitle, Member
 from .methods import FileCall, MethodSite
 from .settings import Setting, validate_settings
 
@@ -298,6 +299,12 @@ class EvidenceStore(Record):
     source_snapshot: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=lambda value: value is None
     )
+    java_titles: dict[str, JavaTitle] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
+    public_members: dict[str, list[Member]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     io_calls: dict[str, list[FileCall]] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -378,6 +385,30 @@ class EvidenceStore(Record):
             self.settings, self.files, self.facts, self.evidence, self.unresolved
         )
         validate_entries(self.entries, self.files, self.facts, self.evidence)
+        if self.java_titles:
+            owners = {
+                f.id: f
+                for f in self.facts
+                if f.usage == "production" and f.fact_type in {"endpoint", "java_type"}
+            }
+            for key, heading in self.java_titles.items():
+                if key not in owners or (
+                    owners[key].fact_type == "endpoint"
+                    and not heading.label.endswith("API")
+                ):
+                    raise ValueError("invalid title owner")
+        if self.public_members:
+            eligible = {
+                f.id
+                for f in self.facts
+                if f.fact_type == "java_type"
+                and f.usage == "production"
+                and f.relation in {"declares_class", "declares_interface"}
+            }
+            for key, members in self.public_members.items():
+                if key not in eligible or not 1 <= len(members) <= 16:
+                    raise ValueError("invalid member owner")
+                require_unique([m.name for m in members])
         if self.io_calls:
             owners = {
                 f.id
@@ -591,6 +622,8 @@ class Collector:
         self.facts: dict[str, Fact] = {}
         self.evidence: dict[str, Evidence] = {}
         self.settings: list[Setting] = []
+        self.java_titles: dict[str, JavaTitle] = {}
+        self.public_members: dict[str, list[Member]] = {}
         self.io_calls: dict[str, list[FileCall]] = {}
         self.method_sites: list[MethodSite] = []
         self.entries: list[Entry] = []

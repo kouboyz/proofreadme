@@ -8,7 +8,7 @@ from pathlib import PurePosixPath
 from tree_sitter import Node, Parser
 
 from .entrypoints import EntryIndex
-from .evidence import Collector, SourceFile, Usage, safe
+from .evidence import Collector, Fact, SourceFile, Usage, safe
 from .imports import ImportTargets
 from .java_names import (
     BATCH_RESULTS,
@@ -34,6 +34,7 @@ from .java_names import (
 )
 from .main_flow import ambiguous_lexing, extract_main
 from .maven import LocalDependencies
+from .members import public_members, title
 from .methods import MethodSite, file_calls, role
 from .safety import MAX_VALUE, safe_type
 from .scanner import Snapshot
@@ -77,7 +78,7 @@ def endpoints(
     annotations: dict[str, Node],
     method: Node,
     method_annotations: dict[str, Node],
-) -> None:
+) -> Fact | None:
     http = [
         a[len(REST) :]
         for a in method_annotations
@@ -125,7 +126,7 @@ def endpoints(
         path = base or suffix
     if not path.startswith("/"):
         path = "/" + path
-    unit.out.add(
+    return unit.out.add(
         unit.source,
         "java",
         text(name),
@@ -298,6 +299,9 @@ def declarations(
     *,
     reliable_lexing: bool,
 ) -> None:
+    direct_declarations = not root.has_error and (
+        reliable_lexing or not ambiguous_lexing(text(root))
+    )
     for node in children(root):
         if node.type not in TYPE_DECLARATIONS or not any(
             m.type == "public" for m in modifiers(node)
@@ -350,6 +354,18 @@ def declarations(
             and (calls := file_calls(body))
         ):
             unit.out.io_calls[fact.id] = calls
+        # Direct source declarations do not depend on resolving names in peer files.
+        heading = None
+        if (
+            fact
+            and src.usage == "production"
+            and direct_declarations
+            and node.type in {"class_declaration", "interface_declaration"}
+        ):
+            if members := public_members(body, node.type == "interface_declaration"):
+                unit.out.public_members[fact.id] = members
+            if heading := title(node):
+                unit.out.java_titles[fact.id] = heading
         if unit.incomplete_scope:
             continue
         annotations, ambiguous_base, _ = unit.annotations(node)
@@ -375,7 +391,9 @@ def declarations(
                     or any(k in MAPPINGS for k in attrs)
                 )
             ):
-                endpoints(member, owner, annotations, method, attrs)
+                endpoint = endpoints(member, owner, annotations, method, attrs)
+                if endpoint and heading and heading.label.endswith("API"):
+                    unit.out.java_titles[endpoint.id] = heading
 
 
 def extract_java(
