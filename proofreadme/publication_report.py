@@ -9,7 +9,7 @@ from .analysis.evidence import Execution, digest
 from .analysis_report import AnalysisManifest
 from .publication import Decision, Section, decide
 from .report import InputError, load
-from .verification import Result, run_verification
+from .verification import Result, output_digest, run_verification
 from .verification.binding import BoundAudit, load_context
 from .verification.checks import Checks
 
@@ -49,7 +49,10 @@ def consistent(result: Result) -> bool:
             or audit.context_digest == report["context_digest"]
         )
         and report.get("store_digest") == digest(store.model_dump())
-        and report.get("output_digest") == digest([result.files, audit.model_dump()])
+        and (result.context.managed is not None)
+        == isinstance(report.get("changes"), dict)
+        and report.get("output_digest")
+        == output_digest(result.files, audit, report.get("changes"))
     )
 
 

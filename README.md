@@ -187,6 +187,9 @@ proofreadme generate --ai
 独自書式と AI 連携の出力はプレビューです。[公開判定](docs/publication-policy.md)の対象外です。
 どの方法でも GitHub への自動反映は行いません。
 
+開発版では取得記録に `managed` を指定すると、[既存 README の手書き領域を保護する](development.md#既存-readme-の手書き領域を保護する)
+手順で変更案と反映対象のハッシュを取得できます。
+
 ## 更新
 
 ```sh

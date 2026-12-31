@@ -20,6 +20,7 @@ from .generation.flow import passages
 from .generation.selection import prepare
 from .generation.staged import Plan, choose_features
 from .generation.templates import Preview, custom, plan
+from .managed import propose
 from .models import unique_keys
 from .paths import check_parent_cache, overlaps
 from .verification.binding import load_context, matches
@@ -175,7 +176,10 @@ def run(
             verified_selection(store, None, omit_run=ctx.execution is None)
         )
         files = render(store, audit)
-        return persist(destination(repo, output), store, None, audit, files)
+        extra = {}
+        if ctx.managed is not None:
+            files, extra["changes"] = propose(repo, ctx.managed, files)
+        return persist(destination(repo, output), store, None, audit, files, **extra)
 
     if ai and replay:
         raise ValueError("replay is offline")
