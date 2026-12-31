@@ -56,6 +56,9 @@ uv run --offline python -m proofreadme analyze \
 
 目録に入れられない名前やリンクなどは、診断に `target`（種類）と `usage`（用途）を記録します。
 名前を保留した場合は `file` に検査済みの親ディレクトリだけを残します。
+診断の用途にも Maven の本番・テスト用ルートを適用します。たとえば
+`testSourceDirectory` が `qa` の場合、`qa/Broken file.java` の診断は
+`file=qa`、`usage=test` です。名前の違反による検証の停止条件は変わりません。
 [対象外の判定条件](architecture.md#信頼境界と運用)を満たした CSV も診断をスナップショットに含めます。
 元の名前や本文は含めないため、同じ場所で同じ種類・件数の対象外データを差し替えても識別できません。
 診断は [検証レポート](verification.md#入力診断の読み方)の匿名 ID と照合できます。

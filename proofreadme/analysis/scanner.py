@@ -200,6 +200,8 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
     contents: dict[str, str] = {}
     issues: list[Issue] = []
     excluded_inputs: list[Issue] = []
+    # Keep an entry's actual path only until the Maven roots are known.
+    pending: dict[PurePosixPath, Issue] = {}
     directories = []
     paths = []
     withheld: dict[PurePosixPath, tuple[str | None, set[str] | None]] = {}
@@ -260,6 +262,17 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
         contents[str(path)] = content
         return True
 
+    def entry_issue(path: PurePosixPath, reason: str, target: InputTarget) -> None:
+        unsafe = reason == "unsafe_name"
+        issue = Issue(
+            file=str(path.parent if unsafe else path), reason=reason, target=target
+        )
+        pending[path] = issue
+        if unsafe and excluded_csv(path, target):
+            excluded_inputs.append(issue)
+        else:
+            issues.append(issue)
+
     def walk(fd: int, directory: PurePosixPath) -> None:
         nonlocal count
         with os.scandir(fd) as entries:
@@ -280,14 +293,7 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
             except OSError:
                 if valid_name and path.suffix == ".java":
                     withheld[path] = None, None
-                issues.append(
-                    Issue(
-                        file=str(directory if unsafe else path),
-                        reason="unsafe_name" if unsafe else "unreadable",
-                        target="unknown",
-                        usage=classify(path),
-                    )
-                )
+                entry_issue(path, "unsafe_name" if unsafe else "unreadable", "unknown")
                 continue
             target = entry_target(path, info)
             if valid_name and target in {"link", "special"} and path.suffix == ".java":
@@ -300,31 +306,18 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
                     and confirmed(fd, path)
                 ):
                     continue
-                destination = excluded_inputs if excluded_csv(path, target) else issues
-                destination.append(
-                    Issue(
-                        file=str(directory),
-                        reason="unsafe_name",
-                        target=target,
-                        usage=classify(path),
-                    )
-                )
+                entry_issue(path, "unsafe_name", target)
                 continue
             try:
                 if target in {"link", "special"}:
-                    issues.append(
-                        Issue(
-                            file=str(path),
-                            reason="symlink"
-                            if stat.S_ISLNK(info.st_mode)
-                            else "unsafe_file",
-                            target=target,
-                            usage=classify(path),
-                        )
+                    entry_issue(
+                        path,
+                        "symlink" if stat.S_ISLNK(info.st_mode) else "unsafe_file",
+                        target,
                     )
                 elif target == "directory":
                     if len(path.parts) > 48:
-                        issues.append(Issue(file=str(path), reason="depth_limit"))
+                        entry_issue(path, "depth_limit", target)
                         continue
                     child = os.open(name, DIRECTORY, dir_fd=fd)
                     try:
@@ -353,7 +346,10 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
             except OSError:
                 if count > MAX_ENTRIES:
                     raise
-                issues.append(Issue(file=str(path), reason="unreadable"))
+                if target == "directory":
+                    entry_issue(path, "unreadable", target)
+                else:
+                    issues.append(Issue(file=str(path), reason="unreadable"))
 
     root = open_directory(repo)
     try:
@@ -386,7 +382,12 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
         load_parents(snapshot, parent_cache)
     tests, snapshot.source_layouts = source_layouts(snapshot)
 
-    def assign(path: PurePosixPath, src: SourceFile, content: str | None) -> None:
+    def assign(
+        path: PurePosixPath, src: SourceFile | Issue, content: str | None
+    ) -> None:
+        directory = isinstance(src, Issue) and src.target == "directory"
+        if isinstance(src, Issue):
+            src.usage = classify(path)
         if path.name in TOOLS or path.name == "ci.json":
             return
         # A nested build owns its sources. An inferred src/ boundary does
@@ -395,35 +396,42 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
         relative = path.relative_to(owner)
         layout = snapshot.source_layouts.get(owner)
         declared = (
-            src.language == "Java"
+            (path.suffix == ".java" or directory)
             and layout is not None
-            and layout.directory in relative.parents
+            and (
+                layout.directory in relative.parents
+                or (directory and layout.directory == relative)
+            )
         )
         if src.usage == "excluded":
             # A dedicated build or a matching sourceDirectory owns the file.
             # A loose android/ file alone does not exclude the repository root.
-            if owner != "." or declared:
+            if isinstance(src, SourceFile) and (owner != "." or declared):
                 src.module = owner
                 snapshot.excluded_java_modules.add(owner)
             return
         # Package peers must share an owner even when their path-based usages
         # differ. Assign ownership before applying any test exclusions.
-        if declared:
+        if declared and isinstance(src, SourceFile):
             src.module = owner
         if any(
-            p in group
+            (directory and relative in group) or not group.isdisjoint(relative.parents)
             for group in tests.get(owner, ())
             if group
-            for p in relative.parents
         ):
             src.usage = "test"
             return
         if not declared:
             return
-        root = PurePosixPath(owner) / layout.directory
         src.usage = classify(path, module=owner)
-        if src.usage == "production" or relative.is_relative_to("src/test/java"):
+        # A diagnostic alone has no parsed package and cannot supply a type name.
+        if (
+            isinstance(src, Issue)
+            or src.usage == "production"
+            or relative.is_relative_to("src/test/java")
+        ):
             return
+        root = PurePosixPath(owner) / layout.directory
         folders = path.parent.relative_to(root).parts
         if (
             not folders
@@ -448,7 +456,9 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
 
     for path in paths:
         assign(path, files[str(path)], contents.get(str(path)))
-    identity = [directories, list(files), hashes, [i.model_dump() for i in issues]]
+    for path, issue in pending.items():
+        if path not in withheld:
+            assign(path, issue, None)
     # Withheld files may still disprove import uniqueness. Apply the same Maven
     # boundaries without adding their paths or contents to the exported inventory.
     for path, (content, public) in withheld.items():
@@ -459,11 +469,13 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
             language="Java",
         )
         assign(path, src, content)
+        pending[path].usage = src.usage
         if src.usage == "production":
             if public is None:
                 snapshot.uncertain_java_names.add(path.stem)
             else:
                 snapshot.withheld_public_types.update(public)
+    identity = [directories, list(files), hashes, [i.model_dump() for i in issues]]
     if withheld:
         identity.extend(
             [

@@ -5,7 +5,7 @@ import os
 import shutil
 
 import pytest
-from maven_sources import verify, write
+from maven_sources import helper, pom, verify, write
 from reactor import SOURCE, context
 
 from proofreadme.__main__ import main
@@ -368,3 +368,104 @@ def test_invisible_package_private_peers_do_not_displace_public_import(
         ("app", "left")
     ]
     assert publication(verify(tmp_path, store))["decision"] == "PARTIAL"
+
+
+@pytest.mark.parametrize(
+    ("build", "folder", "usage"),
+    [
+        ("<testSourceDirectory>qa</testSourceDirectory>", "qa", "test"),
+        (helper("probes"), "probes/pkg", "test"),
+        ("<sourceDirectory>src/live</sourceDirectory>", "src/live/pkg", "production"),
+        (
+            (
+                "<sourceDirectory>src/live</sourceDirectory>"
+                "<testSourceDirectory>src/live/qa</testSourceDirectory>"
+            ),
+            "src/live/qa",
+            "test",
+        ),
+        ("<testSourceDirectory>qa</testSourceDirectory>", "qa/child", "production"),
+    ],
+)
+def test_anonymous_issue_obeys_maven_layout(tmp_path, syntax, build, folder, usage):
+    pom(tmp_path, "app", build)
+    if folder == "qa/child":
+        pom(tmp_path, "app/qa/child")
+    parent = f"app/{folder}"
+    write(tmp_path, f"{parent}/Broken file.java", "privateValue")
+    store = analyze(tmp_path)
+    assert [(i.file, i.reason, i.target, i.usage) for i in store.unresolved] == [
+        (parent, "unsafe_name", "java", usage)
+    ]
+    result = verify(tmp_path, store)
+    assert publication(result)["decision"] == "REJECT"
+    assert result.report["diagnostics"] == [
+        diagnostic("unsafe_name", "java", usage, "unresolved-1")
+    ]
+    assert not syntax
+    data = store.model_dump_json() + json.dumps(result.report)
+    assert "Broken" not in data and "privateValue" not in data
+    assert analyze(tmp_path) == store
+
+
+@pytest.mark.parametrize(
+    ("entry", "failure", "reason", "target"),
+    [
+        ("Bad name.java", "stat", "unsafe_name", "unknown"),
+        ("Missing.java", "stat", "unreadable", "unknown"),
+        ("Folder", "open", "unreadable", "directory"),
+        ("Link.java", "link", "symlink", "link"),
+        ("Read.java", "open", "unreadable", "java"),
+        ("Decode.java", "decode", "invalid_encoding", "java"),
+    ],
+)
+def test_failed_entries_keep_maven_test_usage(
+    tmp_path, syntax, monkeypatch, entry, failure, reason, target
+):
+    pom(tmp_path, "app", "<testSourceDirectory>qa</testSourceDirectory>")
+    path = tmp_path / "app/qa" / entry
+    path.parent.mkdir()
+    if failure == "link":
+        path.symlink_to("../pom.xml")
+    elif entry == "Folder":
+        path.mkdir()
+    else:
+        path.write_bytes(b"privateValue\xff")
+    if failure in {"stat", "open"}:
+        original = getattr(os, failure)
+
+        def fail(name, *args, **kwargs):
+            if name == entry:
+                raise OSError("privateValue")
+            return original(name, *args, **kwargs)
+
+        monkeypatch.setattr(os, failure, fail)
+    store = analyze(tmp_path)
+    result = verify(tmp_path, store)
+    assert publication(result)["decision"] == "REJECT"
+    assert result.report["diagnostics"] == [
+        diagnostic(reason, target, "test", "unresolved-1")
+    ]
+    assert "privateValue" not in store.model_dump_json() + json.dumps(result.report)
+    assert "Bad name" not in store.model_dump_json() + json.dumps(result.report)
+
+
+def test_withheld_java_uses_the_same_package_and_layout_as_competitors(
+    tmp_path, syntax
+):
+    pom(tmp_path, "app", "<sourceDirectory>src</sourceDirectory>")
+    # The package matches the declared source root. The tentative file name
+    # does not match the public declaration, so it must remain anonymous.
+    write(
+        tmp_path,
+        "app/src/org/test/TokenStream.java",
+        "package org.test; public class Rival {}",
+    )
+    store = analyze(tmp_path)
+    result = verify(tmp_path, store)
+    assert publication(result)["decision"] == "REJECT"
+    assert result.report["diagnostics"] == [
+        diagnostic("unsafe_name", "java", "production", "unresolved-1")
+    ]
+    data = store.model_dump_json() + json.dumps(result.report)
+    assert "TokenStream" not in data and "Rival" not in data
