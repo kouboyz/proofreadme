@@ -75,6 +75,10 @@ Maven CentralのHTTPS URLを組み立て、SHA-256が一致したPOMだけを新
    [通常ファイルの検査](../proofreadme/parent_poms.py)と生バイトの照合を経てUTF-8のXMLを読みます。
    GAVはリテラルのみです。親自身のgroupIdとversionはその親の宣言からも補えます。
    `packaging=pom` と完全な親列を要求し、外部親からソース内のファイルは探しません。
+   [Helidon MP 3.0.1の親5件](../development.md#helidon-mp-301の照合)では、
+   各POMのGAVごとに親GAVと `relativePath` の宣言を照合します。省略と空欄も区別します。
+   既知の3つの相対パスは文字列として比較するだけで、次のPOMも親GAVの固定ハッシュで取得します。
+   ほかの外部親に空でない相対パスがあれば親列全体を保留します。
    取得漏れ、不一致、循環、外部8段または親子合計48段の超過では `unresolved_parent` を残します。
    外部XMLの要素数を適用先ごとに累積し、50万要素を超える処理も保留します。
 3. [Maven解析](../proofreadme/analysis/maven.py)では、各子のプロパティで管理宣言を解決します。

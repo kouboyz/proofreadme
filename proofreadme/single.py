@@ -21,7 +21,7 @@ from .generation.selection import prepare
 from .generation.staged import Plan, choose_features
 from .generation.templates import Preview, custom, plan
 from .models import unique_keys
-from .paths import overlaps
+from .paths import check_parent_cache, overlaps
 from .verification.binding import load_context, matches
 from .verification.checks import selection as verified_selection
 
@@ -144,16 +144,24 @@ def run(
     template: Path | None = None,
     ai: bool = False,
     replay: Path | None = None,
+    parent_cache: Path | None = None,
 ) -> dict:
     from .direct import configure, select
 
+    check_parent_cache(parent_cache, repo, output, context, template, replay)
+    if (
+        parent_cache is not None
+        and output is None
+        and overlaps(Path("/tmp"), parent_cache)
+    ):
+        raise ValueError("temporary output inside parent cache")
     if context is not None:
         if ai or replay or template or overlaps(context, repo):
             raise ValueError("context requires an external record and static source")
         if output and (overlaps(output, context) or overlaps(context, output)):
             raise ValueError("unsafe output")
         ctx = load_context(context)
-        snapshot = scan(repo)
+        snapshot = scan(repo, parent_cache=parent_cache)
         store = extract(snapshot, ctx.target.repository)
         if not matches(ctx, snapshot, store):
             raise ValueError("acquisition mismatch")
@@ -169,9 +177,9 @@ def run(
     layout = plan(template) if template else None
     flow = None
     if layout or client or replay:
-        store, flow = analyze_flow(repo)
+        store, flow = analyze_flow(repo, parent_cache=parent_cache)
     else:
-        store = analyze(repo)
+        store = analyze(repo, parent_cache=parent_cache)
     audit, files = generate(store)
     features = any(key == "features" for _, key, _ in fields(layout))
     if replay:

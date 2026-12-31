@@ -65,6 +65,7 @@ proofreadme generate
 | やりたいこと | コマンド |
 | --- | --- |
 | 別のリポジトリを指定する | `proofreadme generate --repo ./my-api` |
+| [外部親 POM](development.md#取得処理とオフライン利用)を使う（開発版） | `proofreadme generate --parent-cache ../parents` |
 | 生成物を隣のディレクトリに残す | `proofreadme generate --output-dir ../readme-out` |
 | チームの書式を使う | `proofreadme generate --template ../team.md` |
 | 生成オプションを調べる | `proofreadme generate --help` |

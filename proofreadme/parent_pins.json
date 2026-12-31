@@ -2,5 +2,10 @@
   "org.springframework.boot:spring-boot-starter-parent:4.0.10": "0184b3be775a913d6029c8c1cb30ab694bad47390b0762d5f0b5e975d782c807",
   "org.springframework.boot:spring-boot-dependencies:4.0.10": "0834f6e868547adeb8dee824be52186d37feebc6152cebd84821414cf288075f",
   "org.springframework.boot:spring-boot-starter-parent:4.2.0": "91049b50425c15577a8dd240fbc83f268b0f4156386c3d79ef99c672b298234b",
-  "org.springframework.boot:spring-boot-dependencies:4.2.0": "804e5814943891a723f74537ac9b5d5ce710ccce7a76dc643b231a1e4c62fd91"
+  "org.springframework.boot:spring-boot-dependencies:4.2.0": "804e5814943891a723f74537ac9b5d5ce710ccce7a76dc643b231a1e4c62fd91",
+  "io.helidon.applications:helidon-mp:3.0.1": "63ce699ea36f1747794852ce8e76df81adc9712c93ae83730a94a031d5ac5e77",
+  "io.helidon.applications:helidon-applications-project:3.0.1": "5b8800ce0843c7a3d70f6b1be24862a858024cff935f6fa41440ae1766c6be75",
+  "io.helidon:helidon-dependencies:3.0.1": "0ba095947ef4b0b7e8432994017319b57676c2bf2ea83d19dcabc4a3056b07e0",
+  "io.helidon:helidon-bom:3.0.1": "e5081a395ff0f9e655ace9e59b93527b580b77c2c7c1418e53c34ba702ca4357",
+  "io.helidon:helidon-parent:3.0.1": "8fb4fd0c9b93a3ab5c876aed1c7f2f9aa06f51ed908e749980045790285aceea"
 }

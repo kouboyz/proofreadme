@@ -55,7 +55,11 @@ def test_fixed_comparison_and_maven_evidence():
         }
     )
     pins = json.loads(Path("proofreadme/parent_pins.json").read_text())
-    assert len(pins) == 4
+    assert {key for key in pins if key.startswith(BOOT)} == {
+        f"{BOOT}{artifact}:{version}"
+        for _, version, _, _ in PROJECTS.values()
+        for artifact in ("spring-boot-starter-parent", "spring-boot-dependencies")
+    }
     for a, b in zip(old["cases"], new["cases"], strict=True):
         name = a["key"]
         for field in (

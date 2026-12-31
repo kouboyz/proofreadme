@@ -6,10 +6,15 @@ from pathlib import Path
 def overlaps(output: Path, protected: Path) -> bool:
     """Check path components as well as aliases on case-insensitive filesystems."""
     root = protected.resolve()
-    if output.resolve().is_relative_to(root):
+    resolved = output.resolve()
+    if resolved.is_relative_to(root):
         return True
+    # A missing component before ".." can hide a later alias from stat().
+    # Keep the original ancestry too, in case a symlink leads out of the tree.
     return root.exists() and any(
-        p.exists() and p.samefile(root) for p in (output, *output.absolute().parents)
+        part.exists() and part.samefile(root)
+        for path in {output.absolute(), resolved}
+        for part in (path, *path.parents)
     )
 
 

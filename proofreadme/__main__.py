@@ -124,7 +124,7 @@ def main() -> int:
             help="対象外にある取得記録とCI証跡のJSON（標準のソース生成と検証用）",
         )
     verify.add_argument("--output", **output)
-    for source_command in (analyze_parser, verify):
+    for source_command in (analyze_parser, generate_parser, verify):
         source_command.add_argument(
             "--parent-cache", type=Path, help="照合用の固定済み外部親POMディレクトリ"
         )
@@ -182,9 +182,19 @@ def main() -> int:
                 print(f"{tool}  {status}" + (f" ({reason})" if reason else ""))
         return int(not result["ok"])
     protected = bundle = None
-    if args.action in {"analyze", "verify-readme"}:
+    if args.action in {"analyze", "generate", "verify-readme"}:
         paths = [args.repo, args.output]
-        if args.action == "verify-readme":
+        if args.action == "generate":
+            if args.evidence and args.parent_cache:
+                parser.error("--parent-cache はソースからの生成に指定してください")
+            paths = [
+                args.repo or Path.cwd(),
+                args.output_dir,
+                args.context,
+                args.template,
+                args.replay,
+            ]
+        elif args.action == "verify-readme":
             paths.extend([args.context, args.from_dir, args.save_dir])
         try:
             check_parent_cache(args.parent_cache, *paths)
@@ -336,6 +346,7 @@ def main() -> int:
                         template=args.template,
                         ai=args.ai,
                         replay=args.replay,
+                        parent_cache=args.parent_cache,
                     )
                 except ConfigurationError:
                     parser.error(

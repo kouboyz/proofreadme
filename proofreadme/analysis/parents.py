@@ -15,6 +15,29 @@ if TYPE_CHECKING:
     from .scanner import Snapshot
 
 
+# Treat deployed relativePath declarations as metadata only. Bind the exact
+# parent and spelling, including omission, to each pinned Helidon release POM.
+HELIDON_301 = {
+    "io.helidon.applications:helidon-mp:3.0.1": (
+        "io.helidon.applications:helidon-applications-project:3.0.1",
+        None,
+    ),
+    "io.helidon.applications:helidon-applications-project:3.0.1": (
+        "io.helidon:helidon-dependencies:3.0.1",
+        "../dependencies/pom.xml",
+    ),
+    "io.helidon:helidon-dependencies:3.0.1": (
+        "io.helidon:helidon-bom:3.0.1",
+        "../bom/pom.xml",
+    ),
+    "io.helidon:helidon-bom:3.0.1": (
+        "io.helidon:helidon-parent:3.0.1",
+        "../parent/pom.xml",
+    ),
+    "io.helidon:helidon-parent:3.0.1": (None, None),
+}
+
+
 def parent_gav(header: Element) -> str:
     values = [field(header, key) for key in COORDINATES]
     if not all(identifier(v) for v in values):
@@ -39,11 +62,15 @@ def check_model(text: str, gav: str) -> str | None:
     """A deployed parent cannot redirect us into the target's filesystem."""
     xml = parse_project(text)
     header = xml.find("parent")
-    ancestor = None
-    if header is not None:
-        ancestor = parent_gav(header)
-        if field(header, "relativePath"):
-            raise ValueError("unsupported external path")
+    ancestor = parent_gav(header) if header is not None else None
+    relative = None
+    if header is not None and header.find("relativePath") is not None:
+        relative = field(header, "relativePath")
+    if gav in HELIDON_301:
+        if (ancestor, relative) != HELIDON_301[gav]:
+            raise ValueError("unexpected Helidon parent declaration")
+    elif relative:
+        raise ValueError("unsupported external path")
     defaults = ancestor.split(":") if ancestor else ["", "", ""]
     defaults[1] = ""
     actual = ":".join(
