@@ -93,7 +93,13 @@ def public_members(body, interface):
             info = meaning(name)
             if not info or info[0] == "constant":
                 continue
-            count = len(children(declaration.child_by_field_name("parameters")))
+            # A receiver is not passed by the caller. Tree-sitter can represent
+            # an annotated receiver as a formal parameter named "this".
+            count = sum(
+                p.type != "receiver_parameter"
+                and text(p.child_by_field_name("name")) != "this"
+                for p in children(declaration.child_by_field_name("parameters"))
+            )
             if info[0] == "get" and (
                 count or text(declaration.child_by_field_name("type")) == "void"
             ):
@@ -149,7 +155,8 @@ def title(node):
     comment = text(prev)
     if not comment.startswith("/**") or len(comment) > 8192:
         return None
-    for i, raw in enumerate(comment[3:-2].splitlines()):
+    # Use the same physical line boundaries as the parser and source links.
+    for i, raw in enumerate(comment[3:-2].split("\n")):
         label = raw.strip().removeprefix("*").strip()
         if label:
             if permitted(label):

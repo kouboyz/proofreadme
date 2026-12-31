@@ -78,6 +78,8 @@ def endpoints(
     annotations: dict[str, Node],
     method: Node,
     method_annotations: dict[str, Node],
+    *,
+    reliable_source: bool,
 ) -> Fact | None:
     http = [
         a[len(REST) :]
@@ -92,7 +94,7 @@ def endpoints(
     def unresolved():
         unit.out.issue(unit.source.file, "unresolved_endpoint", line(name))
 
-    if len(http) + len(spring) != 1:
+    if not reliable_source or len(http) + len(spring) != 1:
         unresolved()
         return
     if http:
@@ -391,7 +393,14 @@ def declarations(
                     or any(k in MAPPINGS for k in attrs)
                 )
             ):
-                endpoint = endpoints(member, owner, annotations, method, attrs)
+                endpoint = endpoints(
+                    member,
+                    owner,
+                    annotations,
+                    method,
+                    attrs,
+                    reliable_source=direct_declarations,
+                )
                 if endpoint and heading and heading.label.endswith("API"):
                     unit.out.java_titles[endpoint.id] = heading
 

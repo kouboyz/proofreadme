@@ -385,30 +385,8 @@ class EvidenceStore(Record):
             self.settings, self.files, self.facts, self.evidence, self.unresolved
         )
         validate_entries(self.entries, self.files, self.facts, self.evidence)
-        if self.java_titles:
-            owners = {
-                f.id: f
-                for f in self.facts
-                if f.usage == "production" and f.fact_type in {"endpoint", "java_type"}
-            }
-            for key, heading in self.java_titles.items():
-                if key not in owners or (
-                    owners[key].fact_type == "endpoint"
-                    and not heading.label.endswith("API")
-                ):
-                    raise ValueError("invalid title owner")
-        if self.public_members:
-            eligible = {
-                f.id
-                for f in self.facts
-                if f.fact_type == "java_type"
-                and f.usage == "production"
-                and f.relation in {"declares_class", "declares_interface"}
-            }
-            for key, members in self.public_members.items():
-                if key not in eligible or not 1 <= len(members) <= 16:
-                    raise ValueError("invalid member owner")
-                require_unique([m.name for m in members])
+        if self.java_titles or self.public_members:
+            self.check_java_declarations(refs)
         if self.io_calls:
             owners = {
                 f.id
@@ -454,6 +432,42 @@ class EvidenceStore(Record):
             if fact.id != fact_id(self.repository, fact, ref.file, ref.symbol):
                 raise ValueError("inconsistent fact ID")
         return self
+
+    def check_java_declarations(self, refs: dict[str, Evidence]) -> None:
+        types = {}
+        routes = {}
+        headings = {}
+        for fact in self.facts:
+            ref = refs[fact.evidence_id]
+            if fact.usage != "production" or ref.extractor != "java" or not ref.line:
+                continue
+            if fact.fact_type == "java_type" and fact.relation in {
+                "declares_class",
+                "declares_interface",
+            }:
+                types[fact.id] = ref.line
+                if heading := self.java_titles.get(fact.id):
+                    headings[fact.module, ref.file, fact.object] = heading
+            elif fact.fact_type == "endpoint":
+                routes[fact.id] = (fact.module, ref.file, fact.subject)
+        for key, heading in self.java_titles.items():
+            if key in types:
+                if heading.line > types[key]:
+                    raise ValueError("title after declaration")
+            elif (
+                key not in routes
+                or not heading.label.endswith("API")
+                or headings.get(routes[key]) != heading
+            ):
+                raise ValueError("invalid title owner")
+        for key, members in self.public_members.items():
+            if (
+                key not in types
+                or not 1 <= len(members) <= 16
+                or any(m.line < types[key] for m in members)
+            ):
+                raise ValueError("invalid member owner")
+            require_unique([m.name for m in members])
 
     def check_lifecycles(self) -> None:
         projects = {

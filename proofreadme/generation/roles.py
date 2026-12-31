@@ -74,7 +74,7 @@ def role_summary(facts, store, refs):
         if all(f.fact_type == "java_type" for f in facts):
             return (
                 prefix
-                + "クラスの説明には「"
+                + "公開型の説明には「"
                 + "」「".join(titles)
                 + "」と記載されています。"
             )
@@ -143,7 +143,6 @@ def role_phrases(fact, ref, store):
     simple = fact.object.rsplit(".", 1)[-1]
     if not safe(simple):
         return []
-    label = f"{scope}[`{simple}`](./{ref.file}#L{members[0].line})"
     groups = concepts(members)
     clauses = []
     shared = [x for x in groups["get"] if x in groups["set"]]
@@ -157,6 +156,16 @@ def role_phrases(fact, ref, store):
         names = [x for x in groups[key] if x not in shared]
         if names:
             clauses.append(join(names) + ending)
+    # Link to the declaration of the first concept actually described.
+    first = (
+        shared
+        or groups["get"]
+        or groups["set"]
+        or groups["operation"]
+        or groups["constant"]
+    )[0]
+    site = next(m for m in members if meaning(m.name)[1] == first)
+    label = f"{scope}[`{simple}`](./{ref.file}#L{site.line})"
     if not clauses:
         names = join(groups["constant"])
         return [

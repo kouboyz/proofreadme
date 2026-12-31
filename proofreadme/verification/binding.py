@@ -143,8 +143,20 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
     # Replay even absent clues. A matching line number cannot prove a call,
     # a value transfer or an annotation, and omissions must also be detected.
     extract_java(snapshot, replay, dependencies)
+
+    # A symbol can occur on multiple overloads. Only the annotated declaration
+    # is the source for a particular HTTP mapping.
+    def endpoints(facts, evidence):
+        return {
+            f.id: (f, evidence[f.evidence_id])
+            for f in facts
+            if f.fact_type == "endpoint"
+        }
+
     if (
         replay.sorted_settings() != store.settings
+        or endpoints(replay.facts.values(), replay.evidence)
+        != endpoints(store.facts, refs)
         or replay.sorted_entries() != store.entries
         or replay.method_sites != store.method_sites
         or replay.java_titles != store.java_titles

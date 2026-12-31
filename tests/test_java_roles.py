@@ -213,3 +213,129 @@ def test_selection_keeps_explained_classes(tmp_path):
     assert len(fixed) == 5 and len(pool.candidates) == 6
     assert loses_detail(store, pool, fixed, pool.candidates[1:])
     assert not loses_detail(store, pool, fixed, fixed[::-1])
+
+
+@pytest.mark.parametrize("receiver", ["Context this", "@Tag Context this"])
+def test_receiver_is_not_a_value_argument(tmp_path, receiver):
+    source(
+        tmp_path,
+        f"""public class Context {{
+    public String getJobName({receiver}) {{ return ""; }}
+    public void setJobName({receiver}, String value) {{}}
+    public void setStepName({receiver}) {{}}
+}}""",
+    )
+    store, _, _, md = read(tmp_path)
+    (members,) = store.public_members.values()
+    assert [m.name for m in members] == ["getJobName", "setJobName"]
+    assert "ジョブ名の取得と設定" in md and "ステップ名" not in md
+
+
+def test_member_link_points_to_described_method(tmp_path):
+    source(
+        tmp_path,
+        """public interface Context {
+    int MAX_RETRIES = 3;
+    String getJobName();
+}""",
+    )
+    store, audit, files, md = read(tmp_path)
+    assert "ジョブ名の取得" in md and "Context.java#L4" in md
+    assert "features" in read_claims(
+        sections(md.replace("#L4", "#L3")), store, audit, files
+    )
+
+
+def test_title_of_interface_is_not_a_class_description(tmp_path):
+    source(tmp_path, "/** 商品検索 */\npublic interface Context {}")
+    overview = sections(read(tmp_path)[-1])["overview"]
+    assert "商品検索" in overview and "クラス" not in overview
+
+
+@pytest.mark.parametrize("separator", ["\f", "\u2028"])
+def test_javadoc_uses_physical_source_lines(tmp_path, separator):
+    source(tmp_path, f"/**{separator}商品検索 */\npublic class Context {{}}")
+    assert "Context.java#L2" in read(tmp_path)[-1]
+    source(tmp_path, f"/** 商品検索{separator}機密情報 */\npublic class Context {{}}")
+    assert not read(tmp_path)[0].java_titles
+
+
+def test_route_must_link_to_the_annotated_overload(tmp_path):
+    from proofreadme.analysis.evidence import evidence_id
+
+    source(
+        tmp_path,
+        """import jakarta.ws.rs.*;
+@Path("/items") public interface Context {
+    @GET String getItems();
+    String getItems(int index);
+}""",
+    )
+    store, _, _, md = read(tmp_path)
+    assert "Context.java#L4" in md
+    fact = next(f for f in store.facts if f.fact_type == "endpoint")
+    ref = next(r for r in store.evidence if r.id == fact.evidence_id)
+    ref.line = 5
+    ref.id = fact.evidence_id = evidence_id(
+        store.repository,
+        store.snapshot,
+        ref.file,
+        ref.line,
+        ref.symbol,
+        ref.extractor,
+        ref.version,
+        ref.technology,
+    )
+    store.references()
+    assert not trace(scan(tmp_path), store)
+
+
+def test_ambiguous_annotation_cannot_supply_a_handler_link(tmp_path):
+    source(
+        tmp_path,
+        r"""import jakarta.ws.rs.*;
+@Path("/items") public interface Context {
+    @GET
+    // \u000a @Path("/private")
+    String getItems();
+}""",
+    )
+    store, _, _, md = read(tmp_path)
+    assert not any(f.fact_type == "endpoint" for f in store.facts)
+    assert any(i.reason == "unresolved_endpoint" for i in store.unresolved)
+    assert "Context.getItems" not in md
+
+
+@pytest.mark.parametrize(
+    "change", ["record", "late_title", "early_member", "other_api"]
+)
+def test_reject_inconsistent_saved_declarations(tmp_path, change):
+    from pydantic import ValidationError
+
+    from proofreadme.analysis.evidence import EvidenceStore
+
+    source(
+        tmp_path,
+        """import jakarta.ws.rs.*;
+/** 商品検索API */
+@Path("/items") public interface Context {
+    @GET String getJobName();
+}""",
+    )
+    source(tmp_path, "public record Item(int id) {}", "Item")
+    store = extract(scan(tmp_path))
+    data = store.model_dump()
+    assert EvidenceStore.model_validate(data) == store
+    (owner,) = store.public_members
+    if change == "record":
+        record = next(f for f in store.facts if f.relation == "declares_record")
+        data["java_titles"][record.id] = {"label": "商品検索", "line": 1}
+    elif change == "late_title":
+        data["java_titles"][owner]["line"] = 6
+    elif change == "early_member":
+        data["public_members"][owner][0]["line"] = 1
+    else:
+        endpoint = next(f for f in store.facts if f.fact_type == "endpoint")
+        data["java_titles"][endpoint.id]["label"] = "顧客情報API"
+    with pytest.raises(ValidationError):
+        EvidenceStore.model_validate(data)
