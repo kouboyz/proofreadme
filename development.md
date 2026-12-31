@@ -27,7 +27,7 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 | 7g | 3方式の比較 | 失敗と未測定を分け、同じ条件で検査する |
 | 8 | 継続的な差分更新とGitHubでの自動PR | 手書き部分の保護、最新コミットの照合、重複PR防止、権限と保護ルールの順守を確認できる |
 
-各Phaseは独立して検査できるPRに分けます。約500件は組織内の利用規模です。1回に扱うのは利用者が指定した1件だけです。実リポジトリの読み取りや書き込みは、対象と権限が決まってから行います。
+各Phaseは独立して検査できるPRに分けます。約500件は組織内の利用規模です。生成は利用者が指定した1件ずつ行います。開発版では[指定した一覧を再検証して集計](#公開候補の一覧を集計する)できます。実リポジトリの読み取りや書き込みは、対象と権限が決まってから行います。
 
 ## Phase 1〜6の開発環境
 
@@ -705,6 +705,9 @@ uv run python -m proofreadme decide-publication --input reports/input.json
 `COMPLETE` は終了コード0、部分版と不合格は1です。重複キーや不正な型、64 KiBを超える入力も拒否します。
 
 [構文検査ツール](#markdownと図の検査) を導入後、合成10件の生成から判定までを繰り返します。
+公開判定の `store_digest` は依存バージョンの出典も含む証拠全体が対象です。
+`dependency_origins` の追加で、実測レポートの `api`（依存2件）と `reactor`（依存5件）の
+ハッシュが変わりました。固定10件の判定入力と結果は従来どおりです。
 
 ```sh
 uv run python -m proofreadme evaluate-publication \
@@ -722,6 +725,74 @@ uv run ruff format --check .
 部分版は公開候補に含めません。一覧の異常や入出力エラーは2です。
 `--dataset` は既定で `fixtures` を指し、既存5件と追加5件の一覧、取得記録、合成ソースを読みます。
 検証ケースごとの期待値や採点結果を判定器に渡しません。
+
+### 公開候補の一覧を集計する
+
+開発版の `summarize-publication` は呼び出し側が指定した一覧だけを 1 件ずつ再検証します。
+リポジトリの探索、生成、CI の起動、モデルへの問い合わせ、GitHub への反映は行いません。
+判定には毎回、元ソースと取得記録、保存した生成物を使います。集計値と保存済みの判定は公開の許可に使えません。
+
+次の例は [構文検査ツール](#markdownと図の検査)を導入したチェックアウトで実行します。
+合成ライブラリは生成し、API は生成に失敗したものとして一覧に残します。
+
+```sh
+export UV_OFFLINE=1 UV_PYTHON_DOWNLOADS=never
+mkdir -p reports
+work=$(mktemp -d "$PWD/reports/publication.XXXXXXXX")
+uv run proofreadme generate --repo fixtures/evaluation/library/source \
+  --context fixtures/verification/library.json --output-dir "$work/library"
+cat > "$work/targets.json" <<'JSON'
+{
+  "cases": {
+    "library": {
+      "repo": "../../fixtures/evaluation/library/source",
+      "context": "../../fixtures/verification/library.json",
+      "from_dir": "library",
+      "reference": {"dataset": "../../fixtures", "case_id": "library"}
+    },
+    "failed": {
+      "repo": "../../fixtures/evaluation/api/source",
+      "context": "../../fixtures/verification/api.json",
+      "from_dir": null,
+      "reference": {"dataset": "../../fixtures", "case_id": "api"}
+    }
+  }
+}
+JSON
+for name in first second; do
+  uv run proofreadme summarize-publication --manifest "$work/targets.json" \
+    > "$work/$name.json" || test "$?" = 1
+done
+cmp "$work/first.json" "$work/second.json"
+cat "$work/first.json"
+uv run pytest -q tests/test_publication_summary.py tests/test_publication.py
+```
+
+`totals.planned` は 2、`generated` は 1、`PARTIAL` は 1、`not_evaluated` は 1 です。
+合成ライブラリの必須機能は 1 件、API は 2 件です。確認できた掲載は 1/3、
+未採点の必須機能は 2 件です。生成失敗を含むので集計コマンドは終了コード 1 で JSON を返します。
+
+- `cases` のキーには一意で公開可能な識別子を使います。各行のパスは一覧の親ディレクトリ基準です。
+  一覧、取得記録、正解、構文検査ツールは全対象および全生成物の外で管理します。
+  生成時と同じ `parent_cache` や `maven_profile` があれば各行に指定します。
+  取得記録付き AI 版の行には生成時に別途保持した `ai_digest` も指定してください。
+  検査環境の `--node` と `--tools-dir` はコマンドに指定します。
+- `generated` は保存先に通常ファイルの `README.md` と `audit.json` を確認できた件数です。
+  後で改変を検出し `REJECT` になったケースも含みます。生成失敗は `from_dir: null` で記録します。
+  保存先の欠落や行の形式不備も `decision: null` とし、3 判定と未判定の合計は常に入力総数になります。
+  `issues` は各停止理由に該当する対象の数です。同じ対象で同じ理由が複数出ても 1 件です。
+- 任意の `reference` で [Phase 3 の正解](docs/evaluation.md#phase-3の採点契約)を指定します。
+  `coverage` は正解のある全必須機能に対する掲載確認数の割合です。未採点の必須機能も分母と
+  `coverage.unscored` に残します。各行の `module_coverage` は候補のあるモジュールの掲載率です。
+  `errors` は採点できた掲載事実の誤記件数です。正解なしや検証停止は `score_failure` に理由を残し、
+  `totals.scored` と `totals.unscored` で採点範囲を示します。採点が 0 件なら誤記件数と率は `null` です。
+- `handwritten_checked` は取得記録の `managed` に従って境界外を比較できた件数、
+  `handwritten_changes` は境界外のバイト列が異なる README の件数です。比較できたものがなければ `null` です。
+  画像や管理領域だけの差分は手書き変更に数えません。境界が壊れている場合も検証は拒否します。
+- JSON は標準出力に返します。不合格、未判定、指定した正解での採点失敗があれば終了コード 1、
+  一覧全体の形式エラーや入出力異常は 2、それ以外は 0 です。正解を省略した場合も判定できます。
+  [Python API](proofreadme/publication_summary.py) では
+  `summarize_publication(Path("targets.json"))` で同じ結果を取得できます。
 
 ## Phase 5eのSpring Batchの名前解決
 
