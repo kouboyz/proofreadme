@@ -121,6 +121,48 @@ cmp reports/analysis.json reports/analysis-repeat.json
 `uv run pytest tests/test_analysis.py -k 'inherited or invalid_child_property'`
 を実行します。子が上書きした版とscope、兄弟モジュールの独立性、直接指定の優先、未解決時の保留を検査します。
 
+### 依存の版とプロファイルを確認する
+
+開発版では `analyze`、ソースからの `generate`、`verify-readme` に同じ
+`--maven-profile audit` を付けると、各 POM の ID が `audit` のプロファイルを明示的に選びます。
+指定は 1 件です。取得記録を使う場合は対象・取得側・実行証跡の `profile` にもその ID を記録し、
+プロファイルと[外部キャッシュ](#取得処理とオフライン利用)を含めて取得した `snapshot` を使います。
+取得記録のラベルだけではプロファイルを有効にしません。`generate --evidence` では追加指定できません。
+
+有効性を確認できないプロファイルは `profiles_not_evaluated`、指定した ID を適用できない場合は
+`unknown_maven_profile` に残します。親・BOM の取り込み順と対象範囲は
+[解析規則](docs/architecture.md#bom-の取り込みと明示プロファイル)を参照してください。
+
+次の合成テストでは、親の版、子の上書き、BOM 内だけの管理値、テスト用途、プロファイルを分けて確認します。
+ローカルと承認済みキャッシュ、欠落、循環、改変、未対応の式、診断件数、保存物の再検証も含みます。
+外部取得や Maven の起動は不要です。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_maven_resolution.py tests/test_maven_inheritance.py \
+  tests/test_maven_profiles.py tests/test_maven_provenance.py \
+  tests/test_parent_cli.py tests/test_external_parents.py tests/test_helidon_parents.py
+uv run pytest tests/test_benchmark_baseline.py tests/test_phase6k.py \
+  tests/test_phase6l.py tests/test_phase6m.py tests/test_phase6n.py
+uv run python -m proofreadme analyze --repo fixtures/analysis/reactor/source \
+  --output reports/dependencies.json
+uv run python - <<'PY'
+import json
+from pathlib import Path
+
+store = json.loads(Path("reports/dependencies.json").read_bytes())
+for fact in store["facts"]:
+    if fact["fact_type"] == "dependency":
+        origin = store["dependency_origins"][fact["id"]]
+        print(fact["module"], fact["object"], fact["scope"], origin["version_source"])
+for group in store.get("maven_diagnostics", []):
+    print(group["module"], group["reason"], group["count"], group["declarations"])
+PY
+```
+
+`api` の `ledger-core` は管理表から `1.2.0` を補います。`kafka-clients` は直接指定した
+`3.8.0` で、用途はテストです。[記録の読み方](docs/evidence-store.md#依存の決定元と未解決の内訳)
+
 ### 入力診断と同名型の再現手順
 
 合成ソースの一時コピーで `analyze` と `verify-readme` の診断を照合します。
@@ -1188,7 +1230,7 @@ uvが配布物をハードリンクで導入した場合も、同梱の固定表
 外部親を含めた `snapshot` を記録し、`generate` と `verify-readme` に同じ `--context` を渡します。
 書式指定、AI、再生の各プレビューでも `--parent-cache` は使えます。
 キャッシュはソース、取得記録、テンプレート、再生用の監査、出力と分けます。
-指定しなければローカル親だけを使います。`generate --evidence` と `--parent-cache` は併用できません。
+指定しなければローカルの親と BOM だけを使います。`generate --evidence` と `--parent-cache` は併用できません。
 未取得や不一致は `unresolved_parent` として保留します。照合済みの親が後から変わると
 [保存物の再検証](docs/verification.md#外部親pomの再検証)で停止します。
 
@@ -1937,8 +1979,8 @@ example=fixtures/phase7/java-main
 uv run proofreadme generate --repo "$example/source" --output-dir "$work/one"
 uv run proofreadme generate --repo "$example/source" --output-dir "$work/two"
 diff -r "$work/one" "$work/two"
-uv run proofreadme generate --repo "$example/source" --template "$example/template.md" \
-  --output-dir "$work/custom"
+uv run proofreadme generate --repo "$example/source" \
+  --template "$example/template.md" --output-dir "$work/custom"
 ```
 
 [Export.java](fixtures/phase7/java-main/source/src/main/java/demo/Export.java) の7行目が入口です。

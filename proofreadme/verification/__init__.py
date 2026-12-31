@@ -56,6 +56,7 @@ def run_verification(
     from_dir: Path | None = None,
     ai_digest: str | None = None,
     parent_cache: Path | None = None,
+    maven_profile: str | None = None,
     node: Path | None = None,
     tools_dir: Path | None = None,
 ) -> Result:
@@ -81,7 +82,9 @@ def run_verification(
         changes = None
         checks = Checks()
         try:
-            snapshot = scan(repo, parent_cache=parent_cache)
+            snapshot = scan(
+                repo, parent_cache=parent_cache, maven_profile=maven_profile
+            )
             store = extract(snapshot, context.target.repository)
             checks.snapshot_matches = matches(context, snapshot, store)
             reasons = {i.reason for i in store.unresolved}

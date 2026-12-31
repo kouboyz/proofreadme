@@ -132,7 +132,14 @@ def main() -> int:
     verify.add_argument("--output", **output)
     for source_command in (analyze_parser, generate_parser, verify):
         source_command.add_argument(
-            "--parent-cache", type=Path, help="照合用の固定済み外部親POMディレクトリ"
+            "--parent-cache",
+            type=Path,
+            help="照合用の固定済み外部親POM・BOMディレクトリ",
+        )
+        source_command.add_argument(
+            "--maven-profile",
+            action="append",
+            help="明示的に有効にする Maven プロファイルの ID",
         )
     artifacts = verify.add_mutually_exclusive_group()
     artifacts.add_argument("--from-dir", type=Path, help="既存の生成物を検査")
@@ -189,8 +196,14 @@ def main() -> int:
         return int(not result["ok"])
     protected = bundle = None
     if args.action in {"analyze", "generate", "verify-readme"}:
+        if args.maven_profile is not None:
+            if len(args.maven_profile) != 1:
+                parser.error("--maven-profile は 1 件のみ指定してください")
+            args.maven_profile = args.maven_profile[0]
         paths = [args.repo, args.output]
         if args.action == "generate":
+            if args.evidence and args.maven_profile is not None:
+                parser.error("--maven-profile はソースからの生成に指定してください")
             if args.evidence and args.parent_cache:
                 parser.error("--parent-cache はソースからの生成に指定してください")
             paths = [
@@ -320,6 +333,7 @@ def main() -> int:
                 from_dir=args.from_dir,
                 ai_digest=args.ai_digest,
                 parent_cache=args.parent_cache,
+                maven_profile=args.maven_profile,
                 node=args.node,
                 tools_dir=args.tools_dir,
             )
@@ -331,7 +345,12 @@ def main() -> int:
             from .analysis import analyze
 
             protected = args.repo
-            store = analyze(args.repo, args.repository, parent_cache=args.parent_cache)
+            store = analyze(
+                args.repo,
+                args.repository,
+                parent_cache=args.parent_cache,
+                maven_profile=args.maven_profile,
+            )
             result = store.model_dump()
             partial = bool(store.unresolved)
         elif args.action == "generate":
@@ -359,6 +378,7 @@ def main() -> int:
                         replay=args.replay,
                         reuse_selection=args.reuse_selection,
                         parent_cache=args.parent_cache,
+                        maven_profile=args.maven_profile,
                     )
                 except ChangeError as exc:
                     parser.error(f"README の変更案を作成できません（{exc}）")

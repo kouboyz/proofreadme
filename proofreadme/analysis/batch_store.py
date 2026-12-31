@@ -82,11 +82,11 @@ def identity(snapshot, fields):
 
 
 def analyze_flow(
-    repo: Path, *, parent_cache: Path | None = None
+    repo: Path, *, parent_cache: Path | None = None, maven_profile: str | None = None
 ) -> tuple[EvidenceStore, BatchStore]:
     from .batch_flow import collect
 
-    snapshot = scan(repo, parent_cache=parent_cache)
+    snapshot = scan(repo, parent_cache=parent_cache, maven_profile=maven_profile)
     store = extract(snapshot)
     rows = {}
     issues = []
@@ -124,8 +124,12 @@ def verify_flow(
     data: BatchStore,
     *,
     parent_cache: Path | None = None,
+    maven_profile: str | None = None,
 ) -> None:
     # A valid digest does not prove the physical declaration or its wiring.
     data.check(store)
-    if analyze_flow(repo, parent_cache=parent_cache) != (store, data):
+    if analyze_flow(repo, parent_cache=parent_cache, maven_profile=maven_profile) != (
+        store,
+        data,
+    ):
         raise ValueError("batch evidence no longer matches the source")

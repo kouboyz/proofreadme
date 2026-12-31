@@ -9,8 +9,10 @@ from .analysis.maven import (
     MAX_INTERPOLATION,
     MAX_PARENT_DEPTH,
     ParentBudget,
+    Profiles,
     field,
     parent_key,
+    profiles,
     project_files,
     property_key,
     repeats_gav,
@@ -27,6 +29,7 @@ class Declaration:
     parent: "Declaration | None"
     gav: str
     depth: int
+    profiles: Profiles
 
 
 def expand(value: str, project: Declaration, fields: dict[str, str]) -> str:
@@ -43,11 +46,20 @@ def expand(value: str, project: Declaration, fields: dict[str, str]) -> str:
         if key in fields:
             value = fields[key]
         else:
-            while origin.xml.find("properties/" + key) is None:
-                if origin.parent is None:
-                    raise ValueError("missing property")
+            path = "properties/" + key
+            while origin:
+                if any(p.find(path) is not None for _, p in origin.profiles.unresolved):
+                    raise ValueError("uncertain property")
+                layers = list(origin.profiles.layers(origin.xml))
+                match = next(
+                    (p for _, p in reversed(layers) if p.find(path) is not None), None
+                )
+                if match is not None:
+                    value = field(match, path)
+                    break
                 origin = origin.parent
-            value = field(origin.xml, "properties/" + key)
+            else:
+                raise ValueError("missing property")
         step = (origin.source.file, key)
         if step in visited:
             break
@@ -83,7 +95,9 @@ def project_locations(snapshot: Snapshot) -> dict[str, Declaration]:
                 for name in COORDINATES
             }
             depth = parent.depth + 1 if parent else 0
-            declaration = Declaration(source, xml, parent, "", depth)
+            declaration = Declaration(
+                source, xml, parent, "", depth, profiles(xml, snapshot.maven_profile)
+            )
             declaration.gav = ":".join(
                 expand(v, declaration, fields) for v in fields.values()
             )
