@@ -348,5 +348,5 @@ def choose_features(
     if replay is not None and replay != plan:
         raise ValueError("selection mismatch")
     if method == "rules" or count <= FEATURE_LIMIT or plan.fallback:
-        return fixed(store, pool), plan
+        return fixed(store, pool, baseline=True), plan
     return reconstruct(store, pool, "features", {"features": plan.selected}), plan

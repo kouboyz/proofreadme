@@ -257,6 +257,16 @@ def bodies(
             )
         else:
             body = "\n\n".join(command(f, tests=False) for f in selected)
+        if (
+            section == "tree"
+            and audit.template_version == "ja-2"
+            and len(store.modules) > 1
+        ):
+            links = [
+                f"- [`{name}`](./{name}/)" if name != "." else "- [`.`](./)"
+                for name in sorted(store.modules)
+            ]
+            body += "\n\nモジュール索引\n\n" + "\n".join(links)
         sections[section] = body
     return sections, files
 

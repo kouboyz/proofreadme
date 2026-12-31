@@ -1,5 +1,6 @@
 """Choose references only. No access to source files, prose or expected answers."""
 
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -14,10 +15,13 @@ from .contract import (
     Audit,
     Citation,
     Exclusion,
+    ModuleCoverage,
+    ModuleStatus,
     Section,
     Sections,
     command_exclusion,
     in_scope,
+    parameterized_route,
     tree_path,
 )
 
@@ -116,17 +120,72 @@ def prepare(store: EvidenceStore) -> Pool:
     return Pool(evidence, active, build, test, excluded, candidates)
 
 
+def spread(candidates: list[Fact]) -> list[Fact]:
+    """Reserve an individual route and a Job. Spread ties within each priority."""
+    if len(candidates) <= FEATURE_LIMIT:
+        return candidates
+    chosen = []
+    counts = Counter()
+    # Count the protected operations before breaking any ties. A module
+    # represented by its Job need not consume a tied HTTP slot as well.
+    route = next((f for f in candidates if parameterized_route(f)), None)
+    if route:
+        chosen.append(route)
+        counts[route.module] += 1
+    jobs = [f for f in candidates if f.fact_type == "job"]
+    if jobs:
+        job = min(jobs, key=lambda f: counts[f.module])
+        chosen.append(job)
+        counts[job.module] += 1
+
+    reserved = {f.id for f in chosen}
+    for kind in FEATURES:
+        group = [f for f in candidates if f.fact_type == kind and f.id not in reserved]
+        while group and len(chosen) < FEATURE_LIMIT:
+            # min preserves the original candidate order for equal counts.
+            fact = min(group, key=lambda f: counts[f.module])
+            chosen.append(fact)
+            counts[fact.module] += 1
+            group.remove(fact)
+        if len(chosen) == FEATURE_LIMIT:
+            break
+    return list(ranked(FEATURES, chosen))
+
+
+def module_status(
+    store: EvidenceStore, candidates: list[Fact], features: list[Fact]
+) -> dict[str, ModuleStatus]:
+    eligible = {f.module for f in candidates}
+    selected = {f.module for f in features}
+    active = {s.module for s in store.files if s.usage in {"production", "build"}}
+    result = {}
+    for module in sorted(store.modules):
+        if module in selected:
+            result[module] = "selected"
+        elif module in eligible:
+            result[module] = "feature_limit"
+        elif module in active:
+            result[module] = "no_candidate"
+        else:
+            result[module] = "out_of_scope"
+    return result
+
+
 def select(store: EvidenceStore) -> Audit:
     return fixed(store, prepare(store))
 
 
-def fixed(store: EvidenceStore, pool: Pool) -> Audit:
+def fixed(store: EvidenceStore, pool: Pool, *, baseline: bool = False) -> Audit:
     active, evidence, candidates = pool.active, pool.evidence, pool.candidates
     build, test = pool.build, pool.test
     excluded = pool.excluded.copy()
-    features = candidates[:FEATURE_LIMIT]
+    features = candidates[:FEATURE_LIMIT] if baseline else spread(candidates)
+    selected_ids = {f.id for f in features}
+    status = None if baseline else module_status(store, candidates, features)
     excluded.extend(
-        exclude(f, "feature_limit", "features") for f in candidates[FEATURE_LIMIT:]
+        exclude(f, "feature_limit", "features")
+        for f in candidates
+        if f.id not in selected_ids
     )
     badges = {}
     for f in ranked(BADGES, active + build):
@@ -172,8 +231,12 @@ def fixed(store: EvidenceStore, pool: Pool) -> Audit:
             reason = "unsupported_fact"
         excluded.append(exclude(f, reason))
     return Audit(
-        policy_version="rules-1",
-        template_version="ja-1",
+        policy_version="rules-1" if baseline else "rules-2",
+        template_version="ja-1" if baseline else "ja-2",
+        module_status=status,
+        module_coverage=ModuleCoverage.from_status(status)
+        if status is not None
+        else None,
         repository=store.repository,
         snapshot=store.snapshot,
         sections=sections,

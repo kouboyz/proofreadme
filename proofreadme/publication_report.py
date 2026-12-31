@@ -76,7 +76,21 @@ def policy_input(result: Result) -> dict:
         and report.get("final") == expected_final
         and report.get("syntax") == {"markdownlint": "passed", "mermaid": diagram}
         and audit is not None
-        and audit.policy_version == report.get("policy_version") == "rules-1"
+        and audit.policy_version == report.get("policy_version")
+        and (
+            (
+                audit.policy_version == "rules-2"
+                and audit.template_version == "ja-2"
+                and audit.module_coverage is not None
+                and audit.module_coverage.model_dump() == report.get("module_coverage")
+            )
+            or (
+                audit.policy_version == "rules-1"
+                and not isinstance(audit, BoundAudit)
+                and audit.template_version == "ja-1"
+                and "module_coverage" not in report
+            )
+        )
         and consistent(result)
         and all(
             sections[key] == ("PASS" if citations else "MISSING")
@@ -113,7 +127,9 @@ def evaluate_publication(dataset: Path) -> dict:
             context = load_context(dataset / "verification" / f"{name}.json")
             if context.target.repository != name:
                 raise InputError("wrong_context")
-            result = run_verification(source, context)
+            result = run_verification(
+                source, context, bind_context=False, baseline=True
+            )
             row = {**publication(result), "verification": result.report}
         except Exception as exc:  # noqa: BLE001 - keep the denominator, redact all raw inputs
             reason = (

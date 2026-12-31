@@ -32,7 +32,13 @@ class Checks:
             self.sections[section] = "contradiction"
 
 
-def selection(store: EvidenceStore, choice: Audit | None, omit_run: bool) -> Audit:
+def selection(
+    store: EvidenceStore,
+    choice: Audit | None,
+    omit_run: bool,
+    *,
+    baseline: bool = False,
+) -> Audit:
     pool = prepare(store)
     if omit_run:
         pool.build.clear()
@@ -43,7 +49,7 @@ def selection(store: EvidenceStore, choice: Audit | None, omit_run: bool) -> Aud
                 pool.excluded.append(exclude(f, "unverified_run"))
     if isinstance(choice, SelectionAudit):
         return reconstruct(store, pool, choice.mode, choice.selected)
-    return fixed(store, pool)
+    return fixed(store, pool, baseline=baseline)
 
 
 def sections(markdown: str) -> dict[str, str]:
@@ -63,8 +69,9 @@ def check_bundle(
     context: Context | None,
     omit_run: bool,
     tools: SyntaxTools,
+    baseline: bool = False,
 ) -> None:
-    expected = selection(store, audit, omit_run)
+    expected = selection(store, audit, omit_run, baseline=baseline)
     if context is not None:
         if not isinstance(audit, BoundAudit):
             result.fail("missing_context_binding")

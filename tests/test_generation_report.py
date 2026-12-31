@@ -7,7 +7,7 @@ import pytest
 from proofreadme.analysis import extract
 from proofreadme.analysis.scanner import scan
 from proofreadme.analysis_report import Gold
-from proofreadme.generation import generate
+from proofreadme.generation import generate, generate_baseline
 from proofreadme.generation.contract import Citation
 from proofreadme.generation_report import (
     GenerationManifest,
@@ -100,6 +100,7 @@ def test_invalid_record_and_absent_source(tmp_path):
     result = evaluate_generation(data)
     assert result["overall"]["failures"] == {"invalid_gold": 1, "unreadable_source": 1}
     assert len(result["cases"]) == 5 and result["overall"]["scored"] == 3
+    assert sum(row["module_coverage"] is None for row in result["cases"]) == 2
 
 
 @pytest.mark.parametrize("field", ["missing", "excluded", "unresolved_count"])
@@ -165,6 +166,16 @@ def test_eligible_sections_and_omitted_test():
         "denominator": 25,
         "rate": 1,
     }
+    assert result["overall"]["module_coverage"] == {
+        "numerator": 9,
+        "denominator": 9,
+        "rate": 1,
+    }
+    assert result["overall"]["coverage"] == {
+        "numerator": 9,
+        "denominator": 10,
+        "rate": 0.9,
+    }
     assert result["overall"]["by_section"]["test"] == {
         "numerator": 1,
         "denominator": 1,
@@ -172,7 +183,7 @@ def test_eligible_sections_and_omitted_test():
     }
 
 
-def test_known_omission_under_five_item_limit(tmp_path):
+def test_late_module_under_five_item_limit(tmp_path):
     # Standalone stress case. A later public record in module b is required by the reference.
     for module, names in (("a", "ABCDE"), ("b", "Z")):
         directory = tmp_path / module / "src/main/java"
@@ -215,10 +226,20 @@ def test_known_omission_under_five_item_limit(tmp_path):
     )
     snapshot = scan(tmp_path)
     store = extract(snapshot)
-    audit, _ = generate(store)
-    result = score_generation(gold, allowed, snapshot, store, audit)
+    baseline, _ = generate_baseline(store)
+    result = score_generation(gold, allowed, snapshot, store, baseline)
     assert result["missing_analysis"] == [] and result["missing_generation"] == ["last"]
     assert result["inclusion"]["rate"] == 0 and result["errors"]["rate"] == 0
+    audit, _ = generate(store)
+    result = score_generation(gold, allowed, snapshot, store, audit)
+    assert result["missing_analysis"] == result["missing_generation"] == []
+    assert result["coverage"] == {"numerator": 1, "denominator": 1, "rate": 1}
+    assert result["errors"]["rate"] == 0
+    assert audit.module_coverage.model_dump() == {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1,
+    }
 
 
 def test_invalid_selection_preserves_findings(tmp_path):
@@ -240,3 +261,15 @@ def test_recheck_standalone_output_without_local_store_copy(tmp_path):
     first = evaluate_generation(FIXTURES, samples_dir=tmp_path)
     (tmp_path / "reactor/evidence.json").unlink()
     assert first == evaluate_generation(FIXTURES, from_dir=tmp_path)
+
+
+def test_legacy_generation_rejected_even_when_single_module_text_matches(tmp_path):
+    evaluate_generation(FIXTURES, samples_dir=tmp_path)
+    store = case("library")[-2]
+    legacy, files = generate_baseline(store)
+    directory = tmp_path / "library"
+    assert (directory / "README.md").read_text() == files["README.md"]
+    (directory / "audit.json").write_text(legacy.model_dump_json())
+    report = evaluate_generation(FIXTURES, from_dir=tmp_path)
+    assert report["overall"]["failures"] == {"invalid_audit": 1}
+    assert report["overall"]["scored"] == 4

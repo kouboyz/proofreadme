@@ -232,6 +232,20 @@ def read_claims(
     invalid = set()
     for section, items in audit.sections:
         body = bodies[section].partition("\n")[2].strip()
+        if (
+            section == "tree"
+            and audit.template_version == "ja-2"
+            and len(store.modules) > 1
+        ):
+            body, _, index = body.partition("\n\nモジュール索引\n\n")
+            lines = index.splitlines()
+            if len(lines) != len(store.modules) or any(
+                (match := re.fullmatch(r"- \[`([^`]+)`\]\(([^)]+)\)", line)) is None
+                or match[1] != name
+                or match[2] != ("./" if name == "." else f"./{name}/")
+                for name, line in zip(sorted(store.modules), lines, strict=True)
+            ):
+                invalid.add(section)
         chosen = [facts[i.fact_id] for i in items]
         if not chosen:
             valid = body == UNKNOWN[section] and (

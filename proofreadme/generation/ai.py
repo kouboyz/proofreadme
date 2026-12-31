@@ -91,7 +91,7 @@ def reconstruct(
     """Rebuild the entire audit, including exclusions, from the original ordered pool."""
     candidates = pool.candidates
     validate(selected, mode, len(candidates))
-    base = fixed(store, pool)
+    base = fixed(store, pool, baseline=True)
     if "features" in selected:
         base.excluded = [e for e in base.excluded if e.reason != "feature_limit"]
     for section in limits(mode):
@@ -158,4 +158,4 @@ def choose(
                 on_validated(selected)
             return reconstruct(store, pool, mode, selected)
         payload["previous_error"] = failures[-1]
-    return fixed(store, pool)
+    return fixed(store, pool, baseline=True)

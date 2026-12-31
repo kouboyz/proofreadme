@@ -197,7 +197,14 @@ def evaluate_benchmark(
             priority = priorities.for_case(name, gold)
             snapshot = scan(root / case.dataset / name / "source")
             result, sample = evaluate_sample(
-                gold, allowed, snapshot, name, samples_dir, from_dir, producer=producer
+                gold,
+                allowed,
+                snapshot,
+                name,
+                samples_dir,
+                from_dir,
+                producer=producer,
+                baseline=True,
             )
             if sample is not None:
                 result.update(

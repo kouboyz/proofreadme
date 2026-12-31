@@ -174,7 +174,7 @@ def measure(mode, seed, model, observations):
         completed = False
         try:
             audit = (
-                fixed(store, pool)
+                fixed(store, pool, baseline=True)
                 if target == "rules"
                 else choose(
                     store,
@@ -229,7 +229,7 @@ def replay(mode: str, trial: Trial, verify: Path | None = None):
             raise InputError("invalid_selection")
         try:
             audit = (
-                fixed(store, pool)
+                fixed(store, pool, baseline=True)
                 if target == "rules" or item.fallback
                 else reconstruct(store, pool, target, item.selected)
             )

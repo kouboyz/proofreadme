@@ -10,7 +10,7 @@ import pytest
 from proofreadme.analysis import analyze
 from proofreadme.analysis.evidence import digest
 from proofreadme.experiment import experiment, measure, recheck
-from proofreadme.generation import generate
+from proofreadme.generation import generate_baseline
 from proofreadme.report import InputError
 
 DATASET = Path("fixtures")
@@ -52,7 +52,7 @@ def test_candidate_count_boundaries_and_fixed_order(tmp_path, size):
     for name in "ABCDEF"[:size]:
         (tmp_path / f"{name}.java").write_text(f"public interface {name} {{}}")
     store = analyze(tmp_path, "example")
-    baseline, files = generate(store)
+    baseline, files = generate_baseline(store)
     for mode in ("adaptive", "adaptive_fixed_order"):
         model, observations = LastFirst(), {}
         audit, rendered = measure(mode, 23, model, observations)(store)

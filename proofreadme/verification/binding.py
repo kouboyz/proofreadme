@@ -43,7 +43,7 @@ class Run(Record):
 
 
 class BoundAudit(Audit):
-    policy_version: Literal["rules-1"]
+    policy_version: Literal["rules-2"]
     context_digest: Digest
 
 
