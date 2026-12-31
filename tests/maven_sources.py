@@ -75,4 +75,7 @@ def verify(root, store, saved=None, *, parent_cache=None):
         "environment": "synthetic",
     }
     context = Context(target=target, source=target, execution=None)
-    return run_verification(root, context, from_dir=saved, parent_cache=parent_cache)
+    # These fixtures exercise legacy generate(store) artifacts without a binding.
+    return run_verification(
+        root, context, from_dir=saved, parent_cache=parent_cache, bind_context=False
+    )

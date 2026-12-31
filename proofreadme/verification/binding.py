@@ -3,13 +3,20 @@
 import hashlib
 from collections import Counter
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field
 
-from ..analysis.evidence import EXTRACTOR_VERSIONS, Collector, EvidenceStore, Execution
+from ..analysis.evidence import (
+    EXTRACTOR_VERSIONS,
+    Collector,
+    EvidenceStore,
+    Execution,
+    digest,
+)
 from ..analysis.maven import extract_maven
 from ..analysis.scanner import Snapshot
+from ..generation.contract import Audit
 from ..locations import Locations
 from ..maven_locations import source_location
 from ..models import Record
@@ -35,12 +42,22 @@ class Run(Record):
     ci_sha256: Digest
 
 
+class BoundAudit(Audit):
+    policy_version: Literal["rules-1"]
+    context_digest: Digest
+
+
 class Context(Record):
     """Supplied outside the source tree. No implicit default for an absent run."""
 
     target: Target
     source: Target
     execution: Run | None
+
+    def bind(self, audit: Audit) -> BoundAudit:
+        return BoundAudit(
+            **audit.model_dump(), context_digest=digest(self.model_dump())
+        )
 
 
 def load_context(path: Path) -> Context:

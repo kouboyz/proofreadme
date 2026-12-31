@@ -39,15 +39,18 @@ def run_verification(
     repo: Path,
     context: Context,
     *,
+    bind_context: bool = True,
     model: Model | None = None,
     from_dir: Path | None = None,
     parent_cache: Path | None = None,
     node: Path | None = None,
     tools_dir: Path | None = None,
 ) -> Result:
-    """Reanalyse and regenerate once at most. A saved bundle is read-only."""
-    if model is not None and from_dir is not None:
-        raise ValueError("cannot resample during verification")
+    """Require the acquisition binding unless replaying an explicit legacy evaluation."""
+    if type(bind_context) is not bool:
+        raise ValueError("invalid binding mode")
+    if model is not None and (bind_context or from_dir is not None):
+        raise ValueError("cannot resample a saved or bound selection")
     tools = SyntaxTools(node, tools_dir, (repo, from_dir) if from_dir else (repo,))
     attempts = []
     failures = []
@@ -85,9 +88,17 @@ def run_verification(
                         )
                         fallback = choice.policy_version == "rules-1"
                     audit = selection(store, choice, omit_run)
+                    if bind_context:
+                        audit = context.bind(audit)
                     files = render(store, audit)
                 check_bundle(
-                    store, audit, files, checks, omit_run=omit_run, tools=tools
+                    store,
+                    audit,
+                    files,
+                    checks,
+                    context=context if bind_context else None,
+                    tools=tools,
+                    omit_run=omit_run,
                 )
                 check_execution(
                     store,
@@ -114,7 +125,7 @@ def run_verification(
 
     accepted = final != "blocked"
     report = {
-        "version": "1",
+        "version": "2" if bind_context else "1",
         "context_digest": digest(context.model_dump()),
         "store_digest": digest(store.model_dump()) if accepted and store else None,
         "policy_version": audit.policy_version if accepted and audit else None,

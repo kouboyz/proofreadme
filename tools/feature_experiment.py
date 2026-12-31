@@ -193,7 +193,7 @@ def decision(source, cache, store, audit, files):
         bundle = Path(temp).resolve()
         save(bundle, audit, files)
         verified = run_verification(
-            source, context, from_dir=bundle, parent_cache=cache
+            source, context, from_dir=bundle, parent_cache=cache, bind_context=False
         )
     return {
         **publication(verified),

@@ -78,6 +78,11 @@ Java のソースや Maven の設定を静的に解析します。対象のコ�
 `missing` は未確認の項目（独自書式では要確認の行番号）、`unresolved` は解析で解決できなかった件数です。
 [保存先と終了コードの詳細](development.md#phase-7aの再現手順)も参照してください。
 
+この開発版で公開候補を検証するときは、対象外で管理した取得記録を `generate --context` に渡します。
+検証時も同じ記録を別途指定し、`verify-readme --from-dir` の `publication.decision` を確認します。
+対象内の `ci.json` だけでは実行を証明できません。
+[リポジトリ名と CI 証跡を指定する合成例](development.md#取得記録を指定して生成と検証を行う)で試せます。
+
 ## 生成例
 
 [複数モジュールのサンプル](fixtures/analysis/reactor/source)から作った README の抜粋です。

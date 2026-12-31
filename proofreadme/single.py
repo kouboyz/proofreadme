@@ -4,8 +4,9 @@ import json
 import tempfile
 from pathlib import Path
 
-from .analysis import analyze
+from .analysis import analyze, extract
 from .analysis.batch_store import analyze_flow
+from .analysis.scanner import scan
 from .generation import generate, json_text, render, save
 from .generation.descriptions import (
     ALIASES,
@@ -21,6 +22,8 @@ from .generation.staged import Plan, choose_features
 from .generation.templates import Preview, custom, plan
 from .models import unique_keys
 from .paths import overlaps
+from .verification.binding import load_context, matches
+from .verification.checks import selection as verified_selection
 
 
 def destination(repo: Path, output: Path | None) -> Path:
@@ -137,11 +140,28 @@ def run(
     repo: Path,
     output: Path | None,
     *,
+    context: Path | None = None,
     template: Path | None = None,
     ai: bool = False,
     replay: Path | None = None,
 ) -> dict:
     from .direct import configure, select
+
+    if context is not None:
+        if ai or replay or template or overlaps(context, repo):
+            raise ValueError("context requires an external record and static source")
+        if output and (overlaps(output, context) or overlaps(context, output)):
+            raise ValueError("unsafe output")
+        ctx = load_context(context)
+        snapshot = scan(repo)
+        store = extract(snapshot, ctx.target.repository)
+        if not matches(ctx, snapshot, store):
+            raise ValueError("acquisition mismatch")
+        audit = ctx.bind(
+            verified_selection(store, None, omit_run=ctx.execution is None)
+        )
+        files = render(store, audit)
+        return persist(destination(repo, output), store, None, audit, files)
 
     if ai and replay:
         raise ValueError("replay is offline")
