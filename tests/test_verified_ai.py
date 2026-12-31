@@ -165,7 +165,11 @@ def test_tampering_fails_even_if_caller_rehashes(project, monkeypatch, change, s
         json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
     )
     pin = hashlib.sha256(path.read_bytes()).hexdigest()
-    assert publication(verify(project, key, out, pin))["decision"] == "REJECT"
+    result = verify(project, key, out, pin)
+    assert publication(result)["decision"] == "REJECT"
+    if change == "commit":
+        assert result.report["issues"] == ["context_mismatch"]
+        assert not result.report["snapshot_matches"]
 
 
 def test_managed_ai_checks_the_handwritten_bytes(project, monkeypatch, syntax):
@@ -316,6 +320,7 @@ def test_context_proposal_from_cli_preserves_protected_features(
     assert main() == 0
     info = json.loads(capsys.readouterr().out)
     assert info["ai"]["fallback"] == "protected_features"
+    assert verify(project, key, out, info["ai_digest"]).report["ai"]["fallback"] is True
     assert "GET /accounts/{id}" in (out / "README.md").read_text()
     assert (
         publication(verify(project, key, out, info["ai_digest"]))["decision"]

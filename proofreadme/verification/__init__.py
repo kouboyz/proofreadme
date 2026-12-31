@@ -108,6 +108,9 @@ def run_verification(
                         audit = context.bind(audit)
                     files = render(store, audit)
                 if isinstance(audit, ProposedAudit):
+                    if audit.context_digest != digest(context.model_dump()):
+                        checks.snapshot_matches = False
+                        raise ChangeError("context_mismatch")
                     if not bind_context or ai_digest != pin(audit):
                         raise ChangeError("ai_digest_mismatch")
                 elif ai_digest is not None:
@@ -192,6 +195,11 @@ def run_verification(
         )
     if accepted and isinstance(audit, ProposedAudit):
         report["ai_digest"] = ai_digest
+        report["ai"] = {
+            "failures": [call.error for call in audit.plan.calls if call.error],
+            "retries": audit.plan.retries,
+            "fallback": audit.selection_fallback,
+        }
     if accepted and changes is not None:
         report["changes"] = changes
     return Result(
