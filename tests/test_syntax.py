@@ -50,6 +50,9 @@ def test_isolated_local_tools(tools, tmp_path):
         assert Path(argv[0]) == tmp_path / "node"
         relative = Path(argv[1]).relative_to(tmp_path)
         if relative.name == "markdownlint-cli2":
+            if len(folders) == 2:
+                assert (directory / argv[-1]).read_text().startswith("#Missing")
+                return subprocess.CompletedProcess(argv, 1)
             assert (directory / argv[-1]).read_text() == MARKDOWN
             config = (directory / ".markdownlint-cli2.jsonc").read_text()
             assert json.loads(config)["noInlineConfig"] is True
@@ -70,7 +73,7 @@ def test_isolated_local_tools(tools, tmp_path):
         "markdownlint": "passed",
         "mermaid": "passed",
     }
-    assert len(folders) == 2
+    assert len(folders) == 3
     assert not any(folder.exists() for folder in folders)
 
 
@@ -86,11 +89,14 @@ def test_mermaid_size_warning_is_not_a_rendered_diagram(tools):
 
 
 def test_skip_only_when_diagram_absent(tools):
+    tools.side_effect = [
+        subprocess.CompletedProcess([], code) for code in [0, 1, 0, 1, 0]
+    ]
     assert syntax.check_syntax(MARKDOWN, None) == {
         "markdownlint": "passed",
         "mermaid": "not_applicable",
     }
-    assert tools.call_count == 1
+    assert tools.call_count == 2
     # A successful process without rendered SVG must not pass.
     assert syntax.check_syntax(MARKDOWN, DIAGRAM)["mermaid"] == "failed"
 
@@ -99,12 +105,23 @@ def test_skip_only_when_diagram_absent(tools):
     "error", [FileNotFoundError, subprocess.TimeoutExpired("mmdc", 30)]
 )
 def test_violations_and_unavailable_tools_are_separate(tools, error):
-    tools.side_effect = [subprocess.CompletedProcess([], 1), error]
+    ok, bad = (subprocess.CompletedProcess([], code) for code in (0, 1))
+    tools.side_effect = [bad, ok, error]
     assert syntax.check_syntax(MARKDOWN, DIAGRAM) == {
         "markdownlint": "failed",
         "mermaid": "unavailable",
     }
-    tools.side_effect = [error, subprocess.CompletedProcess([], 1)]
+
+    def run(argv, **kwargs):
+        if "-o" not in argv:
+            raise error
+        directory = kwargs["cwd"]
+        if (directory / "diagram.mmd").read_text() == DIAGRAM:
+            return bad
+        (directory / "diagram.svg").write_text("<svg/>")
+        return ok
+
+    tools.side_effect = run
     assert syntax.check_syntax(MARKDOWN, DIAGRAM) == {
         "markdownlint": "unavailable",
         "mermaid": "failed",
@@ -143,6 +160,8 @@ def test_doctor_requires_actual_svg(tools, svg):
     def render(argv, **kwargs):
         if "-o" in argv:
             (kwargs["cwd"] / "diagram.svg").write_text(svg)
+        elif (kwargs["cwd"] / "README.md").read_text().startswith("#Missing"):
+            return subprocess.CompletedProcess(argv, 1)
         return subprocess.CompletedProcess(argv, 0)
 
     tools.side_effect = render
@@ -191,3 +210,21 @@ def test_failed_control_preserves_timeout_category(tools):
     statuses = syntax.check_syntax("bad", None, syntax.SyntaxTools(), reasons)
     assert statuses["markdownlint"] == "unavailable"
     assert reasons == {"markdownlint": "timeout"}
+
+
+@pytest.mark.parametrize("diagnostics", [False, True])
+@pytest.mark.parametrize("exit_code", [0, 1])
+def test_constant_exit_cannot_validate_markdown(tools, diagnostics, exit_code):
+    tools.return_value = subprocess.CompletedProcess([], exit_code)
+    reasons = {} if diagnostics else None
+    assert syntax.check_syntax(MARKDOWN, None, reasons=reasons) == {
+        "markdownlint": "unavailable",
+        "mermaid": "not_applicable",
+    }
+    if diagnostics:
+        assert reasons == {
+            "markdownlint": "launch_failed" if exit_code else "invalid_control"
+        }
+    assert (
+        syntax.doctor(syntax.SyntaxTools())["syntax"]["markdownlint"] == "unavailable"
+    )
