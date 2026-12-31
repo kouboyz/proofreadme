@@ -199,14 +199,19 @@ def test_bound_replay_recomputes_policy_and_module_evidence(tmp_path, syntax, ch
     assert not blocked.files and not syntax
 
 
-def test_reserved_job_counts_before_distributing_tied_routes(tmp_path):
+@pytest.mark.parametrize(
+    ("annotation", "suffix"), [("", ""), ('@Path("/{id}") ', "/{id}")]
+)
+def test_reserved_job_counts_before_distributing_tied_routes(
+    tmp_path, annotation, suffix
+):
     for module in ["m0", "m1", "m2", "m3", "m4"]:
         write(
             tmp_path,
             f"{module}/src/main/java/Api.java",
             f"""package demo{module}; import jakarta.ws.rs.*;
 @Path("/entries") public interface Api {{
-    @GET String list();
+    @GET {annotation}String list();
 }}""",
         )
     write(
@@ -218,10 +223,10 @@ def test_reserved_job_counts_before_distributing_tied_routes(tmp_path):
     audit, _ = generate(store)
     assert set(selected(store, audit)) == {
         ("m0", "daily"),
-        ("m1", "GET /entries"),
-        ("m2", "GET /entries"),
-        ("m3", "GET /entries"),
-        ("m4", "GET /entries"),
+        ("m1", "GET /entries" + suffix),
+        ("m2", "GET /entries" + suffix),
+        ("m3", "GET /entries" + suffix),
+        ("m4", "GET /entries" + suffix),
     }
 
 
@@ -273,3 +278,27 @@ def test_saved_old_selection_cannot_be_relabelled(tmp_path, syntax):
     assert blocked.report["issues"] == ["invalid_audit"]
     assert publication(blocked)["decision"] == "REJECT"
     assert not syntax
+
+
+def test_protected_job_can_cover_a_module_without_http_routes(tmp_path):
+    for i in range(4):
+        write(
+            tmp_path,
+            f"m{i}/src/main/java/Api.java",
+            f"""package demo{i}; import jakarta.ws.rs.*;
+@Path("/entries") public interface Api {{
+    @GET String list();
+}}""",
+        )
+    for i in (0, 4):
+        write(
+            tmp_path,
+            f"m{i}/src/main/resources/META-INF/batch-jobs/run.xml",
+            '<job xmlns="https://jakarta.ee/xml/ns/jakartaee" id="daily"/>',
+        )
+    store = analyze(tmp_path)
+    audit, _ = generate(store)
+    assert set(selected(store, audit)) == {
+        ("m4", "daily"),
+        *((f"m{i}", "GET /entries") for i in range(4)),
+    }
