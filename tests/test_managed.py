@@ -248,3 +248,42 @@ def test_generate_cli_does_not_disclose_handwritten_content(
     assert "managed_boundary" in message.err
     assert "keep-this" not in message.err + message.out
     assert not out.exists()
+
+
+@pytest.mark.parametrize(
+    "markup", ["![Logo]()", "![Logo](api/)", "[Guide](POM.XML)", "![Alt](pom.xml/)"]
+)
+def test_local_destinations_match_repository_entries(repo, markup):
+    from proofreadme.managed import check_links
+
+    check_links(repo, "[API guide](api/)", {})
+    with pytest.raises(ValueError, match="managed_link"):
+        check_links(repo, markup, {})
+
+
+def test_live_change_manifest_cannot_be_mutated_after_checks(repo, tmp_path, syntax):
+    key = record(repo)
+    out = tmp_path / "initial"
+    run(repo, out, context=key)
+    result = verify(repo, key, out)
+    assert publication(result)["decision"] == "COMPLETE"
+    changes = result.report["changes"]
+    changes["files"]["review.md"] = "0" * 64
+    changes["changed"].append("review.md")
+    changes["handwritten_changes"] = 1
+    assert publication(result)["decision"] == "REJECT"
+
+
+def test_temporarily_unused_badges_keep_their_verified_identity(repo):
+    from proofreadme.managed import Managed, propose
+
+    with_logo = {"README.md": "![logo](badges/logo.svg)\n", "badges/logo.svg": "<svg/>"}
+    plain = {"README.md": "plain\n"}
+    spec = Managed(initialize=True, readme_sha256=None, managed_sha256=None, images={})
+    for files in [with_logo, plain, with_logo]:
+        proposal, changes = propose(repo, spec, files)
+        for name, content in proposal.items():
+            (repo / name).parent.mkdir(exist_ok=True)
+            (repo / name).write_bytes(content.encode())
+        spec = Managed.model_validate(changes["next"])
+    assert changes["changed"] == ["README.md"]

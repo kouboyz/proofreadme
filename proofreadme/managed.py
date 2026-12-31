@@ -43,9 +43,16 @@ def original(repo: Path, name: str) -> bytes | None:
     directory = open_directory(repo)
     try:
         for part in Path(name).parts[:-1]:
+            if part not in os.listdir(directory):
+                # A differently cased alias must not be silently adopted.
+                os.stat(part, dir_fd=directory, follow_symlinks=False)
+                raise ChangeError("managed_unsafe_file")
             child = os.open(part, DIRECTORY, dir_fd=directory)
             os.close(directory)
             directory = child
+        if Path(name).name not in os.listdir(directory):
+            os.stat(Path(name).name, dir_fd=directory, follow_symlinks=False)
+            raise ChangeError("managed_unsafe_file")
         fd = os.open(
             Path(name).name,
             os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
@@ -128,27 +135,55 @@ def merge(raw: bytes | None, generated: str, spec: Managed) -> tuple[str, str]:
     return proposed, sha(inside.encode())
 
 
+def local_target(repo: Path, path: Path, entries: dict[Path, set[str]]) -> int:
+    directory = open_directory(repo)
+    parent = Path(".")
+    try:
+        mode = os.fstat(directory).st_mode
+        for i, part in enumerate(path.parts):
+            if parent not in entries:
+                entries[parent] = set(os.listdir(directory))
+            if part not in entries[parent]:
+                raise ChangeError("managed_link")
+            mode = os.stat(part, dir_fd=directory, follow_symlinks=False).st_mode
+            if i + 1 < len(path.parts):
+                child = os.open(part, DIRECTORY, dir_fd=directory)
+                os.close(directory)
+                directory = child
+                parent /= part
+        if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
+            raise ChangeError("managed_link")
+        return mode
+    except OSError as exc:
+        raise ChangeError("managed_link") from exc
+    finally:
+        os.close(directory)
+
+
 def check_links(repo: Path, text: str, files: dict[str, str]) -> None:
     # Resolve local Markdown destinations only. Never fetch links or parse HTML.
+    entries = {}
     for token in MarkdownIt("commonmark").parse(text):
         for item in token.children or ():
             if item.type not in ("image", "link_open"):
                 continue
-            url = urlsplit(
-                item.attrGet("src" if item.type == "image" else "href") or ""
-            )
-            if url.scheme or url.netloc or not url.path:
+            image = item.type == "image"
+            url = urlsplit(item.attrGet("src" if image else "href") or "")
+            if url.scheme or url.netloc:
                 continue
-            path = Path(unquote(url.path))
-            if path.is_absolute() or ".." in path.parts or "\\" in str(path):
+            if not url.path and not image:
+                continue
+            raw = unquote(url.path)
+            path = Path(raw)
+            if path.is_absolute() or ".." in path.parts or "\\" in raw or "\x00" in raw:
                 raise ChangeError("managed_link")
-            if str(path) in files:
-                continue
-            target = repo
-            for part in path.parts:
-                target /= part
-                if target.is_symlink() or not target.exists():
-                    raise ChangeError("managed_link")
+            folder = (
+                False
+                if str(path) in files
+                else stat.S_ISDIR(local_target(repo, path, entries))
+            )
+            if (image and folder) or (not folder and raw.endswith(("/", "/."))):
+                raise ChangeError("managed_link")
 
 
 def propose(
@@ -173,6 +208,6 @@ def propose(
             initialize=False,
             readme_sha256=hashes["README.md"],
             managed_sha256=area,
-            images=images,
+            images=spec.images | images,
         ).model_dump(),
     }

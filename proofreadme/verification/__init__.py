@@ -36,6 +36,13 @@ class Result:
     context: Context
 
 
+def output_digest(files: dict[str, str], audit: Audit, changes: dict | None) -> str:
+    payload = [files, audit.model_dump()]
+    if changes is not None:
+        payload.append(changes)
+    return digest(payload)
+
+
 def run_verification(
     repo: Path,
     context: Context,
@@ -143,7 +150,7 @@ def run_verification(
         "context_digest": digest(context.model_dump()),
         "store_digest": digest(store.model_dump()) if accepted and store else None,
         "policy_version": audit.policy_version if accepted and audit else None,
-        "output_digest": digest([files, audit.model_dump()])
+        "output_digest": output_digest(files, audit, changes)
         if accepted and audit
         else None,
         "attempts": attempts,
