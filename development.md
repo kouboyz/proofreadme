@@ -1378,6 +1378,8 @@ OpenTelemetry、OCI Java SDK の BOM 5件とその親4件を使います。
 生成と検証には同じ `--parent-cache` を指定してください。
 
 次のテストは合成データで版の解決、管理表の取り込み、Java の呼び出し行の検証を確認します。
+ルートと子モジュールに同名クラスがある例では、子の呼び出し名とリンクをルートのものに
+差し替えた場合だけ、主要機能の照合に失敗することを確認します。
 
 ```sh
 uv run --offline pytest tests/test_maven_inheritance.py tests/test_maven_resolution.py tests/test_file_calls.py
