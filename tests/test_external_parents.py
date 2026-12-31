@@ -725,8 +725,8 @@ def test_unknown_child_bom_cannot_prove_scope_of_other_dependencies(setup):
     store = analyze(repo, parent_cache=cache)
     assert not any(f.fact_type == "dependency" for f in store.facts)
     assert [i.reason for i in store.unresolved] == [
+        "unresolved_bom_import",
         "unresolved_dependency",
-        "unresolved_management",
     ]
 
 

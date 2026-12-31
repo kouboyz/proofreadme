@@ -6,7 +6,7 @@ from typing import Self
 
 from pydantic import Field, RootModel, ValidationError, model_validator
 
-from .analysis.evidence import EXTRACTOR_VERSIONS, digest
+from .analysis.evidence import EXTRACTOR_VERSIONS, EvidenceStore, digest
 from .analysis.scanner import scan
 from .analysis_report import AnalysisManifest, Gold
 from .generation.contract import FEATURE_LIMIT, OVERVIEW_LIMIT
@@ -119,6 +119,15 @@ def overview_checks(
     }
 
 
+def benchmark_evidence_digest(store: EvidenceStore) -> str:
+    """Hash the evidence fields used by the frozen v1 ranking experiments.
+
+    The additive Maven audit details never enter ranking. Publication and
+    source replay check all fields, including origins and diagnostic locations.
+    """
+    return digest(store.model_dump(exclude={"dependency_origins", "maven_diagnostics"}))
+
+
 def benchmark_details(
     gold: Gold, allowed: Allowed, priority: Priority, row: dict, sample: VerifiedSample
 ) -> dict:
@@ -138,7 +147,7 @@ def benchmark_details(
         "overview_checks": checks,
         "overview_format": metric(int(available and checks["passes"]), int(available)),
         "candidate_count": len(pool.candidates),
-        "evidence_digest": digest(store.model_dump()),
+        "evidence_digest": benchmark_evidence_digest(store),
         "candidates_digest": pool.candidates_digest,
         "expectation_digest": digest(
             {

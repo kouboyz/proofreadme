@@ -83,6 +83,8 @@ def matches(ctx: Context, snapshot: Snapshot, store: EvidenceStore) -> bool:
         or target.snapshot != snapshot.id
         or store.snapshot != snapshot.id
         or target.modules != store.modules
+        or store.maven_profile != snapshot.maven_profile
+        or (store.maven_profile is not None and target.profile != store.maven_profile)
     ):
         return False
     if run is None:
@@ -106,24 +108,28 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
         or store.files != list(snapshot.files.values())
         or store.source_snapshot != snapshot.source_snapshot
         or not snapshot.parents_match()
+        or store.maven_profile != snapshot.maven_profile
+        or store.external_boms != list(snapshot.external_boms.values())
         or store.external_parents != list(snapshot.external_parents.values())
         or {f.evidence_id for f in store.facts} != refs.keys()
     ):
         return False
-    if any(src.build_tool == "Maven" for src in snapshot.files.values()):
-        # Physical symbols alone cannot prove inherited values, scopes or omissions.
-        replay = Collector(store.repository, snapshot.id, snapshot.issues)
-        extract_maven(snapshot, replay)
-        required = Counter((i.file, i.line, i.reason) for i in replay.issues)
-        if not required <= Counter(
-            (i.file, i.line, i.reason) for i in store.unresolved
-        ):
-            return False
-        maven = {key: ref for key, ref in refs.items() if ref.extractor == "maven"}
-        if replay.evidence != maven or replay.facts != {
-            f.id: f for f in store.facts if f.evidence_id in maven
-        }:
-            return False
+    # Physical symbols alone cannot prove inherited values, scopes or omissions.
+    replay = Collector(store.repository, snapshot.id, snapshot.issues)
+    extract_maven(snapshot, replay)
+    if (
+        replay.dependency_origins != store.dependency_origins
+        or replay.diagnostics(snapshot.files) != store.maven_diagnostics
+    ):
+        return False
+    required = Counter((i.file, i.line, i.reason) for i in replay.issues)
+    if not required <= Counter((i.file, i.line, i.reason) for i in store.unresolved):
+        return False
+    maven = {key: ref for key, ref in refs.items() if ref.extractor == "maven"}
+    if replay.evidence != maven or replay.facts != {
+        f.id: f for f in store.facts if f.evidence_id in maven
+    }:
+        return False
     positions = Locations(snapshot)
     expected = {}
     sources = {}

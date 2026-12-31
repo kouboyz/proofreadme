@@ -93,11 +93,15 @@ Java、Batch XML、CIは版1です。抽出器の版が変わると、掲載内�
 
 | キー | 何を比べるか |
 | --- | --- |
-| `snapshot`、`evidence_digest` | 入力ツリーと、その解析結果全体 |
+| `snapshot`、`evidence_digest` | 入力ツリーと、版1の比較対象となる解析結果 |
 | `candidate_count`、`candidates_digest` | 上限適用前の候補数と事実ID・出典IDの並び |
 | `expectation_digest` | 手書きの解析正解、項目ごとの掲載許可、優先度と理由 |
 | `policy_version`、`template_version` | 選定規則とテンプレートの版 |
 | `selection_digest`、`output_digest` | 掲載順を含む引用一覧と、README・バッジ・監査記録を合わせた出力 |
+
+固定実験の `evidence_digest` は、機能選定に使わない追加監査欄
+`dependency_origins` と `maven_diagnostics` を除いて計算します。事実、出典、未解決診断、
+スナップショットは引き続き比較対象です。公開候補の再検証では監査欄を含む全体を照合します。
 
 方式を比べるときに入力、候補、正解が異なっていれば比較を保留します。
 同じ条件で両方式を再測定し、`by_cohort.original` と `by_cohort.added`、`by_kind`、`overall` を照合します。

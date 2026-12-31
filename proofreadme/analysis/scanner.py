@@ -11,10 +11,12 @@ from tree_sitter import Parser
 
 from ..paths import check_parent_cache
 from .evidence import (
+    ExternalBom,
     ExternalParent,
     FileUsage,
     Issue,
     SourceFile,
+    check_profile,
     digest,
     parent_snapshot,
     safe,
@@ -57,20 +59,29 @@ class Snapshot:
     package_dependent: set[str] = field(default_factory=set)
     external_parents: dict[str, ExternalParent] = field(default_factory=dict)
     parent_contents: dict[str, str] = field(default_factory=dict)
+    external_boms: dict[str, ExternalBom] = field(default_factory=dict)
+    maven_profile: str | None = None
     source_snapshot: str | None = None
 
     def parents_match(self) -> bool:
         links = list(self.external_parents.values())
-        if not links:
+        boms = list(self.external_boms.values())
+        if not links and not boms and not self.maven_profile:
             return not self.parent_contents and self.source_snapshot is None
+        if any(not link.chain for link in [*links, *boms]):
+            return False
         expected = {
-            "maven:" + p.gav: p.sha256 for link in links for p in reversed(link.chain)
+            "maven:" + p.gav: p.sha256
+            for link in [*links, *boms]
+            for p in reversed(link.chain)
         }
         return (
             self.source_snapshot is not None
             and list(self.external_parents) == [link.file for link in links]
+            and list(self.external_boms) == [b.chain[0].gav for b in boms]
             and list(self.parent_contents) == list(expected)
-            and self.id == parent_snapshot(self.source_snapshot, links)
+            and self.id
+            == parent_snapshot(self.source_snapshot, links, boms, self.maven_profile)
             and expected
             == {
                 name: hashlib.sha256(raw.encode()).hexdigest()
@@ -166,7 +177,10 @@ class ReadError(Exception):
     """A fixed reason code, without the path or OS error text."""
 
 
-def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
+def scan(
+    repo: Path, *, parent_cache: Path | None = None, maven_profile: str | None = None
+) -> Snapshot:
+    check_profile(maven_profile)
     check_parent_cache(parent_cache, repo)
     contents: dict[str, str] = {}
     issues: list[Issue] = []
@@ -314,7 +328,9 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
         name: hashlib.sha256(text.encode()).hexdigest()
         for name, text in contents.items()
     }
-    snapshot = Snapshot("", directories, files, contents, issues)
+    snapshot = Snapshot(
+        "", directories, files, contents, issues, maven_profile=maven_profile
+    )
     if parent_cache is not None:
         load_parents(snapshot, parent_cache)
     tests, snapshot.source_layouts = source_layouts(snapshot)
@@ -406,9 +422,12 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
             ]
         )
     snapshot.id = digest(identity)
-    if snapshot.external_parents:
+    if snapshot.external_parents or snapshot.external_boms or maven_profile:
         snapshot.source_snapshot = snapshot.id
         snapshot.id = parent_snapshot(
-            snapshot.id, list(snapshot.external_parents.values())
+            snapshot.id,
+            list(snapshot.external_parents.values()),
+            list(snapshot.external_boms.values()),
+            maven_profile,
         )
     return snapshot

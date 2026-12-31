@@ -65,7 +65,8 @@ proofreadme generate
 | やりたいこと | コマンド |
 | --- | --- |
 | 別のリポジトリを指定する | `proofreadme generate --repo ./my-api` |
-| [外部親 POM](development.md#取得処理とオフライン利用)を使う（開発版） | `proofreadme generate --parent-cache ../parents` |
+| [照合済みの外部親 POM・BOM](development.md#取得処理とオフライン利用)を使う（開発版） | `proofreadme generate --parent-cache ../parents` |
+| [Maven プロファイル](development.md#依存の版とプロファイルを確認する)を指定する（開発版） | `proofreadme generate --maven-profile audit` |
 | 生成物を隣のディレクトリに残す | `proofreadme generate --output-dir ../readme-out` |
 | チームの書式を使う | `proofreadme generate --template ../team.md` |
 | 生成オプションを調べる | `proofreadme generate --help` |
@@ -75,6 +76,8 @@ proofreadme generate
 標準の 7 項目は **主要技術・概要・主要機能・ディレクトリ・アーキテクチャ・ビルド・テスト** です。
 
 Java のソースや Maven の設定を静的に解析します。対象のコードやビルドは実行しません。
+開発版では、直接宣言した依存の版と用途を[管理表・BOM・プロパティの出典](docs/evidence-store.md#依存の決定元と未解決の内訳)までたどれます。
+管理表だけにある依存やテスト専用の依存を主要技術に含めません。
 ビルドやテストの CI 実行記録がない場合、該当欄は「未確認」になります。
 `missing` は未確認の項目（独自書式では要確認の行番号）、`unresolved` は解析で解決できなかった件数です。
 [保存先と終了コードの詳細](development.md#phase-7aの再現手順)も参照してください。

@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import re
+from collections import Counter
 from typing import Literal, Self
 
 from pydantic import Field, model_validator
@@ -57,7 +59,66 @@ class ExternalParent(Record):
     )
 
 
-def parent_snapshot(source: str, links: list[ExternalParent]) -> str:
+class ExternalBom(Record):
+    """One exact import target followed by its pinned parents."""
+
+    chain: list[parent_poms.ParentPin] = Field(
+        min_length=1, max_length=MAX_EXTERNAL_DEPTH
+    )
+
+
+class MavenLocation(Record):
+    """One-based XML positions, including for values that cannot be exported."""
+
+    file: Text
+    section: Literal["management", "dependency", "profile", "property", "project"]
+    index: int = Field(ge=1)
+    profile: int | None = Field(default=None, ge=1, exclude_if=lambda v: v is None)
+
+
+class MavenDiagnostic(Record):
+    module: Text
+    reason: Text
+    count: int = Field(gt=0)
+    declarations: list[MavenLocation]
+
+
+class DependencyOrigin(Record):
+    direct: MavenLocation
+    version_source: Literal["direct", "management"]
+    scope_source: Literal["direct", "management", "default"]
+    management: list[MavenLocation]
+    imports: list[MavenLocation]
+    import_properties: list[list[MavenLocation]]
+    version_properties: list[MavenLocation]
+    scope_properties: list[MavenLocation]
+
+
+def check_profile(profile: str | None) -> None:
+    if profile is not None and (
+        not safe(profile)
+        or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}", profile)
+    ):
+        raise ValueError("invalid Maven profile")
+
+
+def parent_snapshot(
+    source: str,
+    links: list[ExternalParent],
+    boms: list[ExternalBom] | None = None,
+    profile: str | None = None,
+) -> str:
+    # Keep the original representation of snapshots without BOM/profile inputs.
+    if boms or profile:
+        return digest(
+            [
+                "maven-inputs-1",
+                source,
+                [link.model_dump() for link in links],
+                [b.model_dump() for b in boms or []],
+                profile,
+            ]
+        )
     return digest([source, [link.model_dump() for link in links]])
 
 
@@ -140,6 +201,16 @@ class EvidenceStore(Record):
     external_parents: list[ExternalParent] = Field(
         default_factory=list, exclude_if=lambda items: not items
     )
+    external_boms: list[ExternalBom] = Field(
+        default_factory=list, exclude_if=lambda v: not v
+    )
+    maven_profile: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    dependency_origins: dict[str, DependencyOrigin] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
+    maven_diagnostics: list[MavenDiagnostic] = Field(
+        default_factory=list, exclude_if=lambda v: not v
+    )
     source_snapshot: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=lambda value: value is None
     )
@@ -163,12 +234,19 @@ class EvidenceStore(Record):
         refs = {item.id: item for item in self.evidence}
         if {f.evidence_id for f in self.facts} != refs.keys():
             raise ValueError("inconsistent evidence")
-        if self.external_parents or self.source_snapshot:
+        check_profile(self.maven_profile)
+        if (
+            self.external_parents
+            or self.external_boms
+            or self.maven_profile
+            or self.source_snapshot
+        ):
             self.check_parents(refs)
         elif any(ref.file not in files for ref in self.evidence) or any(
             f.relation == "inherits_external" for f in self.facts
         ):
             raise ValueError("unknown file")
+        self.check_maven_locations()
         for ref in self.evidence:
             if ref.id != evidence_id(
                 self.repository,
@@ -187,15 +265,76 @@ class EvidenceStore(Record):
                 raise ValueError("inconsistent fact ID")
         return self
 
+    def check_maven_locations(self) -> None:
+        """Validate references here. The verifier independently replays their order."""
+        local = {f.file: f.module for f in self.files if f.build_tool == "Maven"}
+        known = set(local) | {
+            "maven:" + pin.gav
+            for model in [*self.external_parents, *self.external_boms]
+            for pin in model.chain
+        }
+
+        def check(place: MavenLocation) -> None:
+            if place.file not in known or (place.profile and not self.maven_profile):
+                raise ValueError("unbound Maven location")
+
+        for fid, row in self.dependency_origins.items():
+            if (
+                not re.fullmatch("f_[a-f0-9]{64}", fid)
+                or row.direct.file not in local
+                or row.direct.section != "dependency"
+                or len(row.imports) != len(row.import_properties)
+                or (
+                    not row.management
+                    and "management" in (row.version_source, row.scope_source)
+                )
+            ):
+                raise ValueError("invalid dependency origin")
+            check(row.direct)
+            for place in (*row.management, *row.imports):
+                check(place)
+                if place.section != "management":
+                    raise ValueError("invalid management location")
+            for group in (
+                row.version_properties,
+                row.scope_properties,
+                *row.import_properties,
+            ):
+                for place in group:
+                    check(place)
+                    if place.section not in {"property", "project"}:
+                        raise ValueError("invalid property location")
+        if self.maven_diagnostics:
+            counts = Counter(
+                (local[i.file], i.reason) for i in self.unresolved if i.file in local
+            )
+            if sorted(counts.items()) != [
+                ((g.module, g.reason), g.count) for g in self.maven_diagnostics
+            ]:
+                raise ValueError("inconsistent Maven diagnostics")
+            for group in self.maven_diagnostics:
+                for place in group.declarations:
+                    check(place)
+
     def check_parents(self, refs: dict[str, Evidence]) -> None:
         if (
-            not self.external_parents
+            not (self.external_parents or self.external_boms or self.maven_profile)
             or not self.source_snapshot
             or self.snapshot
-            != parent_snapshot(self.source_snapshot, self.external_parents)
+            != parent_snapshot(
+                self.source_snapshot,
+                self.external_parents,
+                self.external_boms,
+                self.maven_profile,
+            )
         ):
             raise ValueError("inconsistent parent inventory")
-        pins = parent_poms.pins()
+        pins = parent_poms.pins() if self.external_parents or self.external_boms else {}
+        require_unique([b.chain[0].gav for b in self.external_boms])
+        for bom in self.external_boms:
+            require_unique([p.gav for p in bom.chain])
+            if any(pins.get(p.gav) != p for p in bom.chain):
+                raise ValueError("unknown external BOM")
         files = {s.file: s for s in self.files}
         require_unique([entry.file for entry in self.external_parents])
         chains = {}
@@ -261,6 +400,31 @@ class Collector:
         self.issues = issues.copy()
         self.facts: dict[str, Fact] = {}
         self.evidence: dict[str, Evidence] = {}
+        self.dependency_origins: dict[str, DependencyOrigin] = {}
+        self.maven_locations: dict[tuple[str, str], list[MavenLocation]] = {}
+
+    def maven_issue(
+        self, source: SourceFile, reason: str, *locations: MavenLocation
+    ) -> None:
+        self.issue(source.file, reason)
+        self.maven_locations.setdefault((source.module, reason), []).extend(locations)
+
+    def diagnostics(self, files: dict[str, SourceFile]) -> list[MavenDiagnostic]:
+        counts: dict[tuple[str, str], int] = {}
+        for issue in self.issues:
+            source = files.get(issue.file)
+            if source and source.build_tool == "Maven":
+                key = (source.module, issue.reason)
+                counts[key] = counts.get(key, 0) + 1
+        return [
+            MavenDiagnostic(
+                module=module,
+                reason=reason,
+                count=count,
+                declarations=self.maven_locations.get((module, reason), []),
+            )
+            for (module, reason), count in sorted(counts.items())
+        ]
 
     def issue(self, file: str, reason: str, line: int | None = None) -> None:
         self.issues.append(Issue(file=file, reason=reason, line=line))
@@ -281,6 +445,7 @@ class Collector:
         scope: str | None = None,
         command: Execution | Command | None = None,
         technology: str | None = None,
+        origin: DependencyOrigin | None = None,
     ) -> None:
         if not safety.safe_fields(
             source.file, extractor, relation, symbol, subject, target
@@ -300,6 +465,8 @@ class Collector:
         fid = fact_id(self.repository, claim, source.file, symbol)
         if fid in self.facts:
             return
+        if origin:
+            self.dependency_origins[fid] = origin
         version = EXTRACTOR_VERSIONS[extractor]
         eid = evidence_id(
             self.repository,

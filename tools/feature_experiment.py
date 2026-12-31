@@ -16,7 +16,11 @@ from proofreadme.analysis import extract
 from proofreadme.analysis.evidence import digest
 from proofreadme.analysis.scanner import scan
 from proofreadme.analysis_report import AnalysisManifest
-from proofreadme.benchmark import evaluate_benchmark, summarize_benchmark
+from proofreadme.benchmark import (
+    benchmark_evidence_digest,
+    evaluate_benchmark,
+    summarize_benchmark,
+)
 from proofreadme.experiment import (
     SEEDS,
     Environment,
@@ -291,7 +295,7 @@ class Session:
         pool = prepare(store)
         catalog = Catalog(
             snapshot=store.snapshot,
-            evidence_digest=digest(store.model_dump()),
+            evidence_digest=benchmark_evidence_digest(store),
             candidates_digest=pool.candidates_digest,
             candidates=[
                 Citation(fact_id=f.id, evidence_id=f.evidence_id)
