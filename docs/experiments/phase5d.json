@@ -75,7 +75,7 @@
           "tree": "verified"
         },
         "snapshot_matches": true,
-        "store_digest": "160aa2b69b0db8ec7d0f5b18d0259445ef117c86c83962e45c1dc78ba9a3c060",
+        "store_digest": "8d98915e4c731b299dcc08dad617a6e24cf2967912068c148664e54e63acc355",
         "syntax": {
           "markdownlint": "passed",
           "mermaid": "not_applicable"
@@ -1251,7 +1251,7 @@
           "tree": "verified"
         },
         "snapshot_matches": true,
-        "store_digest": "8b92b0d5aa93b36c68f3ec1f223a4ad80a27a819fcbd0288c108d12ed607258b",
+        "store_digest": "e6c38f0c575b432fd8756ec815f7b26ef8010b169b00c1a120296c301e86293f",
         "syntax": {
           "markdownlint": "passed",
           "mermaid": "passed"

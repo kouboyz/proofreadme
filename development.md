@@ -705,6 +705,9 @@ uv run python -m proofreadme decide-publication --input reports/input.json
 `COMPLETE` は終了コード0、部分版と不合格は1です。重複キーや不正な型、64 KiBを超える入力も拒否します。
 
 [構文検査ツール](#markdownと図の検査) を導入後、合成10件の生成から判定までを繰り返します。
+公開判定の `store_digest` は依存バージョンの出典も含む証拠全体が対象です。
+`dependency_origins` の追加で、実測レポートの `api`（依存2件）と `reactor`（依存5件）の
+ハッシュが変わりました。固定10件の判定入力と結果は従来どおりです。
 
 ```sh
 uv run python -m proofreadme evaluate-publication \
@@ -771,7 +774,9 @@ uv run pytest -q tests/test_publication_summary.py tests/test_publication.py
 
 - `cases` のキーには一意で公開可能な識別子を使います。各行のパスは一覧の親ディレクトリ基準です。
   一覧、取得記録、正解、構文検査ツールは全対象および全生成物の外で管理します。
-  必要に応じて生成時と同じ `parent_cache` を行に、検査環境の `--node` と `--tools-dir` をコマンドに指定します。
+  生成時と同じ `parent_cache` や `maven_profile` があれば各行に指定します。
+  取得記録付き AI 版の行には生成時に別途保持した `ai_digest` も指定してください。
+  検査環境の `--node` と `--tools-dir` はコマンドに指定します。
 - `generated` は保存先に通常ファイルの `README.md` と `audit.json` を確認できた件数です。
   後で改変を検出し `REJECT` になったケースも含みます。生成失敗は `from_dir: null` で記録します。
   保存先の欠落や行の形式不備も `decision: null` とし、3 判定と未判定の合計は常に入力総数になります。
@@ -786,7 +791,8 @@ uv run pytest -q tests/test_publication_summary.py tests/test_publication.py
   画像や管理領域だけの差分は手書き変更に数えません。境界が壊れている場合も検証は拒否します。
 - JSON は標準出力に返します。不合格、未判定、指定した正解での採点失敗があれば終了コード 1、
   一覧全体の形式エラーや入出力異常は 2、それ以外は 0 です。正解を省略した場合も判定できます。
-  Python からは [`summarize_publication(Path("targets.json"))`](proofreadme/publication_summary.py) で同じ結果を取得できます。
+  [Python API](proofreadme/publication_summary.py) では
+  `summarize_publication(Path("targets.json"))` で同じ結果を取得できます。
 
 ## Phase 5eのSpring Batchの名前解決
 

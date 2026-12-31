@@ -398,3 +398,72 @@ def test_generated_count_is_independent_of_context_and_cache(
         "alias": False,
     }
     assert report["totals"]["not_evaluated"] == 6 and not syntax
+
+
+def test_ai_digest_and_maven_profile_are_independent_per_row(
+    tmp_path, monkeypatch, summary, syntax
+):
+    from reactor import context
+
+    from proofreadme.analysis.scanner import scan
+
+    repo = shutil.copytree(SOURCE, tmp_path / "source")
+    pom = repo / "api/pom.xml"
+    pom.write_text(
+        pom.read_text().replace(
+            "</project>",
+            """<profiles><profile>
+        <id>audit</id><dependencies><dependency><groupId>org.demo</groupId>
+        <artifactId>extra</artifactId><version>7</version><scope>test</scope></dependency>
+        </dependencies></profile></profiles></project>""",
+        )
+    )
+    record = context(repo)
+    snapshot = scan(repo, maven_profile="audit")
+    for target in (record.source, record.target, record.execution.target):
+        target.profile = "audit"
+        target.snapshot = snapshot.id
+    key = tmp_path / "trusted.json"
+    key.write_text(record.model_dump_json())
+    for name in ("URL", "TIMEOUT", "MAX_CALLS", "RETRIES"):
+        monkeypatch.delenv(f"PROOFREADME_OLLAMA_{name}", raising=False)
+    monkeypatch.setenv("PROOFREADME_MODEL", "ollama:example")
+
+    def model(provider, name, url, secret, system, prompt, output):
+        request = json.loads(prompt)
+        return output(
+            version="proposal-1",
+            request_id=request["request_id"],
+            features=request["selected"],
+            descriptions=[],
+        )
+
+    monkeypatch.setattr("proofreadme.connection.ask", model)
+    info = run(repo, tmp_path / "proposal", context=key, ai=True, maven_profile="audit")
+    monkeypatch.setattr(
+        "proofreadme.connection.ask", lambda *a: pytest.fail("unexpected inference")
+    )
+    ok = {
+        "repo": "source",
+        "context": key.name,
+        "from_dir": "proposal",
+        "ai_digest": info["ai_digest"],
+        "maven_profile": "audit",
+        "reference": REFERENCE,
+    }
+    args = manifest(
+        tmp_path,
+        {
+            "ok": ok,
+            "wrong": dict(ok, ai_digest="1" * 64),
+            "omitted": dict(ok, maven_profile=None),
+        },
+    )
+    result, raw = summary(args, 1)
+    assert result["totals"]["COMPLETE"] == 1
+    assert result["totals"]["REJECT"] == 2
+    assert result["totals"]["not_evaluated"] == 0
+    assert result["totals"]["scored"] == 1
+    assert result["totals"]["coverage"]["denominator"] == 12
+    assert info["ai_digest"] not in raw
+    assert summary(args, 1)[1] == raw

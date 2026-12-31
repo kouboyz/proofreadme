@@ -17,7 +17,7 @@ from .publication_report import publication
 from .report import InputError, load
 from .scoring import metric
 from .verification import Result, run_verification
-from .verification.binding import Name, load_context
+from .verification.binding import Digest, Name, load_context
 from .verification.syntax import SyntaxTools
 
 
@@ -31,6 +31,8 @@ class Case(Record):
     context: Text
     from_dir: Text | None
     parent_cache: Text | None = None
+    maven_profile: Name | None = None
+    ai_digest: Digest | None = None
     reference: object = None
 
 
@@ -113,6 +115,8 @@ def _verify(row: dict, case: Case, inputs: Inputs) -> Result | None:
         record,
         from_dir=bundle,
         parent_cache=cache,
+        maven_profile=case.maven_profile,
+        ai_digest=case.ai_digest,
         node=inputs.tools.node,
         tools_dir=inputs.tools.tools_dir,
     )
@@ -166,7 +170,7 @@ def _score(row: dict, case: Case, inputs: Inputs, result: Result | None) -> None
     if allowed is None:
         return
     cache = base / case.parent_cache if case.parent_cache else None
-    snapshot = scan(repo, parent_cache=cache)
+    snapshot = scan(repo, parent_cache=cache, maven_profile=case.maven_profile)
     score = score_generation(gold, allowed, snapshot, result.store, result.audit)
     row.update(
         score_failure=None,
