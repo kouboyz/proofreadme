@@ -185,6 +185,8 @@ proofreadme generate --ai
 ```
 
 `--ai` を省くと、設定済みでもモデルには接続しません。
+この開発版では `ai.selection` と `ai.descriptions` で選定と説明文の採否を別々に確認できます。
+[Ollama の再試行と説明文の再要求](development.md#ollama-の再試行と説明文の再要求)
 
 独自書式と AI 連携の出力はプレビューです。[公開判定](docs/publication-policy.md)の対象外です。
 どの方法でも GitHub への自動反映は行いません。

@@ -63,15 +63,16 @@ def request_descriptions(client, request, selection):
         client.key != "local" and client.key in payload
     ):
         return blank, 0, [{"reason": "blocked_input"}]
+    before = client.calls
     try:
         response = client.request(SYSTEM, payload, Reply)
     except ConnectionFailure as exc:
-        return blank, 1, [{"reason": str(exc)}]
+        return blank, client.calls - before, [{"reason": str(exc)}]
     if response.request_id != blank.request_id:
-        return blank, 1, [{"reason": "stale_request"}]
+        return blank, client.calls - before, [{"reason": "stale_request"}]
     if response.features != blank.features:
-        return blank, 1, [{"reason": "wrong_selection"}]
-    return response, 1, []
+        return blank, client.calls - before, [{"reason": "wrong_selection"}]
+    return response, client.calls - before, []
 
 
 def read_record(path: Path):
@@ -144,11 +145,16 @@ def run(
     template: Path | None = None,
     ai: bool = False,
     replay: Path | None = None,
+    reuse_selection: Path | None = None,
     parent_cache: Path | None = None,
 ) -> dict:
-    from .direct import configure, select
+    from .direct import configure, select, stage
 
-    check_parent_cache(parent_cache, repo, output, context, template, replay)
+    check_parent_cache(
+        parent_cache, repo, output, context, template, replay, reuse_selection
+    )
+    if reuse_selection is not None and (not ai or overlaps(reuse_selection, repo)):
+        raise ValueError("selection reuse requires an external audit and AI")
     if (
         parent_cache is not None
         and output is None
@@ -182,8 +188,8 @@ def run(
         store = analyze(repo, parent_cache=parent_cache)
     audit, files = generate(store)
     features = any(key == "features" for _, key, _ in fields(layout))
-    if replay:
-        plan_data, reply, expected = read_record(replay)
+    if replay or reuse_selection:
+        plan_data, reply, expected = read_record(replay or reuse_selection)
         audit, selection = choose_features(
             store,
             prepare(store),
@@ -200,6 +206,7 @@ def run(
             for key in ("template_id", "template_version", "slots", "proposal")
         ):
             raise ValueError("invalid saved proposal")
+    if replay:
         preview.method = "replay"
         preview.plan = selection.model_dump()
         return persist(
@@ -207,16 +214,52 @@ def run(
         )
     directory = destination(repo, output)
     if client:
-        audit, selection, info = select(store, client, features=features)
+        audit, selection, info = select(
+            store,
+            client,
+            features=features,
+            replay=plan_data if reuse_selection else None,
+        )
         request = build_request(repo, store, flow, layout, audit, selection.selected)
+        prior = len(client.errors)
         reply, calls, issues = request_descriptions(client, request, selection)
         preview, files = describe(store, flow, layout, audit, request, reply)
+        accepted = len(preview.proposal["descriptions"])
+        reasons = client.errors[prior:] + [r["reason"] for r in preview.rejected]
+        if issues:
+            failure = issues[0]["reason"]
+            status = (
+                failure
+                if failure in {"timeout", "connection_error", "budget_exhausted"}
+                else "rejected"
+            )
+            if failure not in reasons:
+                reasons.append(failure)
+        elif not calls:
+            status = "skipped"
+        elif not accepted:
+            status = "rejected"
+            if not preview.rejected:
+                reasons.append("empty_proposal")
+        else:
+            status = "partial" if preview.rejected else "accepted"
+        info["descriptions"] = stage(
+            status, calls, accepted, reasons, bool(calls and client.retryable)
+        )
         preview.method = "direct"
         preview.ai = {**info, "description_calls": calls}
         preview.plan = selection.model_dump()
         preview.rejected.extend(issues)
         return persist(
-            directory, store, flow, preview, files, ai=info, description_calls=calls
+            directory,
+            store,
+            flow,
+            preview,
+            files,
+            ai=info,
+            description_calls=calls,
+            generation="generated",
+            publication="not_evaluated",
         )
     if layout:
         audit, files = custom(store, audit, layout, passages(store, flow))
