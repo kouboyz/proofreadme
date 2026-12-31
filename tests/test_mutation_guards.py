@@ -7,7 +7,7 @@ import pytest
 from reactor import SOURCE, context
 
 from proofreadme.analysis import extract
-from proofreadme.generation import generate, save
+from proofreadme.generation import save
 from proofreadme.publication_report import publication
 from proofreadme.verification import run_verification
 
@@ -58,7 +58,7 @@ def test_sensitive_content_precedes_file_mismatch(syntax, tmp_path):
     result = run_verification(SOURCE, context())
     assert publication(result)["decision"] == "COMPLETE"
     folder = tmp_path / "bundle"
-    save(folder, *generate(result.store), result.store)
+    save(folder, result.audit, result.files, result.store)
     syntax.clear()
     path = folder / "README.md"
     path.write_text(path.read_text() + "password=synthetic")

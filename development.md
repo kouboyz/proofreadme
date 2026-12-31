@@ -290,6 +290,7 @@ PY
 | `unsafe_tool_path` | 実行ファイルとリンク先が対象や保存物の中にないか |
 | `launch_failed` | 実行権限、ラッパー、ブラウザを起動できる環境 |
 | `timeout` | 1 回の処理が 30 秒以内に終わるか |
+| `invalid_control` | Markdown の違反例まで合格する空の CLI や設定がないか |
 | `invalid_svg` | 生成した SVG の有無、形式、図のサイズ警告 |
 | `document_violation` | 実際の文書で終了コード 1、同じツールで正常例が通った場合の文書内容 |
 
@@ -1701,6 +1702,9 @@ uv run pytest tests/test_generation_context.py tests/test_single.py \
 信頼する CI から実行証跡を受け取ります。対象内のファイルから実行証跡を自動作成しないでください。
 旧版の保存物を再検証するときは、[取得記録の照合方法](docs/verification.md#取得記録と保存物の照合)
 に従って新しいディレクトリに再生成してください。
+Python の `run_verification` も既定で取得記録との照合を要求します。
+上記の `tests/test_generation_context.py` では、取得記録内のコミットを一括で差し替えた場合と、
+さらに監査の `context_digest` を削除した場合に、どちらも `REJECT` になることを確認します。
 
 [READMEに戻る](README.md)
 

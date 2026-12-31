@@ -125,6 +125,23 @@ def _check(tool: str, text: str, tools: SyntaxTools) -> str:
         return "launch_failed"
 
 
+def _diagnose(key: str, tool: str, text: str, tools: SyntaxTools) -> str:
+    outcome = _check(tool, text, tools)
+    if outcome == "passed" and key == "markdownlint":
+        # A no-op CLI (including an empty JS file) can exit 0 on every input.
+        probe = _check(tool, "#Missing space\n", tools)
+        if probe != "nonzero_exit":
+            return "invalid_control" if probe == "passed" else probe
+    if outcome != "nonzero_exit":
+        return outcome
+    # A wrapper that always exits 1 is not evidence of a document violation.
+    if text != _CONTROLS[key]:
+        outcome = _check(tool, _CONTROLS[key], tools)
+    if outcome == "passed":
+        return "document_violation"
+    return "launch_failed" if outcome == "nonzero_exit" else outcome
+
+
 def check_syntax(
     markdown: str,
     diagram: str | None,
@@ -139,24 +156,15 @@ def check_syntax(
         if text is None:
             statuses[key] = "not_applicable"
             continue
-        outcome = _check(tool, text, tools)
+        outcome = _diagnose(key, tool, text, tools)
         if outcome == "passed":
             statuses[key] = "passed"
             continue
         if reasons is not None:
-            if outcome == "nonzero_exit":
-                # A wrapper can exit 1 on every input. Compare a known-good control
-                # before attributing the failure to the document.
-                if text != _CONTROLS[key]:
-                    outcome = _check(tool, _CONTROLS[key], tools)
-                if outcome == "passed":
-                    outcome = "document_violation"
-                elif outcome == "nonzero_exit":
-                    outcome = "launch_failed"
             reasons[key] = outcome
         statuses[key] = (
             "failed"
-            if outcome in {"nonzero_exit", "document_violation", "invalid_svg"}
+            if outcome in {"document_violation", "invalid_svg"}
             else "unavailable"
         )
     return statuses

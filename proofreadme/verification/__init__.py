@@ -10,7 +10,7 @@ from ..generation import Audit, render
 from ..generation.ai import Model, choose
 from ..generation.selection import prepare
 from ..generation.validation import check_inputs
-from .binding import BoundAudit, Context, matches, trace
+from .binding import Context, matches, trace
 from .bundle import read_bundle
 from .checks import Checks, check_bundle, check_execution, selection
 from .diagnostics import input_diagnostics
@@ -40,14 +40,16 @@ def run_verification(
     repo: Path,
     context: Context,
     *,
-    bind_context: bool = False,
+    bind_context: bool = True,
     model: Model | None = None,
     from_dir: Path | None = None,
     parent_cache: Path | None = None,
     node: Path | None = None,
     tools_dir: Path | None = None,
 ) -> Result:
-    """Reanalyse and regenerate once at most. A saved bundle is read-only."""
+    """Require the acquisition binding unless replaying an explicit legacy evaluation."""
+    if type(bind_context) is not bool:
+        raise ValueError("invalid binding mode")
     if model is not None and (bind_context or from_dir is not None):
         raise ValueError("cannot resample a saved or bound selection")
     tools = SyntaxTools(node, tools_dir, (repo, from_dir) if from_dir else (repo,))
@@ -77,7 +79,6 @@ def run_verification(
                 check_inputs(store)
                 if from_dir is not None:
                     audit, files = read_bundle(from_dir, store)
-                    bind_context = bind_context or isinstance(audit, BoundAudit)
                     omit_run = context.execution is None and any(
                         e.reason == "unverified_run" for e in audit.excluded
                     )

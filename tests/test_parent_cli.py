@@ -8,6 +8,7 @@ import pytest
 from reactor import SOURCE
 
 from proofreadme.__main__ import main
+from proofreadme.paths import overlaps
 from tools import oss_pilot, oss_reference
 
 
@@ -173,6 +174,42 @@ def test_cli_protects_cache_even_through_aliases(
     assert exc.value.code == 2
     assert "親POM" in capsys.readouterr().err.splitlines()[-1]
     assert not list(cache.iterdir())
+
+
+def test_cache_alias_after_missing_component_is_not_a_destination(
+    tmp_path, monkeypatch, capsys
+):
+    source, cache = tmp_path / "source", tmp_path / "cache"
+    source.mkdir()
+    cache.mkdir()
+    alias = tmp_path / "CACHE"
+    if not alias.exists():
+        # Exercise the CLI on case-sensitive filesystems too.
+        alias.symlink_to(cache, target_is_directory=True)
+    assert alias.samefile(cache)
+    args = [
+        "proofreadme",
+        "generate",
+        "--repo",
+        str(source),
+        "--parent-cache",
+        str(cache),
+    ]
+    output = tmp_path / "missing/../CACHE/out"
+    monkeypatch.setattr("sys.argv", [*args, "--output-dir", str(output)])
+    with pytest.raises(SystemExit, match="2"):
+        main()
+    assert "親POM" in capsys.readouterr().err.splitlines()[-1]
+    assert not list(cache.iterdir())
+    assert not (tmp_path / "missing").exists()
+
+
+def test_normalized_output_identity_is_checked_on_case_sensitive_filesystems(tmp_path):
+    protected = tmp_path / "context.json"
+    protected.touch()
+    (tmp_path / "alias.json").hardlink_to(protected)
+    assert overlaps(tmp_path / "missing/../alias.json", protected)
+    assert not overlaps(tmp_path / "missing/../new.json", protected)
 
 
 @pytest.mark.parametrize("shared", ["output", "input"])
