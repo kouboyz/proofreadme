@@ -311,3 +311,60 @@ def test_direct_dependency_cannot_outweigh_other_uncertainty(tmp_path, syntax, e
     assert not any(f.relation == "imports" for f in store.facts)
     assert "Java import" not in generate(store)[1]["README.md"]
     assert publication(verify(tmp_path, store))["decision"] == "REJECT"
+
+
+@pytest.mark.parametrize("peer", ["Other.java", "Zed.java", "Value.java"])
+def test_package_private_duplicate_in_selected_module_holds_import(
+    tmp_path, syntax, peer
+):
+    duplicates(tmp_path, ("left", "compile"))
+    # Cover either file order and two declarations in one compilation unit.
+    declaration = "package demo; class Value {}"
+    if peer == "Value.java":
+        declaration += " public class Value {}"
+    write(tmp_path, f"left/src/main/java/demo/{peer}", declaration)
+    store = analyze(tmp_path)
+    assert [(i.reason, i.line) for i in store.unresolved] == [("ambiguous_import", 1)]
+    assert not any(f.relation == "imports" for f in store.facts)
+    assert "Java import" not in generate(store)[1]["README.md"]
+    assert publication(verify(tmp_path, store))["decision"] == "REJECT"
+
+
+def test_only_visible_declaration_is_package_private(tmp_path, syntax):
+    duplicates(tmp_path, ("right", "compile"))
+    write(
+        tmp_path, "right/src/main/java/demo/Value.java", "package demo; class Value {}"
+    )
+    write(
+        tmp_path,
+        "app/src/main/java/App.java",
+        "package demo; import demo.Value; public class App { Value v; }",
+    )
+    store = analyze(tmp_path)
+    assert [(i.reason, i.line) for i in store.unresolved] == [("ambiguous_import", 1)]
+    assert [
+        (f.relation, f.object)
+        for f in store.facts
+        if f.relation in {"imports", "depends_on"}
+    ] == [("depends_on", "right")]
+    assert [f.module for f in store.facts if f.object == "demo.Value"] == ["left"]
+    assert "Java import" not in generate(store)[1]["README.md"]
+    assert publication(verify(tmp_path, store))["decision"] == "REJECT"
+
+
+def test_invisible_package_private_peers_do_not_displace_public_import(
+    tmp_path, syntax
+):
+    duplicates(tmp_path, ("left", "compile"))
+    write(
+        tmp_path, "right/src/main/java/demo/Value.java", "package demo; class Value {}"
+    )
+    write(
+        tmp_path, "left/src/test/java/demo/Other.java", "package demo; class Value {}"
+    )
+    store = analyze(tmp_path)
+    assert not store.unresolved
+    assert [(f.module, f.object) for f in store.facts if f.relation == "imports"] == [
+        ("app", "left")
+    ]
+    assert publication(verify(tmp_path, store))["decision"] == "PARTIAL"

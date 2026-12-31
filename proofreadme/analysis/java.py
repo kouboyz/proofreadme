@@ -390,20 +390,26 @@ def extract_java(
         targets = owners.get(name, [])
         if not any(targets):
             continue
-        target = imports.resolve(src.module, targets)
-        if target and len(targets) > 1:
-            # Recheck against the source index too. Inherited dependencies
-            # and non-public peer types are absent from the displayed edges.
-            unit = indexed[src.file]
-            visible = unit.types[name].keys() & unit.scopes
+        # Count declarations before considering which of them may be shown.
+        # Neither a module key nor the public facts retain private collisions.
+        unit = indexed[src.file]
+        candidates = [
+            module for (module, usage), _ in unit.types[name] if usage == "production"
+        ]
+        target = imports.resolve(src.module, candidates)
+        if target and len(candidates) > 1:
+            # Inherited dependencies can introduce further visible declarations.
+            visible = [scope for scope, _ in unit.types[name] if scope in unit.scopes]
             if (
                 src.usage != "production"
                 or incomplete_maven
-                or visible != {(target, "production")}
+                or visible != [(target, "production")]
             ):
                 target = None
         if (
             target is None
+            or None in targets
+            or target not in targets
             or name in snapshot.withheld_public_types
             or name.rpartition(".")[2] in unreadable
         ):
