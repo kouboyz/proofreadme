@@ -83,6 +83,7 @@ def test_coordinated_fault_and_independent_readback(
 
     altered = forged_store(source, tmp_path / "fiction", fault, original.store.snapshot)
     audit, files = generate(altered)
+    audit = original.context.bind(audit)
     assert marker in files["README.md"] and audit != original.audit
     assert original.audit.snapshot == audit.snapshot
     if fault == "test":
