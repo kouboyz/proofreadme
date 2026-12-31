@@ -15,7 +15,8 @@ from proofreadme.verification import run_verification
 def bundle(tmp_path):
     store = analyze(SOURCE, "reactor")
     folder = tmp_path / "sample"
-    save(folder, *generate(store), store)
+    audit, files = generate(store)
+    save(folder, context().bind(audit), files, store)
     return folder
 
 
@@ -197,7 +198,7 @@ def test_maximum_two_retries_total_and_fallback(syntax):
     ctx = context()
     ctx.execution = None
     model = Invalid()
-    result = run_verification(SOURCE, ctx, model=model)
+    result = run_verification(SOURCE, ctx, model=model, bind_context=False)
     assert len(model.calls) == 3
     assert model.calls[-1]["previous_error"] == "unknown_id"
     assert result.report["ai"] == {
@@ -304,7 +305,7 @@ def test_small_pool_omission_blocks_candidate(syntax):
         def complete(self, **request):
             return '{"overview":[1],"features":[1]}'
 
-    result = run_verification(SOURCE, context(), model=Short())
+    result = run_verification(SOURCE, context(), model=Short(), bind_context=False)
     assert result.report["final"] == "blocked"
     assert result.report["issues"] == ["incomplete_features"]
 

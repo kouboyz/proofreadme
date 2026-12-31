@@ -164,10 +164,16 @@ def test_legacy_audit_never_proves_a_bound_context(cli, record, tmp_path, syntax
     path = tmp_path / "context.json"
     path.write_text(json.dumps(record))
     ctx = Context.model_validate(record)
-    legacy = run_verification(SOURCE, ctx)
+    legacy = run_verification(SOURCE, ctx, bind_context=False)
     assert legacy.report["version"] == "1"
     folder = tmp_path / "legacy"
     save(folder, legacy.audit, legacy.files, legacy.store)
+    default = run_verification(SOURCE, ctx, from_dir=folder)
+    assert default.report["issues"] == ["missing_context_binding"]
+    assert publication(default)["decision"] == "REJECT"
+    replay = run_verification(SOURCE, ctx, from_dir=folder, bind_context=False)
+    assert replay.report["version"] == "1"
+    assert publication(replay)["decision"] == "PARTIAL"
     report = cli(
         "verify-readme",
         "--repo",
@@ -198,6 +204,36 @@ def test_live_publication_rechecks_bound_digest(record, tmp_path, syntax):
     stale = run_verification(SOURCE, ctx, from_dir=folder)
     assert publication(stale)["decision"] == "REJECT"
     assert stale.report["issues"] == ["context_mismatch"]
+
+
+def test_saved_audit_cannot_downgrade_verification_by_removing_digest(
+    record, tmp_path, syntax
+):
+    ctx = Context.model_validate(record)
+    generated = run_verification(SOURCE, ctx)
+    assert generated.report["version"] == "2"
+    folder = tmp_path / "bundle"
+    save(folder, generated.audit, generated.files, generated.store)
+    checked = run_verification(SOURCE, ctx, from_dir=folder)
+    assert checked == generated
+    assert publication(checked)["decision"] == "COMPLETE"
+    legacy = run_verification(SOURCE, ctx, from_dir=folder, bind_context=False)
+    assert publication(legacy)["decision"] == "REJECT"
+    syntax.clear()
+    for target in (ctx.target, ctx.source, ctx.execution.target):
+        target.commit = "a" * 40
+    stale = run_verification(SOURCE, ctx, from_dir=folder)
+    assert stale.report["issues"] == ["context_mismatch"]
+    assert publication(stale)["decision"] == "REJECT"
+    path = folder / "audit.json"
+    audit = json.loads(path.read_bytes())
+    del audit["context_digest"]
+    path.write_text(json.dumps(audit))
+    stripped = run_verification(SOURCE, ctx, from_dir=folder)
+    assert publication(stripped)["decision"] == "REJECT"
+    assert stripped.report["version"] == "2"
+    assert stripped.report["issues"] == ["missing_context_binding"]
+    assert not stripped.files and not syntax
 
 
 @pytest.mark.parametrize(

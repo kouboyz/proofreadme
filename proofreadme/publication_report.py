@@ -113,7 +113,8 @@ def evaluate_publication(dataset: Path) -> dict:
             context = load_context(dataset / "verification" / f"{name}.json")
             if context.target.repository != name:
                 raise InputError("wrong_context")
-            result = run_verification(source, context)
+            # Preserve the Phase 5d reference reports, including their output digests.
+            result = run_verification(source, context, bind_context=False)
             row = {**publication(result), "verification": result.report}
         except Exception as exc:  # noqa: BLE001 - keep the denominator, redact all raw inputs
             reason = (
