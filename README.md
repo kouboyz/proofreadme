@@ -65,8 +65,8 @@ proofreadme generate
 | やりたいこと | コマンド |
 | --- | --- |
 | 別のリポジトリを指定する | `proofreadme generate --repo ./my-api` |
-| [照合済みの外部親 POM・BOM](development.md#取得処理とオフライン利用)を使う（開発版） | `proofreadme generate --parent-cache ../parents` |
-| [Maven プロファイル](development.md#依存の版とプロファイルを確認する)を指定する（開発版） | `proofreadme generate --maven-profile audit` |
+| [照合済みの外部親 POM・BOM](development.md#取得処理とオフライン利用)を使う | `proofreadme generate --parent-cache ../parents` |
+| [Maven プロファイル](development.md#依存の版とプロファイルを確認する)を指定する | `proofreadme generate --maven-profile audit` |
 | 生成物を隣のディレクトリに残す | `proofreadme generate --output-dir ../readme-out` |
 | チームの書式を使う | `proofreadme generate --template ../team.md` |
 | 生成オプションを調べる | `proofreadme generate --help` |
@@ -75,25 +75,25 @@ proofreadme generate
 
 標準の 7 項目は **主要技術・概要・主要機能・ディレクトリ・アーキテクチャ・ビルド・テスト** です。
 
-開発版の標準生成では主要機能を最大 5 件に絞ります。同じ優先度の候補は、まだ紹介していない
+標準生成では主要機能を最大 5 件に絞ります。同じ優先度の候補は、まだ紹介していない
 モジュールから先に選びます。複数モジュールがある場合、ディレクトリ欄には全件の索引が付きます。
 [監査記録](docs/generation.md#モジュールの選定と掲載率)で、どのモジュールに候補があり、何件を紹介できたか確認できます。
 
 Java のソースや Maven の設定を静的に解析します。対象のコードやビルドは実行しません。
-開発版では、直接宣言した依存の版と用途を[管理表・BOM・プロパティの出典](docs/evidence-store.md#依存の決定元と未解決の内訳)までたどれます。
+直接宣言した依存の版と用途を[管理表・BOM・プロパティの出典](docs/evidence-store.md#依存の決定元と未解決の内訳)までたどれます。
 管理表だけにある依存やテスト専用の依存を主要技術に含めません。
-開発版では、[Java のファイル変換例](fixtures/phase7/java-main/source/src/main/java/demo/Export.java)のように、
+[Java のファイル変換例](fixtures/phase7/java-main/source/src/main/java/demo/Export.java)のように、
 `main` から読み取り、変換、書き込みまでをたどれた公開クラスには「主要機能」で処理の説明が付きます。
 [出典と対応範囲](development.md#java-の-main-からファイル変換をたどる)も確認できます。
 ビルドやテストの CI 実行記録がない場合、該当欄は「未確認」になります。
 `missing` は未確認の項目（独自書式では要確認の行番号）、`unresolved` は解析で解決できなかった件数です。
 [保存先と終了コードの詳細](development.md#phase-7aの再現手順)も参照してください。
 
-開発版の `verify-readme` では、ファイル名の問題、UTF-8 の読み取り失敗、Java の参照先の
+`verify-readme` では、ファイル名の問題、UTF-8 の読み取り失敗、Java の参照先の
 曖昧さを `diagnostics` で区別できます。原因ごとの件数や影響する用途を調べるには
 [入力診断の読み方](docs/verification.md#入力診断の読み方)を参照してください。
 
-この開発版で公開候補を検証するときは、対象外で管理した取得記録を `generate --context` に渡します。
+公開候補を検証するときは、対象外で管理した取得記録を `generate --context` に渡します。
 検証時も同じ記録を別途指定し、`verify-readme --from-dir` の `publication.decision` を確認します。
 対象内の `ci.json` だけでは実行を証明できません。
 [リポジトリ名と CI 証跡を指定する合成例](development.md#取得記録を指定して生成と検証を行う)で試せます。
@@ -198,7 +198,7 @@ proofreadme generate --ai
 ```
 
 `--ai` を省くと、設定済みでもモデルには接続しません。
-この開発版では `ai.selection` と `ai.descriptions` で選定と説明文の採否を別々に確認できます。
+`ai.selection` と `ai.descriptions` で選定と説明文の採否を別々に確認できます。
 [Ollama の再試行と説明文の再要求](development.md#ollama-の再試行と説明文の再要求)
 
 独自書式と取得記録のない AI プレビューは[公開判定](docs/publication-policy.md)の対象外です。
@@ -206,7 +206,7 @@ proofreadme generate --ai
 モデルに再接続せず、保存した選択と説明をソースに照らして確認できます。
 どの方法でも GitHub への自動反映は行いません。
 
-開発版では取得記録に `managed` を指定すると、[既存 README の手書き領域を保護する](development.md#既存-readme-の手書き領域を保護する)
+取得記録に `managed` を指定すると、[既存 README の手書き領域を保護する](development.md#既存-readme-の手書き領域を保護する)
 手順で変更案と反映対象のハッシュを取得できます。
 
 ## 更新
@@ -217,11 +217,15 @@ proofreadme update --check  # 新しい安定版があるか確認
 proofreadme update          # 新しい場合だけ更新
 ```
 
+v0.2.0 では標準生成の選定規則と書式が [`rules-2` と `ja-2`](docs/generation.md#モジュールの選定と掲載率) に変わりました。
+旧版の保存済み選択は新規則に引き継げません。新規則で公開候補を検証する場合は、
+元のソースから新しい保存先に生成し、[取得記録と照合](development.md#取得記録を指定して生成と検証を行う)してください。
+
 通常の生成時に更新を確認することはありません。[配布と更新の仕組み](development.md#cliの配布と更新)
 
 ## 開発者向け
 
-この開発版では `proofreadme doctor --json` で Markdown と Mermaid の検査環境を診断できます。
+`proofreadme doctor --json` で Markdown と Mermaid の検査環境を診断できます。
 標準生成にはどちらも不要です。[配布用 wheel での設定と再検証](development.md#配布版の構文検査を診断する)
 
 [設計](docs/architecture.md) · [検証方法](docs/verification.md) ·
