@@ -778,7 +778,9 @@ def resolve_management(project: Project) -> None:
         project.managed["*"] = None
 
 
-def resolve_imports(projects: dict[str, Project], snapshot: Snapshot) -> None:
+def resolve_imports(
+    projects: dict[str, Project], snapshot: Snapshot, out: Collector
+) -> None:
     """Apply ordinary management before imports, then the first BOM for each key."""
     local = defaultdict(list)
     for model in projects.values():
@@ -808,6 +810,26 @@ def resolve_imports(projects: dict[str, Project], snapshot: Snapshot) -> None:
                     raise ValueError("unknown BOM")
                 if field(target.xml, "packaging") != "pom" or target.gav != gav:
                     raise ValueError("not a BOM")
+                # Even an unused local BOM links the importing project to its
+                # build inputs. Keep that fact distinct from library usage.
+                if (
+                    project.source.usage == "build"
+                    and project.source.file not in snapshot.parent_contents
+                    and target.source.file not in snapshot.parent_contents
+                    and safe(project.gav)
+                    and safe(target.gav)
+                ):
+                    out.add(
+                        snapshot.files[entry.location.file],
+                        "maven",
+                        "import",
+                        "bom_import",
+                        project.source.module,
+                        "imports_bom",
+                        target.source.module,
+                        module=project.source.module,
+                        usage="build",
+                    )
                 links.append((entry, target))
             except (ValueError, KeyError):
                 project.issue("unresolved_bom_import", entry.location)
@@ -1288,12 +1310,60 @@ def direct_jars(project: Project, out: Collector) -> Iterator[tuple[str, Entry]]
             yield ga, entries[0]
 
 
+def _pending_modules(
+    poms: list[tuple[SourceFile, Element | None]],
+    projects: dict[str, Project],
+    out: Collector,
+) -> None:
+    """Keep potential local membership out of the active reactor graph."""
+    unresolved = {
+        i.file
+        for i in out.issues
+        if i.reason
+        in {"profiles_not_evaluated", "unresolved_module", "unresolved_parent"}
+    }
+    active = {
+        (f.module, f.object) for f in out.facts.values() if f.relation == "aggregates"
+    }
+    for src, xml in poms:
+        if src.file not in unresolved or src.usage != "build" or xml is None:
+            continue
+        for node in xml.findall("modules/module") + xml.findall(
+            "profiles/profile/modules/module"
+        ):
+            name = (node.text or "").strip()
+            try:
+                child = local(src.module, name.rstrip("/"))
+            except ValueError:
+                # No literal scope is available for an interpolated path.
+                # Do not store the expression or guess which sibling it names.
+                if "${" in name:
+                    out.issue(src.file, "unknown_module_target")
+                continue
+            if posixpath.basename(child) == "pom.xml":
+                child = posixpath.dirname(child) or "."
+            if (
+                child != src.module
+                and child in projects
+                and projects[child].source.usage == "build"
+                and (src.module, child) not in active
+            ):
+                out.add(
+                    src,
+                    "maven",
+                    name,
+                    "module_reference",
+                    src.module,
+                    "mentions_module",
+                    child,
+                )
+
+
 def extract_maven(
     snapshot: Snapshot, out: Collector
 ) -> tuple[dict[str, str], LocalDependencies]:
-    models = resolve_projects(
-        snapshot, project_files(snapshot), out.issues, include_external=True
-    )
+    poms = list(project_files(snapshot))
+    models = resolve_projects(snapshot, poms, out.issues, include_external=True)
     by_path = {
         name: p for name, p in models.items() if name not in snapshot.parent_contents
     }
@@ -1318,7 +1388,7 @@ def extract_maven(
             next((p.source.file for p in by_path.values()), "."),
             "unknown_maven_profile",
         )
-    resolve_imports(models, snapshot)
+    resolve_imports(models, snapshot, out)
     sites = PomSites(snapshot)
     for module, project in by_path.items():
         src = project.source
@@ -1421,6 +1491,8 @@ def extract_maven(
                     usage=usage,
                     scope=scope,
                 )
+    _pending_modules(poms, by_path, out)
+    out.settings.extend(sites.declarations(poms, out.issues))
     builds = {path: p for path, p in by_path.items() if p.source.usage == "build"}
     artifacts = {path: p.gav.split(":")[1] for path, p in builds.items()}
     dependencies = {

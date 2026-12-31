@@ -151,3 +151,76 @@ def test_maven_central_pins_for_helidon_mp_301():
         "https://repo.maven.apache.org/maven2/io/helidon/applications/"
         "helidon-mp/3.0.1/helidon-mp-3.0.1.pom"
     )
+
+
+@pytest.mark.parametrize("with_parent", [False, True])
+@pytest.mark.parametrize("arg", ["String[]", "String..."])
+def test_entry_and_maven_fallback_matrix(chain, tmp_path, with_parent, arg):
+    """Same application in all four cases, with a synthetic pinned parent chain."""
+    from proofreadme.single import run
+
+    repo, cache, _, pin = chain
+    pin(
+        CHAIN[4],
+        extra="<profiles><profile><id>optional</id>"
+        "<activation><jdk>21</jdk></activation></profile></profiles>",
+    )
+    parent = (
+        f"<parent>{coords(CHAIN[0])}<relativePath/></parent>" if with_parent else ""
+    )
+    (repo / "pom.xml").write_text(
+        f"""{HEADER}
+{parent}
+{coords("demo:app:1.0")}
+<packaging>jar</packaging>
+<properties><maven.compiler.target>17</maven.compiler.target></properties>
+</project>"""
+    )
+    main = repo / "src/main/java/demo/Main.java"
+    test = repo / "src/test/java/demo/MainTest.java"
+    main.parent.mkdir(parents=True)
+    test.parent.mkdir(parents=True)
+    main.write_text(
+        f"""package demo;
+public class Main {{
+    public static void main({arg} args) {{ print("sample"); }}
+    public static void print(String value) {{ System.out.println(value); }}
+}}
+"""
+    )
+    test.write_text(
+        """package demo;
+import org.junit.jupiter.api.Test;
+public class MainTest {
+    @Test public void example() {}
+}
+"""
+    )
+    out = tmp_path / "out"
+    run(repo, out, parent_cache=cache)
+    text = (out / "README.md").read_text()
+    evidence = json.loads((out / "evidence.json").read_bytes())
+    audit = json.loads((out / "audit.json").read_bytes())
+    guidance = audit["guidance"]
+    assert "Main.java#L3" in text and "demo.Main.print" in text
+    assert {"build", "test"} <= set(audit["missing"]) and not guidance["executions"]
+    if with_parent:
+        assert evidence["lifecycles"][0]["reason"] == "unresolved_profile"
+        assert guidance["commands"] == [] and "mvn " not in text
+        for clue in (
+            "プロファイル",
+            "`jar`",
+            "`17`",
+            "pom.xml#L4",
+            "pom.xml#L5",
+            "./src/test/java/",
+            "MainTest.java#L4",
+            "`example`",
+        ):
+            assert clue in text
+    else:
+        assert not evidence["unresolved"]
+        assert [row["argv"] for row in guidance["commands"]] == [
+            ["mvn", "package"],
+            ["mvn", "test"],
+        ]

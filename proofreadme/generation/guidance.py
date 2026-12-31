@@ -4,9 +4,8 @@ import re
 from pathlib import PurePosixPath
 
 from ..analysis.evidence import EvidenceStore, Execution, Fact, safe
-from ..analysis.records import relative
 from .architecture_choice import order
-from .commands import commands
+from .commands import Omission, commands, omissions, test_directories
 from .contract import Audit, Citation, Exclusion, Guidance
 
 
@@ -35,18 +34,9 @@ def collect(store: EvidenceStore, *, executed: bool) -> Guidance:
             continue
         target.append(Citation(fact_id=f.id, evidence_id=f.evidence_id))
 
-    # A directory proves only the presence of source files. Never estimate test
-    # counts or infer a framework from its filename, import or dependency.
-    roots = set()
-    for source in store.files:
-        if source.language == "Java" and source.usage == "test":
-            root = (
-                PurePosixPath(source.test_root)
-                if source.test_root
-                else PurePosixPath(source.module) / "src/test/java"
-            )
-            if root in PurePosixPath(source.file).parents and relative(str(root)):
-                roots.add(str(root))
+    roots = {
+        root for locations in test_directories(store).values() for root in locations
+    }
     return Guidance(
         commands=commands(store, executed=executed),
         projects=projects,
@@ -160,8 +150,45 @@ def wrap_command(command: str) -> str:
     return "\n".join([*lines, command[start:]])
 
 
+def declarations(item: Omission) -> str:
+    """A literal declaration is not necessarily the effective Maven setting."""
+    cause = {
+        "unresolved_profile": "実行プロファイルを確定できない",
+        "unresolved_pom": "POM に未解決の項目がある",
+        "extra_settings": "Maven の追加設定がある",
+        "linked_project": "関連プロジェクトの設定を確定できない",
+        "unknown_link": "依存先と未解決の POM の関係を確定できない",
+        "unsupported_build": "ビルド設定を確定できない",
+        "unresolved_tests": "テスト設定を確定できない",
+        "skipped": "有効なテスト実行を確認できない",
+        "unsafe": "入力の安全性を確認できない",
+    }[item.reason]
+    scope = f"`{item.module}` は" if item.module != "." else ""
+    notice = f"{scope}{cause}ため、コマンドは未掲載です（実行未確認）。"
+    labels = {
+        "packaging": "パッケージ形式の宣言",
+        "compiler_target": "Java コンパイル対象の宣言（`target`）",
+        "compiler_release": "Java コンパイル対象の宣言（`release`）",
+        "compiler_source": "Java ソースレベルの宣言（`source`）",
+        "junit_jupiter": "JUnit Jupiter のテスト宣言",
+    }
+    citations = [
+        bullet("テスト用ソースの配置", f"[`{root}`](./{root}/)") for root in item.roots
+    ]
+    for site in item.settings:
+        parts = [labels[site.kind], f"`{site.value}`", link(site.file, site.line)]
+        if site.property_file:
+            parts.extend(["参照先", link(site.property_file, site.property_line)])
+        citations.append(bullet(*parts))
+    return notice + "\n\n" + "\n".join(citations)
+
+
 def instructions(
-    section: str, audit: Audit, facts: dict[str, Fact], standalone: bool
+    store: EvidenceStore,
+    section: str,
+    audit: Audit,
+    facts: dict[str, Fact],
+    standalone: bool,
 ) -> str:
     info = audit.guidance
     rows = [r for r in info.commands if r.section == section]
@@ -171,8 +198,10 @@ def instructions(
         parts.append(
             f"- `{run.module}` の CI はテスト {run.command.tests_skipped} 件をスキップしました。"
         )
+    fallback = [] if run else omissions(store, section, rows)
     if not rows:
-        parts.append(outcome(section, audit, facts, "未確認です。"))
+        if not fallback:
+            parts.append(outcome(section, audit, facts, "未確認です。"))
     elif (
         section == "test"
         and not standalone
@@ -190,11 +219,18 @@ def instructions(
                 command = f"(cd {row.cwd} && {command})"
             lines.append(wrap_command(command))
         parts.append("\n".join(["```sh", *lines, "```"]))
+    parts.extend(declarations(item) for item in fallback)
     return "\n\n".join(parts)
 
 
 def supplement(
-    section: str, body: str, audit: Audit, facts: dict[str, Fact], *, standalone: bool
+    store: EvidenceStore,
+    section: str,
+    body: str,
+    audit: Audit,
+    facts: dict[str, Fact],
+    *,
+    standalone: bool,
 ) -> str:
     if section == "architecture":
         if not audit.guidance.entries:
@@ -202,5 +238,5 @@ def supplement(
         rows = "\n".join(architecture_rows(audit))
         return body + "\n\n" + rows if audit.sections.architecture else rows
     if section in {"build", "test"}:
-        return instructions(section, audit, facts, standalone)
+        return instructions(store, section, audit, facts, standalone)
     return body

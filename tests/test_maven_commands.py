@@ -16,6 +16,14 @@ from proofreadme.verification.checks import sections
 
 SINGLE = Path("fixtures/guidance/single/source")
 NOTE = "設定上の手順（実行未確認）"
+# When no execution is enabled, the declarations remain visible without a command.
+DISABLED = "有効なテスト実行を確認できないため、コマンドは未掲載です（実行未確認）。"
+SINGLE_DISABLED = (
+    DISABLED
+    + "\n\n- テスト用ソースの配置 [`src/test/java`](./src/test/java/)"
+    + "\n- JUnit Jupiter のテスト宣言 `trimsInput`"
+    + "\n  [`src/test/java/demo/ImportTest.java`](./src/test/java/demo/ImportTest.java#L6)"
+)
 
 
 def sample(path, extra="", package="jar"):
@@ -115,7 +123,7 @@ def test_no_test_recipe_on_skip_or_unknown(tmp_path, extra):
     [
         ("test", "true", shell("mvn test")),
         ("none", "false", shell("mvn test")),
-        ("none", "true", "未確認です。"),
+        ("none", "true", SINGLE_DISABLED),
     ],
     ids=["default-only", "named-only", "both-disabled"],
 )
@@ -206,7 +214,7 @@ def test_command_tampering_cannot_be_promoted(tmp_path, syntax, target):
 @pytest.mark.parametrize(
     ("args", "section", "expected"),
     [
-        (["mvn", "test"], "test", "未確認です。"),
+        (["mvn", "test"], "test", SINGLE_DISABLED),
         (["./mvnw", "package"], "build", shell("mvn package")),
         (["mvn", "clean"], "build", shell("mvn package")),
         (["mvn", "verify", "clean"], "build", shell("mvn package")),
@@ -323,7 +331,11 @@ def test_inherited_test_instructions_without_execution(
         sections((folder / "README.md").read_text())["test"].split("\n", 1)[1].strip()
     )
     assert body == (
-        shell(f"mvn -pl api -am {expected}") if expected else "未確認です。"
+        shell(f"mvn -pl api -am {expected}")
+        if expected
+        else (
+            f"`api` は{DISABLED}\n\n- テスト用ソースの配置 [`api/src/test/java`](./api/src/test/java/)"
+        )
     )
     checked = run_verification(source, ctx, from_dir=folder)
     assert publication(checked)["decision"] == "PARTIAL"

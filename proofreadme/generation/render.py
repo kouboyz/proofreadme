@@ -280,7 +280,7 @@ def bodies(
             ]
             body += "\n\nモジュール索引\n\n" + "\n".join(links)
         if audit.guidance:
-            body = supplement(section, body, audit, facts, standalone=standalone)
+            body = supplement(store, section, body, audit, facts, standalone=standalone)
         sections[section] = body
     return sections, files
 

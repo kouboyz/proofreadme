@@ -4,6 +4,7 @@ import re
 from collections import Counter, defaultdict
 
 from ..analysis.evidence import EvidenceStore, Execution, Fact
+from ..generation.commands import Omission, blocked_projects, omissions
 from ..generation.contract import Audit, Guidance, Instruction
 
 
@@ -103,6 +104,7 @@ def pom_commands(store: EvidenceStore, rows: list[Instruction]) -> bool:
                 test_modules.add(src.module)
     selected = set(store.profile_modules) | {m for m, p in plans.items() if p.profile}
     wrappers = set(store.wrappers)
+    blocked = blocked_projects(store)
     covered = set()
     for row in rows:
         if (
@@ -122,6 +124,8 @@ def pom_commands(store: EvidenceStore, rows: list[Instruction]) -> bool:
             members.add(module)
             pending.extend(children.get(module, ()))
 
+        if not members.isdisjoint(blocked):
+            return False
         launcher, *flags, goal = row.argv
         if launcher != ("./mvnw" if row.cwd in wrappers else "mvn"):
             return False
@@ -153,6 +157,66 @@ def pom_commands(store: EvidenceStore, rows: list[Instruction]) -> bool:
     return True
 
 
+def read_declarations(title: str, body: str, item: Omission) -> bool:
+    """Read literal values, paths and line anchors independently of rendering."""
+    match = re.fullmatch(
+        r"(?:`([^`]+)` は)?(.+)ため、コマンドは未掲載です（実行未確認）。",
+        title,
+    )
+    causes = {
+        "実行プロファイルを確定できない": "unresolved_profile",
+        "POM に未解決の項目がある": "unresolved_pom",
+        "Maven の追加設定がある": "extra_settings",
+        "関連プロジェクトの設定を確定できない": "linked_project",
+        "依存先と未解決の POM の関係を確定できない": "unknown_link",
+        "ビルド設定を確定できない": "unsupported_build",
+        "テスト設定を確定できない": "unresolved_tests",
+        "有効なテスト実行を確認できない": "skipped",
+        "入力の安全性を確認できない": "unsafe",
+    }
+    if (
+        not match
+        or (match[1] or ".") != item.module
+        or causes.get(match[2]) != item.reason
+    ):
+        return False
+
+    labels = {
+        "パッケージ形式の宣言": "packaging",
+        "Java コンパイル対象の宣言（`target`）": "compiler_target",
+        "Java コンパイル対象の宣言（`release`）": "compiler_release",
+        "Java ソースレベルの宣言（`source`）": "compiler_source",
+        "JUnit Jupiter のテスト宣言": "junit_jupiter",
+    }
+    expected = [
+        (
+            s.kind,
+            s.value,
+            s.file,
+            str(s.line),
+            s.property_file,
+            str(s.property_line) if s.property_line else None,
+        )
+        for s in item.settings
+    ]
+    found = []
+    roots = []
+    for line in lines(body):
+        directory = re.fullmatch(r"テスト用ソースの配置 \[`([^`]+)`\]\(\./\1/\)", line)
+        if directory:
+            roots.append(directory[1])
+            continue
+        setting = re.fullmatch(
+            r"(.+?) `([^`]+)` \[`([^`]+)`\]\(\./\3#L(\d+)\)"
+            r"(?: 参照先 \[`([^`]+)`\]\(\./\5#L(\d+)\))?",
+            line,
+        )
+        if not setting:
+            return False
+        found.append((labels.get(setting[1]), *setting.groups()[1:]))
+    return roots == item.roots and expected == found
+
+
 def commands(
     body: str, section: str, store: EvidenceStore, audit: Audit, facts: dict[str, Fact]
 ) -> bool:
@@ -180,6 +244,16 @@ def commands(
         status = check_status(body, section, f)
         if status is not None:
             return status and not selected and not rows
+    fallback = [] if guidance.executions else omissions(store, section, rows)
+    if fallback:
+        blocks = body.split("\n\n")
+        for item in reversed(fallback):
+            if len(blocks) < 2 or not read_declarations(blocks[-2], blocks[-1], item):
+                return False
+            del blocks[-2:]
+        if not rows:
+            return not selected and not blocks
+        body = "\n\n".join(blocks)
     if not rows:
         return not selected and body == "未確認です。"
 

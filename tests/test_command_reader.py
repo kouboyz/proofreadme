@@ -50,7 +50,15 @@ def test_test_sources_do_not_override_skip_setting(tmp_path):
         )
     )
     accepts = reader(repo)
-    assert accepts("test", "未確認です。")
+    declarations = """有効なテスト実行を確認できないため、コマンドは未掲載です（実行未確認）。
+
+- テスト用ソースの配置 [`src/test/java`](./src/test/java/)
+- JUnit Jupiter のテスト宣言 `trimsInput`
+  [`src/test/java/demo/ImportTest.java`](./src/test/java/demo/ImportTest.java#L6)"""
+    assert accepts("test", declarations)
+    assert not accepts("test", "未確認です。")
+    assert not accepts("test", declarations.replace("#L6", "#L7"))
+    assert not accepts("test", declarations + "\n\nテスト成功")
     assert not accepts("test", LABEL + "```sh\nmvn test\n```")
 
 
