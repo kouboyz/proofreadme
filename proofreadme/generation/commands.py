@@ -1,19 +1,28 @@
 """Infer only bounded Maven invocations. This module never runs a command."""
 
 from collections import defaultdict
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 from ..analysis.evidence import EvidenceStore, Execution, Fact
 from ..analysis.records import relative
+from ..analysis.settings import Setting
 from .contract import Instruction, command_exclusion
 
 
-def reactors(store: EvidenceStore) -> dict[str, set[str]]:
-    """Only explicit <modules> edges join projects. A parent is not an aggregator."""
-    projects = {
-        f.module for f in store.facts if f.fact_type == "project" and f.usage == "build"
+def project_coordinates(store: EvidenceStore) -> dict[str, str]:
+    return {
+        f.module: f.object
+        for f in store.facts
+        if f.fact_type == "project" and f.usage == "build"
     }
+
+
+def aggregation(store: EvidenceStore) -> tuple[dict[str, str], set[str]]:
+    """Only explicit <modules> edges join projects. A parent is not an aggregator."""
+    projects = project_coordinates(store)
     parents = {}
+    ambiguous = set()
     for fact in store.facts:
         if fact.relation != "aggregates" or fact.module not in projects:
             continue
@@ -23,10 +32,16 @@ def reactors(store: EvidenceStore) -> dict[str, set[str]]:
             or child in parents
             or PurePosixPath(fact.module) not in PurePosixPath(child).parents
         ):
-            return {}
+            ambiguous.add(fact.module)
+            continue
         parents[child] = fact.module
+    return parents, ambiguous
+
+
+def reactors(store: EvidenceStore) -> dict[str, set[str]]:
+    parents, _ = aggregation(store)
     groups = defaultdict(set)
-    for module in projects:
+    for module in project_coordinates(store):
         root = module
         while root in parents:
             root = parents[root]
@@ -34,16 +49,100 @@ def reactors(store: EvidenceStore) -> dict[str, set[str]]:
     return groups
 
 
+def blocked_projects(store: EvidenceStore) -> dict[str, str]:
+    """Keep a failure within its proven build component, never part of a reactor."""
+    projects = project_coordinates(store)
+    reasons = {}
+    uncertain = set()
+    for issue in store.unresolved:
+        path = PurePosixPath(issue.file)
+        if issue.reason in {"symlink", "unsafe_file"} or path.name == "mvnw":
+            return dict.fromkeys(projects, "unsafe")
+        if issue.reason == "unknown_module_target":
+            return dict.fromkeys(projects, "unresolved_pom")
+        if issue.reason == "unknown_maven_profile":
+            return dict.fromkeys(projects, "unresolved_profile")
+        if path.name != "pom.xml":
+            continue
+        module = str(path.parent)
+        reasons.setdefault(module, "unresolved_pom")
+        if issue.reason in {"profiles_not_evaluated", "unresolved_module"}:
+            uncertain.add(module)
+        if issue.reason == "profiles_not_evaluated":
+            reasons[module] = "unresolved_profile"
+    for plan in store.lifecycles:
+        if plan.reason == "unresolved_profile":
+            reasons[plan.module] = plan.reason
+
+    _, ambiguous = aggregation(store)
+    for owner in ambiguous:
+        reasons.setdefault(owner, "unsupported_build")
+    overrides = set(store.maven_overrides)
+    if overrides:
+        for module in projects:
+            path = PurePosixPath(module)
+            if any(str(ancestor) in overrides for ancestor in (path, *path.parents)):
+                reasons.setdefault(module, "extra_settings")
+    if not reasons:
+        return {}
+
+    # Track the whole connected component in both directions. A parent can be
+    # outside a reactor, and dependencies can cross reactor boundaries.
+    links = defaultdict(set)
+
+    def connect(left: str, right: str):
+        links[left].add(right)
+        links[right].add(left)
+
+    for fact in store.facts:
+        if fact.relation in {
+            "aggregates",
+            "inherits",
+            "depends_on",
+            "imports",
+            "imports_bom",
+            "mentions_module",
+        }:
+            connect(fact.module, fact.object)
+        if origin := store.dependency_origins.get(fact.id):
+            for site in origin.management:
+                if not site.file.startswith("maven:"):
+                    connect(fact.module, str(PurePosixPath(site.file).parent))
+
+    missing = reasons.keys() - projects.keys()
+    if missing:
+        # When even the coordinates of a local POM are unknown, a dependency
+        # without a known local destination might refer to that broken input.
+        coordinates = set(projects.values())
+        for fact in store.facts:
+            if (
+                fact.relation == "declares_dependency"
+                and fact.object not in coordinates
+            ):
+                reasons.setdefault(fact.module, "unknown_link")
+    # A missing or uncertain POM may aggregate nested projects without
+    # producing an edge (unselected profile, module path ending in pom.xml).
+    uncertain.update(missing)
+    if uncertain:
+        for module in projects:
+            for ancestor in PurePosixPath(module).parents:
+                if str(ancestor) in uncertain:
+                    connect(module, str(ancestor))
+
+    pending = list(reasons)
+    while pending:
+        for other in links[pending.pop()]:
+            if other not in reasons:
+                reasons[other] = "linked_project"
+                pending.append(other)
+    return reasons
+
+
 def inferred(store: EvidenceStore) -> list[Instruction]:
     """Recover the invocation directory, explicit profile and phase per reactor."""
-    if not store.lifecycles or any(
-        i.file == "pom.xml"
-        or i.file.endswith("/pom.xml")
-        or i.file.split("/")[-1] == "mvnw"
-        or i.reason in {"unknown_maven_profile", "symlink", "unsafe_file"}
-        for i in store.unresolved
-    ):
+    if not store.lifecycles:
         return []
+    blocked = blocked_projects(store)
     plans = {p.module: p for p in store.lifecycles}
     aggregators = {f.module for f in store.facts if f.relation == "aggregates"}
     profiles = set(store.profile_modules) | {
@@ -64,14 +163,9 @@ def inferred(store: EvidenceStore) -> list[Instruction]:
             )
         )
     }
-    overrides = set(store.maven_overrides)
     output = []
     for root, members in sorted(reactors(store).items()):
-        if any(
-            str(ancestor) in overrides
-            for name in members
-            for ancestor in (PurePosixPath(name), *PurePosixPath(name).parents)
-        ):
+        if not members.isdisjoint(blocked):
             continue
         # Every shell token comes from a fixed vocabulary or a validated physical
         # directory/profile. Do not copy arbitrary XML goals, options or strings.
@@ -168,4 +262,61 @@ def commands(store: EvidenceStore, *, executed: bool) -> list[Instruction]:
             break
         else:
             result.extend(row for row in recipes if row.section == section)
+    return result
+
+
+def test_directories(store: EvidenceStore) -> dict[str, set[str]]:
+    """A directory provides source location only, not test counts or results."""
+    roots = defaultdict(set)
+    for source in store.files:
+        if source.language == "Java" and source.usage == "test":
+            root = (
+                PurePosixPath(source.test_root)
+                if source.test_root
+                else PurePosixPath(source.module) / "src/test/java"
+            )
+            if root in PurePosixPath(source.file).parents and relative(str(root)):
+                roots[source.module].add(str(root))
+    return roots
+
+
+@dataclass(frozen=True)
+class Omission:
+    module: str
+    reason: str
+    settings: list[Setting]
+    roots: list[str]
+
+
+def omissions(
+    store: EvidenceStore, section: str, rows: list[Instruction]
+) -> list[Omission]:
+    """Cite declarations only where we withheld the corresponding procedure."""
+    blocked = blocked_projects(store)
+    plans = {p.module: p for p in store.lifecycles}
+    # An aggregator is covered by the invocation of its reactor. A packaging
+    # type without a supported lifecycle can still supply declarations.
+    leaves = project_coordinates(store).keys() - {
+        f.module for f in store.facts if f.relation == "aggregates"
+    }
+    covered = {m for row in rows for m in row.targets}
+    testing = section == "test"
+    roots = test_directories(store) if testing else {}
+    sites = defaultdict(list)
+    for setting in store.settings:
+        if (setting.kind == "junit_jupiter") == testing:
+            sites[setting.module].append(setting)
+    result = []
+    for module in sorted((sites.keys() | roots.keys()) - covered):
+        plan = plans.get(module)
+        reason = blocked.get(module)
+        if plan and getattr(plan, section) is None:
+            reason = reason or plan.reason
+        if plan is None and module in leaves:
+            reason = reason or "unsupported_build"
+        if reason is None or not relative(module):
+            continue
+        result.append(
+            Omission(module, reason, sites[module], sorted(roots.get(module, ())))
+        )
     return result

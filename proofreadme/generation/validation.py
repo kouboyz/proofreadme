@@ -296,6 +296,51 @@ def declared_java_files(
     return declared
 
 
+def check_bom_imports(store: EvidenceStore, refs: dict[str, Evidence]) -> None:
+    """A BOM is a local build input and may be declared by a local parent."""
+    links = [
+        f
+        for f in store.facts
+        if f.fact_type == "bom_import" or f.relation == "imports_bom"
+    ]
+    if not links:
+        return
+    packaging = {
+        s.module for s in store.settings if s.kind == "packaging" and s.value == "pom"
+    }
+    projects = {
+        f.module: refs[f.evidence_id].file
+        for f in store.facts
+        if f.fact_type == "project" and f.usage == "build"
+    }
+    parents = {f.module: f.object for f in store.facts if f.relation == "inherits"}
+    for f in links:
+        ref = refs[f.evidence_id]
+        module = f.module
+        seen = set()
+        while module in projects and module not in seen:
+            seen.add(module)
+            if projects[module] == ref.file:
+                break
+            module = parents.get(module)
+        else:
+            raise ValueError("invalid local BOM source")
+        if not (
+            f.fact_type == "bom_import"
+            and f.relation == "imports_bom"
+            and f.usage == "build"
+            and f.scope is None
+            and f.module == f.subject
+            and f.object in projects
+            and f.object in packaging
+            and ref.extractor == "maven"
+            and ref.symbol == "import"
+            and ref.line is None
+            and ref.technology is None
+        ):
+            raise ValueError("invalid local BOM import")
+
+
 def check_inputs(store: EvidenceStore) -> None:
     if not identifier(store.repository) or not all(relative(m) for m in store.modules):
         raise ValueError("invalid name")
@@ -351,6 +396,7 @@ def check_inputs(store: EvidenceStore) -> None:
         ):
             raise ValueError("invalid declaration")
     check_edges(store, refs)
+    check_bom_imports(store, refs)
 
 
 def validate_selection(store: EvidenceStore, audit: Audit) -> dict[str, Fact]:

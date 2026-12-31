@@ -122,6 +122,9 @@ def _verify(row: dict, case: Case, inputs: Inputs) -> Result | None:
     )
     decision = publication(result)["decision"]
     issues = sorted(set(result.report["issues"]))
+    # Count the final document only. A retry is not a second README.
+    if result.report["syntax"]["markdownlint"] in {"passed", "failed"}:
+        row["warnings"] = dict(Counter(w["rule"] for w in result.report["warnings"]))
     row.update(
         decision=decision,
         issues=issues or (["policy_rejection"] if decision == "REJECT" else []),
@@ -185,6 +188,7 @@ def _case(name: str, raw: object, inputs: Inputs) -> dict:
         "generated": False,
         "decision": None,
         "issues": [],
+        "warnings": None,
         "handwritten_changes": None,
         "module_coverage": None,
         "required_features": None,
@@ -225,6 +229,10 @@ def _case(name: str, raw: object, inputs: Inputs) -> dict:
 
 def _totals(rows: list[dict]) -> dict:
     counts = Counter(r["decision"] for r in rows)
+    warnings = Counter()
+    for row in rows:
+        if row["warnings"] is not None:
+            warnings.update(row["warnings"])
     scored = [r for r in rows if r["coverage"] is not None]
     handwriting = [
         r["handwritten_changes"] for r in rows if r["handwritten_changes"] is not None
@@ -244,6 +252,8 @@ def _totals(rows: list[dict]) -> dict:
         **{key: counts[key] for key in get_args(Decision)},
         "not_evaluated": counts[None],
         "issues": dict(Counter(issue for r in rows for issue in r["issues"])),
+        "warnings": dict(warnings),
+        "markdown_checked": sum(r["warnings"] is not None for r in rows),
         "scored": len(scored),
         "unscored": len(rows) - len(scored),
         "errors": sum(r["errors"] for r in scored) if scored else None,

@@ -24,6 +24,7 @@ class Checks:
     syntax: dict[str, str] = field(
         default_factory=lambda: dict.fromkeys(("markdownlint", "mermaid"), "unchecked")
     )
+    warnings: list[dict] = field(default_factory=list)
     issues: list[str] = field(default_factory=list)
     safety_passed: bool = False
     snapshot_matches: bool = False
@@ -149,7 +150,9 @@ def check_bundle(
             result.fail("missing_diagram", "architecture")
             return
     reasons = {}
-    result.syntax = check_syntax(markdown, diagram, tools, reasons)
+    syntax = check_syntax(markdown, diagram, tools, reasons)
+    result.syntax = dict(syntax)
+    result.warnings = getattr(syntax, "warnings", [])
     if result.syntax.get("markdownlint") != "passed":
         result.fail("markdownlint_error")
     if result.syntax.get("mermaid") != ("passed" if diagram else "not_applicable"):

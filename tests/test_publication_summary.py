@@ -89,6 +89,8 @@ def test_live_decisions_and_known_required_groups(tmp_path, complete, summary, s
         "PARTIAL": 1,
         "REJECT": 2,
         "not_evaluated": 3,
+        "warnings": {},
+        "markdown_checked": 2,
         "issues": {
             "claim_mismatch": 1,
             "snapshot_mismatch": 1,

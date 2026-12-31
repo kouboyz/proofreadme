@@ -83,6 +83,57 @@ def parameter(method: Node) -> Node | None:
     return None
 
 
+def _main_argument(unit: Unit, main: Node) -> Node | None:
+    params = children(main.child_by_field_name("parameters"))
+    if len(params) != 1:
+        return None
+    arg = params[0]
+    if arg.type == "spread_parameter":
+        # Tree-sitter represents String... xs as an element type and a
+        # variable_declarator, without type/name fields on the parameter.
+        parts = [child for child in children(arg) if child.type != "modifiers"]
+        if len(parts) != 2 or parts[1].type != "variable_declarator":
+            return None
+        element, arg = parts
+        if arg.child_by_field_name("value"):
+            return None
+    elif arg.type == "formal_parameter":
+        array = arg.child_by_field_name("type")
+        if (
+            not array
+            or array.type != "array_type"
+            or text(array.child_by_field_name("dimensions")) != "[]"
+        ):
+            return None
+        element = array.child_by_field_name("element")
+    else:
+        return None
+    if arg.child_by_field_name("dimensions") or not jdk(unit, text(element), STRING):
+        return None
+    return arg
+
+
+def declared_main(unit: Unit, methods: list[Node]) -> tuple[Node, str] | None:
+    """Match the exact entry signature without resolving calls by overload."""
+    candidates = [
+        (method, arg)
+        for method in methods
+        if name(method) == "main" and (arg := _main_argument(unit, method))
+    ]
+    if len(candidates) != 1:
+        return None
+    main, arg = candidates[0]
+    if (
+        not {"public", "static"} <= {m.type for m in modifiers(main)}
+        or type_parameters(main)
+        or main.child_by_field_name("dimensions")
+        or text(main.child_by_field_name("type")) != "void"
+        or not main.child_by_field_name("body")
+    ):
+        return None
+    return main, name(arg)
+
+
 def transform(unit: Unit, methods: list[Node], call: Node) -> StringTransform | None:
     label = name(call)
     method = unique_method(methods, label)
@@ -130,22 +181,10 @@ def extract_main(unit: Unit, node: Node, *, reliable_lexing: bool) -> MainFlow |
         return None
     body = children(node.child_by_field_name("body"))
     methods = [m for m in body if m.type == "method_declaration"]
-    main = unique_method(methods, "main")
-    if (
-        not main
-        or "public" not in {m.type for m in modifiers(main)}
-        or text(main.child_by_field_name("type")) != "void"
-    ):
+    signature = declared_main(unit, methods)
+    if not signature:
         return None
-    arg = parameter(main)
-    array = arg.child_by_field_name("type") if arg else None
-    if (
-        not array
-        or array.type != "array_type"
-        or text(array.child_by_field_name("dimensions")) != "[]"
-        or not jdk(unit, text(array.child_by_field_name("element")), STRING)
-    ):
-        return None
+    main, arg = signature
 
     statements = children(main.child_by_field_name("body"))
     if not statements or statements[-1].type != "expression_statement":
@@ -159,7 +198,7 @@ def extract_main(unit: Unit, node: Node, *, reliable_lexing: bool) -> MainFlow |
         return None
 
     # An expression name, including a field or parameter, can shadow a type.
-    hidden = {name(arg)} | {
+    hidden = {arg} | {
         name(d)
         for f in body
         if f.type == "field_declaration"

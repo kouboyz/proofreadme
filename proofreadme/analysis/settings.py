@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
     from tree_sitter import Node
 
-    from .evidence import Evidence, Fact, SourceFile
+    from .evidence import Evidence, Fact, Issue, SourceFile
     from .java_names import Unit
     from .maven import Project
     from .scanner import Snapshot
@@ -47,6 +47,7 @@ class Setting(Record):
     line: int = Field(ge=1)
     property_file: str | None = None
     property_line: int | None = Field(default=None, ge=1)
+    declaration_only: bool = Field(default=False, exclude_if=lambda v: not v)
 
     @model_validator(mode="after")
     def validate_site(self) -> Self:
@@ -71,11 +72,20 @@ class Setting(Record):
         return self
 
 
+def _incomplete_sites(issues: list[Issue]) -> tuple[set[str], set[str]]:
+    missing_parent = {i.file for i in issues if i.reason == "unresolved_parent"}
+    profiles = {i.file for i in issues if i.reason == "profiles_not_evaluated"}
+    unknown = {i.file for i in issues if i.reason == "unresolved_java_version"}
+    unsafe = {i.file for i in issues if i.reason == "unsafe_value"}
+    return missing_parent - unsafe, (profiles & unknown) - unsafe
+
+
 def validate_settings(
     settings: list[Setting],
     files: list[SourceFile],
     facts: list[Fact],
     evidence: list[Evidence],
+    issues: list[Issue],
 ) -> None:
     if not settings:
         return
@@ -93,12 +103,35 @@ def validate_settings(
         if f.fact_type == "java_version" and f.usage == "build"
     }
     parents = {f.module: f.object for f in facts if f.relation == "inherits"}
+    missing_parent, profiles = _incomplete_sites(issues)
+    resolved = {module for module, _ in levels}
     for s in settings:
         # In-memory records can change between extraction and rendering.
         Setting.model_validate(s.model_dump())
         source = sources.get(s.file)
         if source is None:
             raise ValueError("unknown setting source")
+        if s.declaration_only:
+            path = "pom.xml" if s.module == "." else s.module + "/pom.xml"
+            if not (
+                s.kind != "junit_jupiter"
+                and s.property_file is None
+                and s.module not in resolved
+                and source.module == s.module
+                and source.usage == "build"
+                and source.build_tool == "Maven"
+                and s.file == path
+                and (
+                    (s.file in missing_parent and s.module not in poms)
+                    or (
+                        s.file in profiles
+                        and poms.get(s.module) == path
+                        and s.kind != "packaging"
+                    )
+                )
+            ):
+                raise ValueError("invalid local declaration")
+            continue
         if s.kind == "junit_jupiter":
             if not (
                 source.module == s.module
@@ -140,6 +173,8 @@ def _setting(
     line: int,
     property_file: str | None = None,
     property_line: int | None = None,
+    *,
+    declaration_only: bool = False,
 ) -> Setting:
     from .evidence import digest
 
@@ -152,7 +187,41 @@ def _setting(
         "property_file": property_file,
         "property_line": property_line,
     }
+    if declaration_only:
+        fields["declaration_only"] = True
     return Setting(id="s_" + digest(fields), **fields)
+
+
+def _literal_model(xml: Element) -> bool:
+    """A failed parent lookup can precede the normal coordinate checks."""
+    from .maven import COORDINATES, field, mixed_content
+    from .records import identifier
+
+    properties = xml.find("properties")
+    if mixed_content(xml) or (properties is not None and mixed_content(properties)):
+        return False
+    try:
+        parent = xml.find("parent")
+        if parent is not None:
+            header = [field(parent, key) for key in COORDINATES]
+            path = field(parent, "relativePath")
+            if (
+                mixed_content(parent)
+                or not all(map(identifier, header))
+                or not safe(":".join(header))
+                or path
+                and (not safe(path) or not re.fullmatch(r"[\w.-]+(?:/[\w.-]+)*", path))
+            ):
+                return False
+        # Never derive missing identifiers from the unresolved parent.
+        fields = [
+            field(xml, key)
+            for key in COORDINATES
+            if parent is None or key == "artifactId" or xml.find(key) is not None
+        ]
+        return all(map(identifier, fields)) and safe(":".join(fields))
+    except ValueError:
+        return False
 
 
 class PomSites:
@@ -163,20 +232,68 @@ class PomSites:
         self.lines: dict[Element, int] = {}
 
     def _line(self, owner: Project, node: Element) -> int:
+        return self._site(owner.source, owner.xml, node)
+
+    def _site(self, src: SourceFile, xml: Element, node: Element) -> int:
         from xml.parsers.expat import ParserCreate
 
         if node not in self.lines:
             # XML element ordering ignores comments and PIs in both parsers.
             # Reuse Maven's exact winning element rather than searching text.
             parser = ParserCreate()
-            tags = iter(owner.xml.iter())
+            tags = iter(xml.iter())
 
             def start(name, attrs):
                 self.lines[next(tags)] = parser.CurrentLineNumber
 
             parser.StartElementHandler = start
-            parser.Parse(self.contents[owner.source.file], True)
+            parser.Parse(self.contents[src.file], True)
         return self.lines[node]
+
+    def declarations(
+        self, poms: list[tuple[SourceFile, Element | None]], issues: list[Issue]
+    ) -> list[Setting]:
+        """Keep explicit base literals without creating projects or effective levels."""
+        missing_parent, profiles = _incomplete_sites(issues)
+        result = []
+        for src, xml in poms:
+            if (
+                xml is None
+                or src.file not in self.contents
+                or src.usage != "build"
+                or not _path(src.file)
+                or (src.file not in missing_parent and src.file not in profiles)
+                or not _literal_model(xml)
+            ):
+                continue
+            options = [
+                ("compiler_" + key, "properties/maven.compiler." + key)
+                for key in ("release", "target", "source")
+            ]
+            if src.file in missing_parent:
+                options.append(("packaging", "packaging"))
+            for kind, path in options:
+                nodes = xml.findall(path)
+                if len(nodes) != 1 or len(nodes[0]) or nodes[0].attrib:
+                    continue
+                node = nodes[0]
+                value = (node.text or "").strip()
+                if kind == "packaging":
+                    if value not in PACKAGING:
+                        continue
+                elif not re.fullmatch(r"(?:1\.)?[1-9][0-9]?", value):
+                    continue
+                result.append(
+                    _setting(
+                        kind,
+                        value,
+                        src.module,
+                        src.file,
+                        self._site(src, xml, node),
+                        declaration_only=True,
+                    )
+                )
+        return result
 
     def packaging(self, project: Project) -> list[Setting]:
         src = project.source

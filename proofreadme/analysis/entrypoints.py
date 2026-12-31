@@ -18,6 +18,11 @@ if TYPE_CHECKING:
     from .scanner import Snapshot
 
 
+_PLATFORM_LEAVES = frozenset(
+    {"Object", "java.lang.Object", "Runnable", "java.lang.Runnable"}
+)
+
+
 def _owner(name: str) -> bool:
     return safe(name) and bool(
         re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*", name, re.ASCII)
@@ -177,18 +182,17 @@ def _mods(node: Node) -> set[str]:
     return {m.type for m in modifiers(node)}
 
 
-def _methods(node: Node, unit: Unit) -> dict[str, _Method]:
-    """Do not select an overload by name or guess about inheritance."""
+def _methods(node: Node, methods: list[Node], unit: Unit) -> dict[str, _Method]:
+    """Only index call targets when no inherited overload can compete."""
     from .java_names import children, line, supertypes
     from .main_flow import name, unique_method
 
-    path = unit.source.file
-    if node.type != "class_declaration" or supertypes(node) or not _file(path):
+    if supertypes(node):
         return {}
+    path = unit.source.file
     groups = {}
-    for child in children(node.child_by_field_name("body")):
-        if child.type == "method_declaration":
-            groups.setdefault(name(child), []).append(child)
+    for child in methods:
+        groups.setdefault(name(child), []).append(child)
     found = {}
     for label, group in groups.items():
         method = unique_method(group, label)
@@ -235,12 +239,19 @@ class EntryIndex:
         self.mains = {}
 
     def collect(self, unit: Unit, root: Node) -> None:
-        from .java_names import type_declarations, type_entries, type_parameters
+        from .java_names import (
+            children,
+            type_declarations,
+            type_entries,
+            type_parameters,
+        )
+        from .main_flow import name
 
         src = unit.source
         if (
             src.module not in self.tables
             or src.usage != "production"
+            or not _file(src.file)
             or unit.incomplete_scope
             or not unit.scopes.isdisjoint(self.missing)
             or {"String", "java"} & self.snapshot.uncertain_java_names
@@ -254,25 +265,33 @@ class EntryIndex:
         for simple, cls in type_entries(root):
             owner = unit.package + simple
             if (
-                not _owner(owner)
+                cls.type != "class_declaration"
+                or not _owner(owner)
                 or owner in self.snapshot.withheld_public_types
                 or simple in self.snapshot.uncertain_java_names
                 or sum(scope in unit.scopes for scope, _ in unit.types[owner]) != 1
             ):
                 continue
-            members = type_declarations(cls.child_by_field_name("body")).keys()
-            member = replace(unit, local=unit.local | members | type_parameters(cls))
-            methods = _methods(cls, member)
+            body = cls.child_by_field_name("body")
+            declarations = [m for m in children(body) if m.type == "method_declaration"]
+            member = replace(
+                unit,
+                local=unit.local
+                | type_declarations(body).keys()
+                | type_parameters(cls),
+            )
+            methods = _methods(cls, declarations, member)
             if methods:
                 table[owner] = methods
-            main = methods.get("main")
-            if (
-                main
-                and main.result == "void"
-                and main.access == "public"
-                and main.params == ("String[]",)
-            ):
-                self.mains[src.file, owner] = unit
+            if "public" in _mods(cls) and any(name(m) == "main" for m in declarations):
+                inherited = unit.inherited(owner, known_leaves=_PLATFORM_LEAVES)
+                # An unknown base can supply a member type String. A qualified
+                # java.lang.String still needs a verified, unshadowed prefix.
+                if not inherited.complete:
+                    inherited.names.add("String")
+                self.mains[src.file, owner] = replace(
+                    member, local=member.local | inherited.names
+                )
 
     def emit(self, out: Collector, parser: Parser) -> None:
         from .java_names import type_declarations
@@ -293,23 +312,34 @@ class EntryIndex:
             classes = type_declarations(root)
             for fact, ref, unit in items:
                 cls = classes[ref.symbol]
-                out.entries.append(
-                    _entry(fact, ref, cls, self.tables[fact.module], unit)
-                )
+                entry = _entry(fact, ref, cls, self.tables[fact.module], unit)
+                if entry:
+                    out.entries.append(entry)
 
 
-def _entry(fact: Fact, ref: Evidence, cls: Node, table: dict, unit: Unit) -> Entry:
+def _entry(
+    fact: Fact, ref: Evidence, cls: Node, table: dict, unit: Unit
+) -> Entry | None:
     from .evidence import digest
-    from .java_names import children, line, type_declarations, type_parameters
-    from .main_flow import name, parameter, unique_method
+    from .java_names import (
+        children,
+        line,
+        supertypes,
+        type_declarations,
+        type_parameters,
+    )
+    from .main_flow import declared_main, name
 
     body = cls.child_by_field_name("body")
     members = children(body)
-    main = unique_method([m for m in members if m.type == "method_declaration"], "main")
-    param = parameter(main)
+    signature = declared_main(
+        unit, [m for m in members if m.type == "method_declaration"]
+    )
+    if not signature:
+        return None
+    main, param = signature
     hidden = type_parameters(cls) | type_declarations(body).keys()
-    unit = replace(unit, local=unit.local | hidden)
-    hidden.add(name(param))
+    hidden.add(param)
     hidden.update(
         name(d)
         for f in members
@@ -317,7 +347,11 @@ def _entry(fact: Fact, ref: Evidence, cls: Node, table: dict, unit: Unit) -> Ent
         for d in f.children_by_field_name("declarator")
     )
 
-    calls, transfers = _calls(main, fact.object, table, unit, hidden, name(param))
+    # A base can add an overload or shadow a receiver with a field. Its
+    # absence from the call table does not invalidate an explicit main.
+    calls, transfers = [], []
+    if not supertypes(cls):
+        calls, transfers = _calls(main, fact.object, table, unit, hidden, param)
     # A Path local may stop our simple type resolver. The more specialized
     # Java file-flow analysis already traced the exact private transformation.
     if ref.main_flow and not calls:

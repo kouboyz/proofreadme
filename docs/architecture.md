@@ -359,7 +359,8 @@ HTTP経路・Batchの明示名は文字列リテラルの検査を通過した�
 ## Java main のファイル変換
 
 [解析器](../proofreadme/analysis/main_flow.py)は本番の公開クラスで、
-`public static void main(String[] args)` から始まる次の形を扱います。
+`public static void main(String[] args)` または `public static void main(String... args)`
+から始まる次の形を扱います。どちらも `java.lang.String` と明記できます。
 
 1. 末尾の `Files.writeString(path, value)` の第2引数を、先に初期化されたローカル変数までさかのぼります。
 2. 同じクラスにある一意の `static String` メソッドが受け取った文字列に、

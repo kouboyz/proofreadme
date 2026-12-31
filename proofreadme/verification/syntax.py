@@ -10,6 +10,7 @@ from shutil import which
 from tempfile import TemporaryDirectory
 
 from ..paths import overlaps
+from . import markdownlint
 
 _BIN = Path(__file__).resolve().parents[2] / "reports/tools/node_modules/.bin"
 _CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -56,7 +57,17 @@ def _valid_svg(path: Path) -> bool:
         return False
 
 
-def _check(tool: str, text: str, tools: SyntaxTools) -> str:
+class SyntaxResult(dict[str, str]):
+    """Keep the existing per-tool mapping and carry safe diagnostics separately."""
+
+    def __init__(self, statuses=(), *, warnings: list[dict] | None = None):
+        super().__init__(statuses)
+        self.warnings = [] if warnings is None else warnings
+
+
+def _check(
+    tool: str, text: str, tools: SyntaxTools, warnings: list[dict] | None = None
+) -> str:
     """Return a stable reason code without exposing input, paths or tool output."""
     try:
         node = str(tools.node) if tools.node else which("node")
@@ -84,10 +95,7 @@ def _check(tool: str, text: str, tools: SyntaxTools) -> str:
             env = {"HOME": temp, "TMPDIR": temp, "PATH": os.defpath}
             args = [node, str(cli)]
             if tool == "markdownlint-cli2":
-                (directory / ".markdownlint-cli2.jsonc").write_text(
-                    '{"noInlineConfig":true}', encoding="utf-8"
-                )
-                (directory / "README.md").write_text(text, encoding="utf-8")
+                markdownlint.prepare(directory, text)
                 args.extend(["README.md"])
             else:
                 chrome = Path(os.environ.get("PUPPETEER_EXECUTABLE_PATH", _CHROME))
@@ -124,6 +132,10 @@ def _check(tool: str, text: str, tools: SyntaxTools) -> str:
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
+            if tool == "markdownlint-cli2":
+                return markdownlint.diagnose(
+                    directory, text, process.returncode, warnings
+                )
             if process.returncode:
                 return "nonzero_exit" if process.returncode == 1 else "launch_failed"
             if tool == "mmdc" and not _valid_svg(directory / "diagram.svg"):
@@ -137,21 +149,28 @@ def _check(tool: str, text: str, tools: SyntaxTools) -> str:
         return "launch_failed"
 
 
-def _diagnose(key: str, tool: str, text: str, tools: SyntaxTools) -> str:
-    outcome = _check(tool, text, tools)
+def _diagnose(
+    key: str, tool: str, text: str, tools: SyntaxTools, warnings: list[dict]
+) -> str:
+    outcome = _check(tool, text, tools, warnings)
+    if outcome in {"nonzero_exit", "warnings_only"}:
+        # A wrapper that always exits 1 is not evidence of a document violation.
+        if text == _CONTROLS[key]:
+            return "launch_failed"
+        control = _check(tool, _CONTROLS[key], tools)
+        if control in {"nonzero_exit", "warnings_only"}:
+            return "launch_failed"
+        if control != "passed":
+            return control
+        if outcome == "nonzero_exit":
+            return "document_violation"
+        outcome = "passed"
     if outcome == "passed" and key == "markdownlint":
-        # A no-op CLI (including an empty JS file) can exit 0 on every input.
+        # A no-op CLI must not pass the known-bad Markdown control.
         probe = _check(tool, "#Missing space\n", tools)
         if probe != "nonzero_exit":
-            return "invalid_control" if probe == "passed" else probe
-    if outcome != "nonzero_exit":
-        return outcome
-    # A wrapper that always exits 1 is not evidence of a document violation.
-    if text != _CONTROLS[key]:
-        outcome = _check(tool, _CONTROLS[key], tools)
-    if outcome == "passed":
-        return "document_violation"
-    return "launch_failed" if outcome == "nonzero_exit" else outcome
+            return "invalid_control" if probe in {"passed", "warnings_only"} else probe
+    return outcome
 
 
 def check_syntax(
@@ -159,8 +178,8 @@ def check_syntax(
     diagram: str | None,
     tools: SyntaxTools = SyntaxTools(),
     reasons: dict[str, str] | None = None,
-) -> dict[str, str]:
-    statuses = {}
+) -> SyntaxResult:
+    statuses = SyntaxResult()
     for key, tool, text in (
         ("markdownlint", "markdownlint-cli2", markdown),
         ("mermaid", "mmdc", diagram),
@@ -168,7 +187,7 @@ def check_syntax(
         if text is None:
             statuses[key] = "not_applicable"
             continue
-        outcome = _diagnose(key, tool, text, tools)
+        outcome = _diagnose(key, tool, text, tools, statuses.warnings)
         if outcome == "passed":
             statuses[key] = "passed"
             continue

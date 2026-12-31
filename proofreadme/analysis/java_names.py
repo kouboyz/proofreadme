@@ -209,7 +209,9 @@ class Unit:
         ]
         return enclosing + (candidates or [base])
 
-    def inherited(self, owner: str) -> InheritedTypes:
+    def inherited(
+        self, owner: str, *, known_leaves: frozenset[str] = frozenset()
+    ) -> InheritedTypes:
         """Find potentially shadowing member types in local base declarations."""
         result = InheritedTypes()
         pending = [(owner, frozenset())]
@@ -228,6 +230,10 @@ class Unit:
             while prefix and not self.declared(prefix):
                 prefix = prefix.rpartition(".")[0]
             suffix = current[len(prefix) :]
+            # A caller can recognize a platform type without member types.
+            # A visible source declaration always takes precedence.
+            if not prefix and current in known_leaves:
+                continue
             # Stop cyclic imports from extending an unresolved suffix forever.
             if not prefix or (suffix and prefix in expanding):
                 result.complete = False
@@ -436,10 +442,10 @@ def index_types(unit: Unit, root: Node) -> None:
                 access = {m.type for m in modifiers(child)}
                 if "private" in access:
                     continue
-                if node.type == "interface_declaration" or access & {
-                    "public",
-                    "protected",
-                }:
+                if node.type in {
+                    "interface_declaration",
+                    "annotation_type_declaration",
+                } or access & {"public", "protected"}:
                     members.add(member)
                 else:
                     package_members.add(member)

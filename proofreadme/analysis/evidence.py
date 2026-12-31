@@ -335,7 +335,9 @@ class EvidenceStore(Record):
                 raise ValueError("invalid registered test source")
         self.check_lifecycles()
         self.check_maven_locations()
-        validate_settings(self.settings, self.files, self.facts, self.evidence)
+        validate_settings(
+            self.settings, self.files, self.facts, self.evidence, self.unresolved
+        )
         validate_entries(self.entries, self.files, self.facts, self.evidence)
         for ref in self.evidence:
             if ref.id != evidence_id(

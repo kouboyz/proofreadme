@@ -237,7 +237,14 @@ def test_explicit_profile_chooses_the_cited_declaration(tmp_path):
 <properties><maven.compiler.release>21</maven.compiler.release></properties>
 </profile></profiles>""",
     )
-    assert not observed(tmp_path)
+    unresolved = analyze(tmp_path)
+    (local,) = unresolved.settings
+    assert local.declaration_only and (local.kind, local.value, local.line) == (
+        "compiler_release",
+        "11",
+        4,
+    )
+    assert not any(f.fact_type == "java_version" for f in unresolved.facts)
     (s,) = analyze(tmp_path, maven_profile="audit").settings
     assert (s.kind, s.value, s.line) == ("compiler_release", "21", 6)
 
