@@ -526,6 +526,55 @@ PY
 保存済みの検査は1回なので、両者の `sections` と `output_digest` を照合します。
 検査完了は0、停止時は診断を残して1、取得記録や出力先の入力エラーは2です。
 
+### 既存 README の手書き領域を保護する
+
+信頼済みの取得記録で `managed` を指定すると、標準生成と検証で変更案を作れます。
+ソース内の設定を採用しません。通常の生成、独自書式、直接の AI 生成ではこの処理を行いません。
+次は README がない場合の合成例です。実際の取得では呼び出し側で取得時点の原本と突き合わせます。
+
+```sh
+work=$(mktemp -d)
+python3 - "$work/context.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+record = json.loads(Path("fixtures/verification/reactor.json").read_bytes())
+record["managed"] = {
+    "initialize": True,
+    "readme_sha256": None,
+    "managed_sha256": None,
+    "images": {},
+}
+Path(sys.argv[1]).write_text(json.dumps(record))
+PY
+set -- --repo fixtures/analysis/reactor/source --context "$work/context.json"
+uv run --offline proofreadme generate "$@" --output-dir "$work/proposal"
+uv run --offline proofreadme verify-readme "$@" --from-dir "$work/proposal" \
+  --output "$work/verified.json"
+uv run --offline pytest -q tests/test_managed.py tests/test_generation_context.py
+```
+
+- `initialize: true` は境界のない初回だけです。既存文書がある場合は
+  `readme_sha256` に原本全体の SHA-256 を小文字の 16 進数で指定します。
+  原本をそのまま先頭に残し、空行を挟んで末尾に管理領域を追加します。
+- 更新時は `initialize: false` にし、前回確認した `changes.next` の
+  `managed_sha256` と `images` を使います。前者は開始コメント行の改行直後から
+  終了コメント行の直前までのバイト列、後者は管理画像のパスごとの SHA-256 です。
+  `readme_sha256` だけは今回の取得時点の原本に合わせます。未確認の手修正を
+  管理領域の新しい基準として自動採用しないでください。
+- 境界には独立した行の `<!-- proofreadme:start -->` と
+  `<!-- proofreadme:end -->` を使います。入れ子、重複、片側のみ、
+  コードブロック内などの疑似境界は拒否します。UTF-8 で 2 MiB までの文書を扱い、
+  境界外の改行、末尾改行の有無を保ちます。相対 Markdown リンクと画像は
+  出力または対象内の存在を照合します。外部 URL の取得や HTML のリンク検査はしません。
+- 検証は管理部分だけを構文ツールに渡し、手書き部分は原本とバイト比較します。
+  `changes.files` は反映を許す README と画像のパス別 SHA-256、
+  `changes.changed` は実際に変わるパスです。監査、証拠、診断 JSON は反映しません。
+  衝突時は `managed_image_conflict`、取得後の変更は `managed_source_mismatch`、
+  管理部分の不一致は `managed_region_mismatch` で停止します。再現に失敗した場合は
+  反映用の一覧を返しません。ソースには書き込みません。
+
 ### 名前解決と根拠の回帰テスト
 
 合成データの一時コピーを使い、元の入力と手書きの正解は変更しません。

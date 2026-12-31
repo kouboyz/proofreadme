@@ -344,6 +344,7 @@ def main() -> int:
                 parser.error("--context はソースからの標準生成に指定してください")
             if args.evidence is None:
                 from .direct import ConfigurationError
+                from .managed import ChangeError
                 from .single import run
 
                 try:
@@ -357,6 +358,8 @@ def main() -> int:
                         reuse_selection=args.reuse_selection,
                         parent_cache=args.parent_cache,
                     )
+                except ChangeError as exc:
+                    parser.error(f"README の変更案を作成できません（{exc}）")
                 except ConfigurationError:
                     parser.error(
                         "PROOFREADME_MODEL と接続設定を確認してください（例 PROOFREADME_MODEL=ollama:demo:7b）"
