@@ -209,9 +209,9 @@ def instructions(
         parts.append(
             f"- `{run.module}` の CI はテスト {run.command.tests_skipped} 件をスキップしました。"
         )
-    fallback = [] if run else omissions(store, section, rows)
-    if example := documented_example(store, section, rows, fallback):
+    if example := documented_example(store, section, rows, info.executions):
         return f"既存 README の記載例（プロファイル未確定・実行未確認）\n\n```sh\n{example}\n```"
+    fallback = [] if run else omissions(store, section, rows)
     if counts := reason_counts(rows, fallback):
         return "\n".join(
             f"- {n} モジュールで" + notice(Omission(".", reason, [], []))

@@ -175,3 +175,73 @@ def test_batch_menu_replays_source_and_keeps_execution_missing(
     assert publication(verified)["decision"] == "PARTIAL"
     assert verified.report["sections"]["architecture"] == "missing"
     assert not verified.report["executed_tests"]
+
+
+def test_same_entry_in_two_modules_retains_its_scope(tmp_path):
+    for module in ("api", "batch"):
+        root = tmp_path / module
+        java = root / "src/main/java/demo/Main.java"
+        java.parent.mkdir(parents=True)
+        (root / "pom.xml").write_text(
+            f"<project><modelVersion>4.0.0</modelVersion><groupId>demo</groupId>"
+            f"<artifactId>{module}</artifactId><version>1</version></project>"
+        )
+        java.write_text("""package demo;
+public class Main {
+    public static void main(String[] args) {}
+    private void readInputFile() {}
+}""")
+    store = analyze(tmp_path)
+    assert not store.unresolved
+    audit, files = generate(store)
+    blocks = sections(files["README.md"])
+    assert not read_claims(blocks, store, audit, files)
+    for module in ("api", "batch"):
+        assert f"`{module}` の `demo.Main`" in blocks["features"]
+    blocks["features"] = blocks["features"].replace("`batch`", "`api`")
+    assert read_claims(blocks, store, audit, files) == {"features"}
+
+
+def test_preview_omits_unverified_ci_from_choices_and_evidence(tmp_path):
+    from proofreadme.analysis.batch_store import analyze_flow
+    from proofreadme.generation.selection import prepare
+    from proofreadme.generation.staged import choose_features
+
+    java = tmp_path / "src/main/java/demo/Main.java"
+    java.parent.mkdir(parents=True)
+    java.write_text("package demo; public class Main {}")
+    (tmp_path / "ci.json").write_text(
+        '{"module":".","cwd":".","argv":["mvn","package"],'
+        '"run_id":"unverified-deploy-1","exit_code":0,"artifact":"target/a.jar"}'
+    )
+    store, flow = analyze_flow(tmp_path)
+    assert any(f.relation == "recorded" for f in store.facts)
+    audit, plan = choose_features(store, prepare(store), "staged", 0)
+    request = build_request(tmp_path, store, flow, None, audit, plan.selected)
+    assert "Java" in request["draft"]
+    assert "unverified-deploy-1" not in str(request)
+    assert "Maven" not in str(request)
+
+
+def test_pinned_examples_without_explicit_packaging_or_test_sources(tmp_path):
+    from proofreadme.managed import Managed, sha, with_examples
+
+    (tmp_path / "pom.xml").write_text(
+        "<project><modelVersion>4.0.0</modelVersion><groupId>demo</groupId>"
+        "<artifactId>app</artifactId><version>1</version>"
+        "<profiles><profile><id>other</id><activation><jdk>17</jdk></activation>"
+        "</profile></profiles></project>"
+    )
+    raw = b"```sh\nmvn clean package\nmvn test\n```\n"
+    (tmp_path / "README.md").write_bytes(raw)
+    spec = Managed(
+        initialize=True, readme_sha256=sha(raw), managed_sha256=None, images={}
+    )
+    store = with_examples(tmp_path, spec, analyze(tmp_path))
+    audit, files = generate(store)
+    blocks = sections(files["README.md"])
+    for key, command in (("build", "mvn clean package"), ("test", "mvn test")):
+        assert "記載例" in blocks[key] and command in blocks[key]
+        assert key in audit.missing
+    assert not audit.guidance.commands and not audit.guidance.executions
+    assert not read_claims(blocks, store, audit, files)

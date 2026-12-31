@@ -288,12 +288,16 @@ class Omission:
     roots: list[str]
 
 
-def documented_example(store, section, rows, fallback):
+def documented_example(store, section, rows, executions):
+    """A pinned example requires no explicit packaging or test source."""
     if (
         rows
-        or len(fallback) != 1
-        or fallback[0].module != "."
-        or fallback[0].reason != "unresolved_profile"
+        or executions
+        or not store.documented_commands
+        or store.modules != ["."]
+        or len(store.lifecycles) != 1
+        or store.lifecycles[0].reason != "unresolved_profile"
+        or blocked_projects(store).get(".") != "unresolved_profile"
     ):
         return None
     return next(

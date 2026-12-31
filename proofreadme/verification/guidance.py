@@ -252,8 +252,7 @@ def commands(
         status = check_status(body, section, f)
         if status is not None:
             return status and not selected and not rows
-    fallback = [] if guidance.executions else omissions(store, section, rows)
-    if example := documented_example(store, section, rows, fallback):
+    if example := documented_example(store, section, rows, guidance.executions):
         return not selected and body.splitlines() == [
             "既存 README の記載例（プロファイル未確定・実行未確認）",
             "",
@@ -261,6 +260,7 @@ def commands(
             example,
             "```",
         ]
+    fallback = [] if guidance.executions else omissions(store, section, rows)
     if counts := reason_counts(rows, fallback):
         lines = body.splitlines()
         if selected or len(lines) != len(counts):

@@ -84,10 +84,12 @@ def entry_feature(fact, store):
         entry.fact_id == fact.id for entry in store.entries
     ):
         entry = next(e for e in store.entries if e.fact_id == fact.id)
+        scope = f"`{fact.module}` の " if len(store.modules) > 1 else ""
+        owner = f"{scope}`{fact.object}`"
         sites = [s for s in store.method_sites if s.entry_id == entry.id]
         if sites:
-            return f"`{fact.object}` のメソッド名から推定した役割" + "".join(
+            return f"{owner} のメソッド名から推定した役割" + "".join(
                 f"\n  {role(site.name)}（`{site.name}`）。" for site in sites
             )
-        return f"`{fact.object}` の `main` が処理の入口です。"
+        return f"{owner} の `main` が処理の入口です。"
     return None

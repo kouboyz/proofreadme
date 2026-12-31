@@ -130,6 +130,9 @@ def build_request(
     repo: Path | None, store, data, layout, audit, selected: list[int] | None
 ):
     """None lets a session choose from the whole eligible pool."""
+    if not layout and audit.guidance is None:
+        # Use the same CI scope for the draft, its evidence and all options.
+        audit = preview_audit(store, audit)
     facts = validate_selection(store, audit)
     pool = prepare(store)
     candidates = pool.candidates
@@ -233,8 +236,7 @@ def build_request(
         "fields": items,
     }
     if not layout:
-        draft_audit = audit if audit.guidance else preview_audit(store, audit)
-        draft = render(store, draft_audit)["README.md"]
+        draft = render(store, audit)["README.md"]
         request["draft"] = (
             draft
             if len(draft.encode()) <= 24576
