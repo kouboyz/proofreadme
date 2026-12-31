@@ -78,6 +78,9 @@ proofreadme generate
 Java のソースや Maven の設定を静的に解析します。対象のコードやビルドは実行しません。
 開発版では、直接宣言した依存の版と用途を[管理表・BOM・プロパティの出典](docs/evidence-store.md#依存の決定元と未解決の内訳)までたどれます。
 管理表だけにある依存やテスト専用の依存を主要技術に含めません。
+開発版では、[Java のファイル変換例](fixtures/phase7/java-main/source/src/main/java/demo/Export.java)のように、
+`main` から読み取り、変換、書き込みまでをたどれた公開クラスには「主要機能」で処理の説明が付きます。
+[出典と対応範囲](development.md#java-の-main-からファイル変換をたどる)も確認できます。
 ビルドやテストの CI 実行記録がない場合、該当欄は「未確認」になります。
 `missing` は未確認の項目（独自書式では要確認の行番号）、`unresolved` は解析で解決できなかった件数です。
 [保存先と終了コードの詳細](development.md#phase-7aの再現手順)も参照してください。

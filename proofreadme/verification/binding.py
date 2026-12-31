@@ -14,6 +14,7 @@ from ..analysis.evidence import (
     Execution,
     digest,
 )
+from ..analysis.java import extract_java
 from ..analysis.maven import extract_maven
 from ..analysis.scanner import Snapshot
 from ..generation.contract import Audit
@@ -120,7 +121,7 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
         return False
     # Physical symbols alone cannot prove inherited values, scopes or omissions.
     replay = Collector(store.repository, snapshot.id, snapshot.issues)
-    extract_maven(snapshot, replay)
+    _, dependencies = extract_maven(snapshot, replay)
     if (
         replay.dependency_origins != store.dependency_origins
         or replay.diagnostics(snapshot.files) != store.maven_diagnostics
@@ -134,6 +135,14 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
         f.id: f for f in store.facts if f.evidence_id in maven
     }:
         return False
+    flows = {e.id: e for e in store.evidence if e.main_flow}
+    if flows:
+        # Physical line matches alone cannot prove that the writer consumes
+        # the helper result. Reconstruct the complete source-bound chain.
+        fresh = Collector(store.repository, snapshot.id, [])
+        extract_java(snapshot, fresh, dependencies)
+        if flows != {e.id: e for e in fresh.evidence.values() if e.main_flow}:
+            return False
     positions = Locations(snapshot)
     expected = {}
     sources = {}

@@ -160,6 +160,50 @@ class Fact(Claim):
     evidence_id: Text
 
 
+def main_path(value: str) -> bool:
+    return safe(value) and bool(
+        re.fullmatch(
+            r"[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*", value
+        )
+    )
+
+
+class FileAccess(Record):
+    call_line: int = Field(ge=1)
+    path_line: int = Field(ge=1)
+    path: str | None
+
+    @model_validator(mode="after")
+    def check_path(self) -> Self:
+        if self.path is not None and not main_path(self.path):
+            raise ValueError("invalid file literal")
+        return self
+
+
+class StringTransform(Record):
+    call_line: int = Field(ge=1)
+    method: str = Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
+    declaration_line: int = Field(ge=1)
+    operation_line: int = Field(ge=1)
+    operation: Literal["toUpperCase", "toLowerCase", "trim", "strip"]
+
+    @model_validator(mode="after")
+    def check_name(self) -> Self:
+        if not safe(self.method):
+            raise ValueError("invalid method")
+        return self
+
+
+class MainFlow(Record):
+    """Physical sites in the cited production Java class, all in the same file."""
+
+    version: Literal["java-main-1"] = "java-main-1"
+    entry_line: int = Field(ge=1)
+    input: FileAccess
+    transform: StringTransform
+    output: FileAccess
+
+
 class Evidence(Record):
     id: Text
     file: Text
@@ -168,6 +212,7 @@ class Evidence(Record):
     extractor: Extractor
     version: Text
     technology: Text | None = None
+    main_flow: MainFlow | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 def fact_id(repository: str, claim: Claim, file: str, symbol: str) -> str:
@@ -185,10 +230,12 @@ def evidence_id(
     extractor: Extractor,
     version: str,
     technology: str | None,
+    main_flow: MainFlow | None = None,
 ) -> str:
-    return "e_" + digest(
-        [repository, snapshot, file, line, symbol, extractor, version, technology]
-    )
+    fields = [repository, snapshot, file, line, symbol, extractor, version, technology]
+    if main_flow is not None:
+        fields.append(main_flow.model_dump())
+    return "e_" + digest(fields)
 
 
 class EvidenceStore(Record):
@@ -257,10 +304,21 @@ class EvidenceStore(Record):
                 ref.extractor,
                 ref.version,
                 ref.technology,
+                ref.main_flow,
             ):
                 raise ValueError("inconsistent evidence ID")
         for fact in self.facts:
             ref = refs[fact.evidence_id]
+            if ref.main_flow is not None:
+                if not (
+                    ref.extractor == "java"
+                    and ref.line is not None
+                    and fact.usage == "production"
+                    and fact.fact_type == "java_type"
+                    and fact.relation == "declares_class"
+                ):
+                    raise ValueError("invalid main flow owner")
+                MainFlow.model_validate(ref.main_flow.model_dump())
             if fact.id != fact_id(self.repository, fact, ref.file, ref.symbol):
                 raise ValueError("inconsistent fact ID")
         return self
@@ -446,6 +504,7 @@ class Collector:
         command: Execution | Command | None = None,
         technology: str | None = None,
         origin: DependencyOrigin | None = None,
+        main_flow: MainFlow | None = None,
     ) -> None:
         if not safety.safe_fields(
             source.file, extractor, relation, symbol, subject, target
@@ -477,6 +536,7 @@ class Collector:
             extractor,
             version,
             technology,
+            main_flow,
         )
         self.evidence[eid] = Evidence(
             id=eid,
@@ -486,5 +546,6 @@ class Collector:
             extractor=extractor,
             version=version,
             technology=technology,
+            main_flow=main_flow,
         )
         self.facts[fid] = Fact(id=fid, evidence_id=eid, **claim.model_dump())

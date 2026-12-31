@@ -277,3 +277,21 @@ Phase 6jでは、検査済みの外部親がある場合だけ次の2項目を�
 大文字変換は、レコードの対象項目が `java.lang.String` と確認できる場合に限ります。
 別の同名型、解決できない一括インポート、再代入や参照後のローカル宣言は根拠に使いません。
 入れ子の設定や戻り値型が不明なBeanも同じ型の候補になる場合は、Stepとの接続を保留します。
+
+## Java main の出典
+
+[ファイル変換](architecture.md#java-main-のファイル変換)を確認できたときだけ、本番公開クラスの
+`evidence` に `main_flow`（`java-main-1`）を付けます。位置はすべて同じ `file` の1始まりの行番号です。
+
+| 項目 | 記録する内容 |
+| --- | --- |
+| `entry_line` | `main` の宣言行 |
+| `input`、`output` | `call_line` は読み書きの呼び出し行、`path_line` はパスの引数の行、`path` は相対パス |
+| `transform` | `method` の呼び出し行と宣言行（`call_line`、`declaration_line`）、`operation` とその行（`operation_line`） |
+
+値を解決できないパスは `null` とし、`unresolved_main_input` または `unresolved_main_output` を残します。
+クラス宣言の事実IDは変わりません。出典IDの計算には追加した項目全体を含めます。
+従来の出典だけでは処理内容は復元できないため、元のソースで再解析します。
+独自書式では欄ごとにクラスの事実IDと `出典ID#/main_flow/input` などの参照を保存します。
+出力欄からは入力と変換もたどれます。公開検証では、同じスナップショットから処理のつながりを再構成し、
+[主要機能の記述も照合します](../proofreadme/verification/claims.py)。
