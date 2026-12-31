@@ -89,6 +89,8 @@ Java のソースや Maven の設定を静的に解析します。対象のコ�
 ビルド・テスト欄には、コピーして使えるコマンドを載せます。
 CI の実行記録がない場合は、[POM や手順定義から導けるコマンド](development.md#実行記録がないときの表示)に
 「設定上の手順（実行未確認）」と添えます。設定やテスト宣言の詳細は `audit.json` に残ります。
+開発版では、プロファイルなどを確定できず手順を省く場合も、POM やテスト宣言の出典と理由を示します。
+`String...` を使う `main` も、宣言行のリンクからたどれます。
 実行記録のないビルド・テストや、モジュール間の図がない構成は `missing` に残ります。
 `missing` は未確認の項目（独自書式では要確認の行番号）、`unresolved` は解析で解決できなかった件数です。
 [保存先と終了コードの詳細](development.md#phase-7aの再現手順)も参照してください。
@@ -236,6 +238,7 @@ v0.1.0 から更新する場合は、v0.2.0 で[選定規則と書式](docs/gene
 
 `proofreadme doctor --json` で Markdown と Mermaid の検査環境を診断できます。
 標準生成にはどちらも不要です。[配布用 wheel での設定と再検証](development.md#配布版の構文検査を診断する)
+開発版の検証では [Markdown の行長超過](docs/verification.md#行長の警告)だけを警告として扱います。
 
 [設計](docs/architecture.md) · [検証方法](docs/verification.md) ·
 [評価結果と開発の記録](docs/evaluation-history.md) · [目指す品質](vision.md)

@@ -87,12 +87,18 @@ XMLとCIの行番号は `null` で、要素の値や実行IDで探します。
 | `java_version` | MavenプロパティのJavaバージョン設定 |
 | `java_sources` | モジュールに適用する本番ルート。宣言元POMと正規化した相対パスを記録 |
 | `declares_dependency`, `depends_on` | 依存宣言の座標と、同じ座標をスキャン内で一意に特定できたモジュールへの依存 |
+| `imports_bom` | 管理依存で取り込んだローカル BOM への参照。ビルド設定上の関係 |
+| `mentions_module` | 未解決の集約宣言で名指しされたローカルモジュール。手順を保留する範囲の確認に限定 |
 | `imports` | importを持つモジュールから型を宣言したモジュールへの参照。実際の呼び出しは未確認 |
 | `declares_class`, `declares_interface`, `declares_record` | 公開型の宣言 |
 | `declares` | HTTPマッピングの宣言 |
 | `defines_job`, `has_step`, `defines_step` | XMLのJobと配下のStep、Builderの明示名 |
 | `declares_job_bean`, `declares_step_bean` | Job・Stepを返すBean宣言メソッド名 |
 | `defines_command`, `recorded` | コマンド定義、実行記録。実行の有無を区別 |
+
+`bom_import` は、ローカル BOM の管理依存を使う直接依存がなくても記録します。
+未解決の設定がどのビルド単位に影響するかを確認するために使います。
+この参照だけでは利用技術や本番モジュール間の依存図に加えません。
 
 Mavenプロパティやコンパイラプラグインの設定から実行JDKのバージョンは分かりません。
 
@@ -114,7 +120,15 @@ Maven がテスト用に登録したディレクトリで Java ソースを確�
 モジュール、値、出典ファイル、行とともに記録します。プロパティを直接参照する場合は
 その定義行も記録します。`java.version` だけではコンパイル対象を示しません。
 
+親の解決失敗や、未選択のプロファイルとの競合でコンパイル設定を確定できない場合は、
+対象 POM に直書きされた `maven.compiler.target` などの値と宣言行を
+`declaration_only: true` で保存します。親の解決に失敗した場合の `packaging` も同様です。
+この記録から `java_version` の事実や実行コマンドを作りません。
+
 `entries` は本番の公開クラスの事実・出典 ID と `main` の位置を持ちます。
+`String[]` と `String...` は、要素型が `java.lang.String` と確認できる場合に同じ入口として扱います。
+継承・インターフェース実装があっても、クラス自身が宣言した入口を記録します。
+親からの継承だけでは入口を追加せず、継承先の同名メソッドが関わり得る呼び出しは保留します。
 `calls` は同じモジュールで確認した直接呼び出しの位置とメソッドの宣言位置、
 `transfers` は戻り値を渡す側と受け取る側の呼び出し番号、引数番号、行です。
 行は 1 始まり、配列と引数の番号は 0 始まりです。import や同名の型だけでは追加しません。

@@ -360,7 +360,12 @@ PY
 | `timeout` | 1 回の処理が 30 秒以内に終わるか |
 | `invalid_control` | Markdown の違反例まで合格する空の CLI や設定がないか |
 | `invalid_svg` | 生成した SVG の有無、形式、図のサイズ警告 |
-| `document_violation` | 実際の文書で終了コード 1、同じツールで正常例が通った場合の文書内容 |
+| `invalid_report` | Markdown の検査結果の欠損、形式、終了コードと件数の整合 |
+| `document_violation` | 正常例が通り、実際の文書に警告以外の違反がある場合の文書内容 |
+
+Markdown の行長規則 [MD013](docs/verification.md#行長の警告) は 80 を目安に警告します。
+`verify-readme` の `warnings` は最終回の検査結果、`attempts[].warnings` は各回の検査結果です。
+他の違反や、結果を確認できない検査は従来どおり公開を止めます。
 
 依存導入後は次のテストをオフラインで実行できます。wheel のテストは新しい仮想環境に
 パッケージを導入し、既存の Python 依存を再利用します。検査ツールの動作は模擬します。
@@ -784,6 +789,10 @@ uv run pytest -q tests/test_publication_summary.py tests/test_publication.py
   後で改変を検出し `REJECT` になったケースも含みます。生成失敗は `from_dir: null` で記録します。
   保存先の欠落や行の形式不備も `decision: null` とし、3 判定と未判定の合計は常に入力総数になります。
   `issues` は各停止理由に該当する対象の数です。同じ対象で同じ理由が複数出ても 1 件です。
+- `totals.warnings` は規則別に最終回の警告を合計します。たとえば `{"MD013": 3}` は
+  3 行の警告です。ほかの理由で `REJECT` になった対象も含みます。
+  各行の `warnings` は警告がなければ `{}`、Markdown 検査が完了しなければ `null` です。
+  検査が完了した対象の数は `totals.markdown_checked` で確認できます。
 - 任意の `reference` で [Phase 3 の正解](docs/evaluation.md#phase-3の採点契約)を指定します。
   `coverage` は正解のある全必須機能に対する掲載確認数の割合です。未採点の必須機能も分母と
   `coverage.unscored` に残します。各行の `module_coverage` は候補のあるモジュールの掲載率です。
@@ -1835,6 +1844,27 @@ uv run --offline pytest tests/test_maven_profiles.py \
   tests/test_long_relationships.py tests/test_syntax.py
 ```
 
+### 入口・設定の出典と行長警告を再現する
+
+次の合成例は外部の親 POM や実モデルを必要としません。
+通常のテストでは構文検査ツールの結果を模擬します。最後のコマンドでは
+[検査ツール](#markdownと図の検査)を使い、長いモジュール名と Java の完全修飾名を含む
+標準版と取得記録付き AI 版を実際に検査します。対象の Maven や Java は実行しません。
+
+```sh
+uv run --locked --offline pytest -q tests/test_entry_signatures.py \
+  tests/test_helidon_parents.py tests/test_maven_fallback.py \
+  tests/test_local_declarations.py tests/test_syntax.py tests/test_line_warnings.py
+PROOFREADME_REAL_SYNTAX=1 uv run --locked --offline pytest -q tests/test_line_warnings.py
+```
+
+[親あり・なしの4ケース](tests/test_helidon_parents.py)は、5 件の外部親を模した POM を使います。
+`String[]` と `String...` のいずれでも、宣言を確認した `main` から定義行へ移動できます。
+親のプロファイルを確定できない例では、パッケージ形式と Java のコンパイル対象、
+テスト配置と宣言に出典が付きます。未確認の手順や実行結果は掲載しません。
+長い名前の例では markdownlint-cli2 0.18.1 が 3 行を警告します。
+ほかの条件を満たすとき、対応する CI 記録ありで `COMPLETE`、記録なしで `PARTIAL` です。
+
 ### 実行記録がないときの表示
 
 [単一モジュールの合成例](fixtures/guidance/single/source)には、CI 記録もモジュール間の依存もありません。
@@ -1863,7 +1893,8 @@ for command in guidance["commands"]:
     print(command["origin"], command["cwd"], command["targets"], command["argv"])
 assert not guidance["executions"]
 PYTHON
-uv run --offline pytest tests/test_maven_commands.py tests/test_maven_launcher.py \
+uv run --offline pytest tests/test_maven_commands.py \
+  tests/test_maven_launcher.py \
   tests/test_lifecycle.py tests/test_command_reader.py
 uv run --offline pytest tests/test_guidance.py tests/test_static_settings.py \
   tests/test_static_entries.py tests/test_architecture_choice.py \
