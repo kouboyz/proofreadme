@@ -2409,7 +2409,9 @@ uv run --locked --offline pytest -q tests/test_java_roles.py tests/test_verified
 
 ### 除外した入力名の集計
 
-`uv run pytest -q tests/test_name_diagnostics.py` で、名前に複数の問題があっても入力ごとに
+`uv run --locked --offline pytest -q tests/test_name_diagnostics.py` で、名前に複数の問題があっても入力ごとに
 1回だけ集計し、対象名を出力しないことを確認します。集計はスキャン時に行います。
 名前を検査した結果、宣言と照合して採用した Java ファイルや、既存規則で対象外にした
 テスト用 CSV は含みません。集計値はスナップショットの識別子や公開判定の根拠に使いません。
+同じ場所にある未読のファイル名を変更して除外理由だけが変わる例では、標準出力の集計が変わり、
+保存した根拠、監査記録、README が一致することも確認します。
