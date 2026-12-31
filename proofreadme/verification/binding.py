@@ -111,6 +111,8 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
     if (
         store.snapshot != snapshot.id
         or store.files != list(snapshot.files.values())
+        or store.wrappers != sorted(snapshot.wrappers)
+        or store.maven_overrides != sorted(snapshot.maven_overrides)
         or store.source_snapshot != snapshot.source_snapshot
         or not snapshot.parents_match()
         or store.maven_profile != snapshot.maven_profile
@@ -123,7 +125,9 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
     replay = Collector(store.repository, snapshot.id, snapshot.issues)
     _, dependencies = extract_maven(snapshot, replay)
     if (
-        replay.dependency_origins != store.dependency_origins
+        sorted(replay.lifecycles, key=lambda plan: plan.module) != store.lifecycles
+        or sorted(replay.profile_modules) != store.profile_modules
+        or replay.dependency_origins != store.dependency_origins
         or replay.diagnostics(snapshot.files) != store.maven_diagnostics
     ):
         return False

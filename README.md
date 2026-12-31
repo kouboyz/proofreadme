@@ -86,10 +86,10 @@ Java のソースや Maven の設定を静的に解析します。対象のコ�
 `main` から読み取り、変換、書き込みまでをたどれた公開クラスには「主要機能」で処理の説明が付きます。
 [出典と対応範囲](development.md#java-の-main-からファイル変換をたどる)も確認できます。
 
-開発版では CI の実行記録がなくても、[単一モジュールの生成例](docs/examples/single/README.md)のように、
-POM のコンパイル設定、テスト宣言、`main` からの直接呼び出しを確認できます。
-実行実績とモジュール間の図は[別々に検証](development.md#実行記録がないときの表示)します。
-実行記録のないビルド・テストや図のない構成は、説明があっても `missing` に残ります。
+開発版のビルド・テスト欄には、コピーして使えるコマンドを載せます。
+CI の実行記録がない場合は、[POM や手順定義から導けるコマンド](development.md#実行記録がないときの表示)に
+「設定上の手順（実行未確認）」と添えます。設定やテスト宣言の詳細は `audit.json` に残ります。
+実行記録のないビルド・テストや、モジュール間の図がない構成は `missing` に残ります。
 `missing` は未確認の項目（独自書式では要確認の行番号）、`unresolved` は解析で解決できなかった件数です。
 [保存先と終了コードの詳細](development.md#phase-7aの再現手順)も参照してください。
 
@@ -123,7 +123,7 @@ POM のコンパイル設定、テスト宣言、`main` からの直接呼び出
 | [REST API][api] | `GET /entries` と `GET /entries/{id}` の HTTP マッピング |
 | [Spring Batch][batch] | CSV の 2 列を読み、大文字に変換して `people` に登録する設定 |
 | [共通ライブラリ][library] | 公開レコード `money.Money` と定義元の `Money.java` |
-| [単一モジュール（開発版）](docs/examples/single/README.md) | `main` が読み取った値を変換メソッドに渡す箇所と、POM・テストの定義行 |
+| [単一モジュール（開発版）](docs/examples/single/README.md) | `main` からの値の受け渡しと、ビルド・テストのコマンド |
 | [複数モジュール][reactor] | `api` と `batch` が `common` を参照する関係を Mermaid で図示 |
 
 [api]: docs/experiments/phase6n/synthetic/rules/api/README.md

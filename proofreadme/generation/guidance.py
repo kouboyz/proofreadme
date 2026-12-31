@@ -6,6 +6,7 @@ from pathlib import PurePosixPath
 from ..analysis.evidence import EvidenceStore, Execution, Fact, safe
 from ..analysis.records import relative
 from .architecture_choice import order
+from .commands import commands
 from .contract import Audit, Citation, Exclusion, Guidance
 
 
@@ -47,6 +48,7 @@ def collect(store: EvidenceStore, *, executed: bool) -> Guidance:
             if root in PurePosixPath(source.file).parents and relative(str(root)):
                 roots.add(str(root))
     return Guidance(
+        commands=commands(store, executed=executed),
         projects=projects,
         settings=store.settings,
         test_dependencies=dependencies,
@@ -125,84 +127,6 @@ def architecture_rows(audit: Audit) -> list[str]:
     return result
 
 
-def configured_rows(
-    section: str, guidance: Guidance, facts: dict[str, Fact], refs: dict
-) -> list[str]:
-    rows = []
-    if section == "build":
-        for c in guidance.projects:
-            rows.append(
-                bullet("Maven の設定は", link(refs[c.evidence_id].file), "にあります。")
-            )
-    for setting in guidance.settings:
-        origin = link(setting.file, setting.line)
-        if setting.kind == "junit_jupiter":
-            if section == "test":
-                rows.append(
-                    bullet(
-                        origin,
-                        "に JUnit Jupiter のテスト",
-                        f"`{setting.value}` があります。",
-                    )
-                )
-            continue
-        if section != "build":
-            continue
-        name = {
-            "compiler_release": "Java のコンパイル対象",
-            "compiler_target": "Java のコンパイル対象",
-            "compiler_source": "Java のソースレベル",
-            "packaging": "パッケージ形式",
-        }[setting.kind]
-        value = setting.value.upper() if setting.kind == "packaging" else setting.value
-        scope = (
-            ("ルートでは、" if len(guidance.projects) > 1 else "")
-            if setting.module == "."
-            else f"`{setting.module}` では、"
-        )
-        if setting.property_file:
-            origin += "、" + link(setting.property_file, setting.property_line)
-        rows.append(bullet(f"{scope}{name}は `{value}` です。", origin))
-    if section == "test":
-        for root in guidance.test_sources:
-            if not any(
-                s.kind == "junit_jupiter" and s.file.startswith(root + "/")
-                for s in guidance.settings
-            ):
-                rows.append(
-                    bullet(link(root + "/"), "に Java のテスト用ソースがあります。")
-                )
-        for c in guidance.test_dependencies:
-            dep = facts[c.fact_id]
-            rows.append(
-                bullet(
-                    link(refs[c.evidence_id].file),
-                    "のテスト用依存に",
-                    f"`{dep.object}` が宣言されています。",
-                )
-            )
-        for c in guidance.executions:
-            f = facts[c.fact_id]
-            if skipped := f.command.tests_skipped:
-                rows.append(
-                    bullet(
-                        f"`{f.module}` の CI はテスト {skipped} 件をスキップしました。"
-                    )
-                )
-    for c in guidance.definitions:
-        f = facts[c.fact_id]
-        if section == f.usage:
-            rows.append(
-                bullet(
-                    "設定上の手順（`ci.json`）",
-                    f"対象は `{f.subject}`、",
-                    f"作業ディレクトリは `{f.command.cwd}`、",
-                    f"コマンドは `{' '.join(f.command.argv)}` です。",
-                )
-            )
-    return rows
-
-
 def outcome(section: str, audit: Audit, facts: dict[str, Fact], default: str) -> str:
     # Only the checked execution, never the presence of a build or a test source.
     if getattr(audit.sections, section) or not audit.guidance.executions:
@@ -224,8 +148,53 @@ def outcome(section: str, audit: Audit, facts: dict[str, Fact], default: str) ->
     return default
 
 
+def wrap_command(command: str) -> str:
+    """Prefer a module boundary. Never insert a space into a continued argument."""
+    lines = []
+    start = 0
+    while len(command) - start > 80:
+        chunk = command[start : start + 79]
+        count = max(chunk.rfind(","), chunk.rfind(" ")) + 1 or len(chunk)
+        lines.append(chunk[:count] + "\\")
+        start += count
+    return "\n".join([*lines, command[start:]])
+
+
+def instructions(
+    section: str, audit: Audit, facts: dict[str, Fact], standalone: bool
+) -> str:
+    info = audit.guidance
+    rows = [r for r in info.commands if r.section == section]
+    run = facts[info.executions[0].fact_id] if info.executions else None
+    parts = []
+    if section == "test" and run and run.command.tests_skipped:
+        parts.append(
+            f"- `{run.module}` の CI はテスト {run.command.tests_skipped} 件をスキップしました。"
+        )
+    if not rows:
+        parts.append(outcome(section, audit, facts, "未確認です。"))
+    elif (
+        section == "test"
+        and not standalone
+        and audit.sections.build
+        and audit.sections.test
+    ):
+        parts.append(f"ビルド時に実行（`{run.module}`、{run.command.tests_run}件）。")
+    else:
+        if rows[0].origin != "execution":
+            parts.append("設定上の手順（実行未確認）")
+        lines = []
+        for row in rows:
+            command = " ".join(row.argv)
+            if row.cwd != ".":
+                command = f"(cd {row.cwd} && {command})"
+            lines.append(wrap_command(command))
+        parts.append("\n".join(["```sh", *lines, "```"]))
+    return "\n\n".join(parts)
+
+
 def supplement(
-    section: str, body: str, audit: Audit, facts: dict[str, Fact], refs: dict
+    section: str, body: str, audit: Audit, facts: dict[str, Fact], *, standalone: bool
 ) -> str:
     if section == "architecture":
         if not audit.guidance.entries:
@@ -233,7 +202,5 @@ def supplement(
         rows = "\n".join(architecture_rows(audit))
         return body + "\n\n" + rows if audit.sections.architecture else rows
     if section in {"build", "test"}:
-        rows = configured_rows(section, audit.guidance, facts, refs)
-        status = outcome(section, audit, facts, body)
-        return "\n\n".join(filter(None, ["\n".join(rows), status]))
+        return instructions(section, audit, facts, standalone)
     return body

@@ -116,7 +116,9 @@ Maven CentralのHTTPS URLを組み立て、SHA-256が一致したPOMだけを新
    type と scope がともに式で import の可能性を除外できない場合も、BOM の未解決として扱います。
 
 `--maven-profile` は一意な ID を明示した場合だけ、各 POM の該当プロファイルから
-`properties`、`dependencyManagement`、`dependencies` を読みます。
+`properties`、`dependencyManagement`、`dependencies` を読みます。さらに明示選択した
+`build/plugins` のうち、[限定した Surefire と Failsafe の設定](../proofreadme/analysis/lifecycle.py)
+をコマンド選定に使います。プラグインの任意のゴールや引数は転記しません。
 有効化条件を環境やファイルから判定しません。明示指定したプロパティを同じ POM の通常のプロパティより
 優先します。直接依存や管理行が重複して決められない場合は保留します。
 未選択の管理表により用途が変わり得るときは、本番の既定値を使いません。

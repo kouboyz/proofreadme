@@ -75,9 +75,8 @@ def test_test_scope_adds_no_badge_or_edge(original, source):
         <version>3.1.0</version><scope>test</scope></dependency>
     </dependencies>""",
     )
-    result, after = compare(original, source, "test")
-    assert "jakarta.ws.rs:jakarta.ws.rs-api:3.1.0" in after["test"]
-    assert "org.example:ledger-jobs:1.2.0" in after["test"]
+    result, _ = compare(original, source)
+    assert len(result.audit.guidance.test_dependencies) == 3
     added = [
         f
         for f in result.store.facts
@@ -220,5 +219,5 @@ def test_old_run_invalid_when_target_changes(original, condition):
         "build": "MISSING",
         "test": "MISSING",
     }
-    assert "mvn" not in partial.files["README.md"]
+    assert "mvn -B verify" not in partial.files["README.md"]
     assert not partial.report["executed_tests"]

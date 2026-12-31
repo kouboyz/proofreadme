@@ -47,22 +47,16 @@ flowchart LR
 
 ## ビルド
 
-- Maven の設定は [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml) にあります。
-- Maven の設定は [`api/pom.xml`](../../../fixtures/analysis/reactor/source/api/pom.xml) にあります。
-- Maven の設定は [`batch/pom.xml`](../../../fixtures/analysis/reactor/source/batch/pom.xml) にあります。
-- Maven の設定は [`common/pom.xml`](../../../fixtures/analysis/reactor/source/common/pom.xml) にあります。
-- ルートでは、パッケージ形式は `POM` です。 [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml#L6)
-- ルートでは、Java のコンパイル対象は `21` です。 [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml#L13)
-- `api` では、Java のコンパイル対象は `21` です。 [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml#L13)
-- `batch` では、Java のコンパイル対象は `21` です。 [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml#L13)
-- `common` では、Java のコンパイル対象は `21` です。 [`pom.xml`](../../../fixtures/analysis/reactor/source/pom.xml#L13)
+設定上の手順（実行未確認）
 
-成果物を伴うビルド手順は未確認です。
+```sh
+mvn package
+```
 
 ## テスト
 
-- [`api/src/test/java/`](../../../fixtures/analysis/reactor/source/api/src/test/java/) に Java のテスト用ソースがあります。
-- [`api/pom.xml`](../../../fixtures/analysis/reactor/source/api/pom.xml) のテスト用依存に `org.apache.kafka:kafka-clients:3.8.0`
-  が宣言されています。
+設定上の手順（実行未確認）
 
-テストの実行実績は未確認です。
+```sh
+mvn -pl api -am test
+```

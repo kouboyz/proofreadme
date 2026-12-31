@@ -58,17 +58,18 @@ def test_single_source_clues_do_not_pass_policy(tmp_path, syntax):
     folder, summary, body = proposal(SINGLE, tmp_path, ctx)
     assert summary["missing"] == ["architecture", "build", "test"]
     assert summary["unresolved"] == 0
-    for term in ["pom.xml", "コンパイル対象", "17", "JAR"]:
-        assert term in body["build"]
-    assert "JDK" not in body["build"] and "mvn" not in body["build"]
-    for term in [
-        "src/test/java/demo/ImportTest.java",
-        "JUnit Jupiter",
-        "trimsInput",
-        "未確認",
-    ]:
-        assert term in body["test"]
-    assert "件" not in body["test"]
+    assert "mvn package" in body["build"] and "mvn test" in body["test"]
+    assert "JDK" not in body["build"] and "件" not in body["test"]
+    assert "実行未確認" in body["build"] and "実行未確認" in body["test"]
+    # Keep detailed source sites in the audit, outside the copyable instructions.
+    audit = json.loads((folder / "audit.json").read_bytes())
+    assert {
+        (s["kind"], s["value"], s["file"]) for s in audit["guidance"]["settings"]
+    } == {
+        ("packaging", "jar", "pom.xml"),
+        ("compiler_release", "17", "pom.xml"),
+        ("junit_jupiter", "trimsInput", "src/test/java/demo/ImportTest.java"),
+    }
     arch = body["architecture"]
     for term in [
         "ImportMain.main",
@@ -100,10 +101,14 @@ def test_unattested_run_never_becomes_a_procedure_or_success(tmp_path):
     assert info["missing"] == ["build", "test"]
     body = (out / "README.md").read_text()
     assert (
-        "mvn" not in body and "3件" not in body and "ledger-web-1.2.0.jar" not in body
+        "mvn -B verify" not in body
+        and "3件" not in body
+        and "ledger-web-1.2.0.jar" not in body
     )
-    assert "api/pom.xml" in body and "api/src/test/java" in body
-    assert "kafka-clients" in sections(body)["test"]
+    assert "mvn -pl api -am test" in body
+    audit = json.loads((out / "audit.json").read_text())["guidance"]
+    assert audit["test_sources"] == ["api/src/test/java"]
+    assert audit["test_dependencies"] and not audit["executions"]
 
 
 @pytest.mark.parametrize("attested", [False, True])
@@ -121,8 +126,8 @@ def test_existing_graph_and_module_scope(tmp_path, syntax, attested):
     assert publication(result)["decision"] == ("COMPLETE" if attested else "PARTIAL")
     assert bool(result.audit.guidance.executions) == attested
     assert ("mvn -B verify" in body["build"]) == attested
-    assert ("上記のビルドで `api` のテストを3件" in body["test"]) == attested
-    assert "`batch` のテストを3件" not in body["test"]
+    assert ("ビルド時に実行（`api`、3件）" in body["test"]) == attested
+    assert "`batch`、3件" not in body["test"]
 
 
 @pytest.mark.parametrize("field", ["README.md", "audit.json", "evidence.json"])
@@ -149,8 +154,11 @@ def test_command_definition_is_not_an_execution(tmp_path, syntax):
     )
     ctx = acquisition(source)
     folder, summary, body = proposal(source, tmp_path, ctx)
-    assert "設定上の手順" in body["build"] and "`mvn -B verify`" in body["build"]
-    assert "`imports`" in body["build"] and "`.`" in body["build"]
+    assert "設定上の手順" in body["build"] and "\nmvn -B verify\n" in body["build"]
+    row = json.loads((folder / "audit.json").read_bytes())["guidance"]["commands"][0]
+    assert (
+        row["cwd"] == "." and row["targets"] == ["."] and row["origin"] == "definition"
+    )
     assert "実行しました" not in body["build"]
     assert "test" in summary["missing"] and "build" in summary["missing"]
     assert (
@@ -165,12 +173,10 @@ def test_dependency_alone_and_entry_only(tmp_path):
     (source / "src/main/java/demo/ImportMain.java").write_text(
         "package demo; public class ImportMain { public static void main(String[] args) {} }"
     )
-    _, files = generate(analyze(source))
+    audit, files = generate(analyze(source))
     body = sections(files["README.md"])
-    assert (
-        "org.junit.jupiter:junit-jupiter" in body["test"]
-        and "テスト用依存" in body["test"]
-    )
+    assert audit.guidance.test_dependencies
+    assert "mvn" not in body["test"]
     assert "JUnit Jupiter のテスト" not in body["test"]
     assert (
         "ImportMain.main" in body["architecture"]
@@ -198,7 +204,7 @@ def test_explicit_skips_require_an_attestation(
     folder, _, body = proposal(source, tmp_path, ctx)
     assert f"{skipped} 件をスキップ" in body["test"]
     assert ("失敗しました" in body["build"]) == bool(exit_code)
-    assert ("3件実行しました" in body["test"]) == bool(ran)
+    assert ("`api`、3件" in body["test"]) == bool(ran)
     if ran == 0:
         assert "0 件" in body["test"]
     result = run_verification(source, ctx, from_dir=folder)
@@ -213,10 +219,10 @@ def test_explicit_skips_require_an_attestation(
 @pytest.mark.parametrize(
     ("key", "before", "after"),
     [
-        ("build", "`17`", "`21`"),
-        ("build", "JAR", "WAR"),
-        ("test", "trimsInput", "madeUp"),
-        ("test", "#L6", "#L7"),
+        ("build", "mvn package", "mvn install"),
+        ("build", "実行未確認", "実行済み"),
+        ("test", "mvn test", "mvn verify"),
+        ("test", "mvn test", "mvn test -DskipTests"),
         ("architecture", "demo.CsvReader.read", "demo.ImportTest.trimsInput"),
         ("architecture", "第 1 引数", "第 2 引数"),
         ("architecture", "ImportMain.java#L4", "ImportMain.java#L9"),
@@ -247,6 +253,7 @@ def test_supplement_has_an_independent_reader(
 
 def test_source_only_never_guesses_command_or_treats_import_as_call(tmp_path):
     repo = shutil.copytree(SINGLE, tmp_path / "repo")
+    (repo / "pom.xml").unlink()
     main = repo / "src/main/java/demo/ImportMain.java"
     main.write_text(
         "package demo; import demo.CsvReader; public class ImportMain { public static void main(String[] args){} }"
@@ -273,7 +280,9 @@ def test_live_result_does_not_trust_rehashed_guidance(syntax, field):
     if field == "guidance":
         result.audit.guidance.settings = []
     elif field == "markdown":
-        result.files["README.md"] = result.files["README.md"].replace("`21`", "`17`")
+        result.files["README.md"] = result.files["README.md"].replace(
+            "mvn -B verify", "mvn -B install"
+        )
     elif field == "section":
         result.audit.sections.test = result.audit.guidance.test_dependencies[:]
     else:
@@ -335,7 +344,7 @@ def test_configured_test_source_without_a_known_annotation(
         (folder / f"{name}.java").write_text(f"package demo; class {name} {{}}")
     ctx = acquisition(source)
     output, summary, body = proposal(source, tmp_path, ctx)
-    assert f"[`{registered}/`](./{registered}/)" in body["test"]
+    assert "mvn test" in body["test"]
     assert all(
         term not in body["test"]
         for term in ["JUnit Jupiter のテスト", "件", "Helper", "FakeTest"]

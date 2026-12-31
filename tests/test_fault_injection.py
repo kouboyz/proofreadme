@@ -26,8 +26,8 @@ FAULTS = [
     ("reverse", "`common` から `api` への Maven 依存", {"architecture"}),
     ("build", "mvn -B install", {"build"}),
     ("test", "mvn -B integration-test", {"test"}),
-    ("zero", "テストを3件実行しました", {"test"}),
-    ("directory", "`ghost/`", {"features", "tree", "architecture", "build"}),
+    ("zero", "ビルド時に実行（`api`、3件）", {"test"}),
+    ("directory", "`ghost/`", {"features", "tree", "architecture"}),
 ]
 
 

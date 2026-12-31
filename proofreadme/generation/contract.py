@@ -8,7 +8,7 @@ from pydantic import Field, model_validator
 from ..analysis.entrypoints import Entry
 from ..analysis.evidence import Evidence, Execution, Fact
 from ..analysis.settings import Setting
-from ..models import Identifier, Record
+from ..models import Command, Identifier, Record
 from .architecture_choice import Choice
 
 FEATURE_LIMIT = 5
@@ -76,10 +76,17 @@ class ModuleCoverage(Record):
         )
 
 
+class Instruction(Command):
+    section: Literal["build", "test"]
+    origin: Literal["pom", "definition", "execution"]
+    targets: list[str] = Field(min_length=1)
+
+
 class Guidance(Record):
     """Additional citations. Never count these as verified runs or diagrams."""
 
-    version: Literal["guidance-1"] = "guidance-1"
+    version: Literal["guidance-2"] = "guidance-2"
+    commands: list[Instruction]
     projects: list[Citation]
     settings: list[Setting]
     test_dependencies: list[Citation]

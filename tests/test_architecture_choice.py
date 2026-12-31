@@ -281,7 +281,7 @@ def test_custom_ai_slots_do_not_expose_unattested_ci(project, tmp_path, monkeypa
     assert result["missing"] == [1, 3]
     text = (tmp_path / "preview/README.md").read_text()
     assert "mvn -B verify" not in text and "3件" not in text
-    assert "api/pom.xml" in text and "api/src/test/java/" in text
+    assert "mvn package" in text and "mvn -pl api -am test" in text
     assert "mermaid" in text
     run(
         SOURCE,

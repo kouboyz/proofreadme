@@ -127,7 +127,16 @@ def benchmark_evidence_digest(store: EvidenceStore) -> str:
     """
     return digest(
         store.model_dump(
-            exclude={"dependency_origins", "maven_diagnostics", "entries", "settings"}
+            exclude={
+                "dependency_origins",
+                "maven_diagnostics",
+                "entries",
+                "settings",
+                "lifecycles",
+                "wrappers",
+                "maven_overrides",
+                "profile_modules",
+            }
         )
     )
 

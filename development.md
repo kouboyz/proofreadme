@@ -709,7 +709,8 @@ uv run python -m proofreadme decide-publication --input reports/input.json
 `dependency_origins` の追加で、実測レポートの `api`（依存2件）と `reactor`（依存5件）の
 ハッシュが変わりました。さらに `reactor` では、ルートの `packaging` とルート・子3件の
 コンパイル対象を示す `settings` 5件を追加したため、ハッシュを更新しました。
-固定10件の判定入力と結果は従来どおりです。
+Maven の実行フェーズの出典 `lifecycles` も `api` の1件と `reactor` の3件が照合対象です。
+この追加による差分は両ケースの `store_digest` だけで、固定10件の判定入力と結果は従来どおりです。
 
 ```sh
 uv run python -m proofreadme evaluate-publication \
@@ -1837,8 +1838,8 @@ uv run --offline pytest tests/test_maven_profiles.py \
 ### 実行記録がないときの表示
 
 開発版の[単一モジュール](fixtures/guidance/single/source)には、CI 記録もモジュール間の依存もありません。
-[生成例](docs/examples/single/README.md)から `ImportMain.main` の定義行、Java のコンパイル対象、
-JUnit Jupiter のテストメソッドを開けます。リンク先は生成した README を対象ルートに置く場合の
+[生成例](docs/examples/single/README.md)では `ImportMain.main` の定義行にリンクし、
+`mvn package` と `mvn test` を表示します。リンク先は生成した README を対象ルートに置く場合の
 相対パスです。文書内の見本だけは、リンク先を合成プロジェクトと共有のバッジに合わせています。
 
 [構文検査ツール](#markdownと図の検査)の準備後、リポジトリのルートで実行します。
@@ -1854,6 +1855,16 @@ uv run --offline proofreadme verify-readme --repo "$repo" --context "$context" \
   --from-dir "$work/single" --node "$(node -p 'process.execPath')" \
   --tools-dir "$PWD/reports/tools/node_modules/.bin" --output "$work/result.json"
 cat "$work/single/README.md"
+uv run --offline python - "$work/single/audit.json" <<'PYTHON'
+import json, sys
+from pathlib import Path
+guidance = json.loads(Path(sys.argv[1]).read_bytes())["guidance"]
+for command in guidance["commands"]:
+    print(command["origin"], command["cwd"], command["targets"], command["argv"])
+assert not guidance["executions"]
+PYTHON
+uv run --offline pytest tests/test_maven_commands.py tests/test_maven_launcher.py \
+  tests/test_lifecycle.py tests/test_command_reader.py
 uv run --offline pytest tests/test_guidance.py tests/test_static_settings.py \
   tests/test_static_entries.py tests/test_architecture_choice.py \
   tests/test_generation_context.py tests/test_publication.py
@@ -1863,13 +1874,16 @@ uv run --offline pytest tests/test_guidance.py tests/test_static_settings.py \
 `architecture`・`build`・`test` は `MISSING` です。`main` からの呼び出しをたどれても、
 モジュール間の関係図の検証には使いません。次の `reactor` 例では従来どおり図も検査します。
 
-- POM からは明示されたパッケージ形式、コンパイル対象、ソースレベルを示します。
-  実行 JDK や実際に生成されたファイルは推定しません。テスト依存だけなら宣言の説明に限ります。
-- `src/test/java` 以外でも、Maven に登録したテスト配置に Java ソースがあれば場所を示します。
-  `integration/src/test/java` のようなパスも、登録したモジュールに属します。
-  ディレクトリだけが存在する場合やテスト宣言が分からない場合は、テストの存在を断定しません。
-- `ci.json` に対象モジュール、作業ディレクトリ、引数列だけがあり、許可した定義に合えば
-  「設定上の手順」として表示します。POM からコマンドを補いません。
+- [コマンドの選び方](docs/generation.md#maven-のコマンドを選ぶ)はビルドとテストで別々に判定します。
+  `reactor` の場合、ビルドは `mvn package`、テストは `mvn -pl api -am test` です。
+  `api` のテスト用 Java ソースが選定根拠です。テストの実行や成功を証明するものではありません。
+- [合成テスト](tests/test_maven_commands.py)では実行権限のある Wrapper と `dev` の Failsafe 設定を
+  追加し、`--maven-profile dev` の指定で `./mvnw -pl api -am -Pdev verify` が生成されることを確認します。
+  コマンド自体は実行しません。実際のリポジトリで試す前に Wrapper とビルド定義を確認してください。
+- `audit.json` の `guidance.settings` にコンパイル対象や JUnit Jupiter 宣言の出典を残します。
+  `test_sources` には標準配置と Maven の登録先を記録します。
+  `integration/src/test/java` のようなパスも登録したモジュールに属します。
+  空ディレクトリやテスト依存だけからテスト手順は推定しません。
 - `audit.json` の `guidance` で設定・定義と実績の出典を分けます。実行失敗は成功の根拠にできません。
   `tests_run` はスキップを除く実行数です。0 件だけでは理由は分からず、
   `tests_skipped` が正ならスキップ数も表示します。ファイルや宣言の数は使いません。

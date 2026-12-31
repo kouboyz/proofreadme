@@ -50,6 +50,10 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
         evidence=evidence,
         settings=out.sorted_settings(),
         entries=out.sorted_entries(),
+        lifecycles=sorted(out.lifecycles, key=lambda plan: plan.module),
+        profile_modules=sorted(out.profile_modules),
+        wrappers=sorted(snapshot.wrappers),
+        maven_overrides=sorted(snapshot.maven_overrides),
         excluded_inputs=snapshot.excluded_inputs,
         unresolved=sorted(out.issues, key=lambda i: (i.file, i.line or 0, i.reason)),
     )

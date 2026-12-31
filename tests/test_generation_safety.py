@@ -100,7 +100,7 @@ def test_command_gate(tmp_path, extra, reason):
         assert "unverified_run" in {e.reason for e in audit.excluded}
     else:
         assert "設定上の手順" in files["README.md"]
-        assert "`mvn verify`" in files["README.md"]
+        assert "\nmvn verify\n" in files["README.md"]
         assert not audit.guidance.executions
 
 

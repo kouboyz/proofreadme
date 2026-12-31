@@ -12,6 +12,7 @@ from .. import parent_poms
 from ..models import Command, Record, Text, require_unique
 from . import safety
 from .entrypoints import Entry, validate_entries
+from .lifecycle import Lifecycle
 from .settings import Setting, validate_settings
 
 # Retain the existing strict API for non-Java consumers.
@@ -277,6 +278,12 @@ class EvidenceStore(Record):
     )
     settings: list[Setting] = Field(default_factory=list, exclude_if=lambda v: not v)
     entries: list[Entry] = Field(default_factory=list, exclude_if=lambda v: not v)
+    lifecycles: list[Lifecycle] = Field(
+        default_factory=list, exclude_if=lambda v: not v
+    )
+    profile_modules: list[str] = Field(default_factory=list, exclude_if=lambda v: not v)
+    wrappers: list[str] = Field(default_factory=list, exclude_if=lambda v: not v)
+    maven_overrides: list[str] = Field(default_factory=list, exclude_if=lambda v: not v)
     facts: list[Fact]
     evidence: list[Evidence]
     unresolved: list[Issue]
@@ -326,6 +333,7 @@ class EvidenceStore(Record):
                 and re.fullmatch(r"\w[\w.-]*(?:/\w[\w.-]*)*", source.test_root)
             ):
                 raise ValueError("invalid registered test source")
+        self.check_lifecycles()
         self.check_maven_locations()
         validate_settings(self.settings, self.files, self.facts, self.evidence)
         validate_entries(self.entries, self.files, self.facts, self.evidence)
@@ -357,6 +365,37 @@ class EvidenceStore(Record):
             if fact.id != fact_id(self.repository, fact, ref.file, ref.symbol):
                 raise ValueError("inconsistent fact ID")
         return self
+
+    def check_lifecycles(self) -> None:
+        projects = {
+            f.module
+            for f in self.facts
+            if f.fact_type == "project" and f.usage == "build"
+        }
+        poms = {s.file for s in self.files if s.build_tool == "Maven"}
+        poms.update(
+            "maven:" + pin.gav for link in self.external_parents for pin in link.chain
+        )
+        if self.profile_modules and (
+            self.maven_profile is None or not set(self.profile_modules) <= projects
+        ):
+            raise ValueError("unknown Maven profile owner")
+        require_unique([item.module for item in self.lifecycles])
+        for item in self.lifecycles:
+            Lifecycle.model_validate(item.model_dump())
+            module = item.module
+            path = "pom.xml" if module == "." else f"{module}/pom.xml"
+            if (
+                module not in projects
+                or item.sources[0].file != path
+                or any(site.file not in poms for site in item.sources)
+                or item.profile not in (None, self.maven_profile)
+            ):
+                raise ValueError("unbound lifecycle")
+        directories = {".", *self.directories}
+        for inventory in (self.wrappers, self.maven_overrides):
+            if inventory != sorted(set(inventory)) or not set(inventory) <= directories:
+                raise ValueError("invalid Maven launcher inventory")
 
     def check_maven_locations(self) -> None:
         """Validate references here. The verifier independently replays their order."""
@@ -495,6 +534,8 @@ class Collector:
         self.evidence: dict[str, Evidence] = {}
         self.settings: list[Setting] = []
         self.entries: list[Entry] = []
+        self.lifecycles: list[Lifecycle] = []
+        self.profile_modules: set[str] = set()
         self.dependency_origins: dict[str, DependencyOrigin] = {}
         self.maven_locations: dict[tuple[str, str], list[MavenLocation]] = {}
 

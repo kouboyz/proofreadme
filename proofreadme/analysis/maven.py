@@ -23,6 +23,7 @@ from .evidence import (
     SourceFile,
     safe,
 )
+from .lifecycle import lifecycle, lifecycle_build
 from .records import identifier, parse_xml
 from .settings import PomSites
 
@@ -418,6 +419,11 @@ def profiles(xml: Element, selected: str | None) -> Profiles:
                                 "dependencyManagement",
                                 "activation",
                             }
+                            and not (
+                                child.tag == "build"
+                                and len(profile.findall("build")) == 1
+                                and lifecycle_build(child)
+                            )
                             for child in profile
                         )
                         or len(profile.findall("activation")) > 1
@@ -1350,6 +1356,10 @@ def extract_maven(
                 "inherits_external" if external else "inherits",
                 project.parent.gav if external else project.parent.source.module,
             )
+        if src.usage == "build" and project.profiles.selected and safe(project.gav):
+            out.profile_modules.add(module)
+        if plan := lifecycle(project, snapshot):
+            out.lifecycles.append(plan)
         out.settings.extend(sites.packaging(project))
         java_version(project, out, sites)
         for node in project.xml.findall("modules/module"):

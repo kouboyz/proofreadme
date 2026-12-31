@@ -75,11 +75,12 @@ def test_acquired_reactor_round_trip(cli, tmp_path, record, attested, pipeline_s
     assert audit["context_digest"] == hashlib.sha256(canonical).hexdigest()
     if attested:
         test_body = markdown.split("## テスト\n\n")[1].strip()
-        assert "api/src/test/java/" in test_body
-        assert test_body.endswith("上記のビルドで `api` のテストを3件実行しました。")
+        assert audit["guidance"]["test_sources"] == ["api/src/test/java"]
+        assert test_body.endswith("ビルド時に実行（`api`、3件）。")
         assert test_body.count("3件") == 1
     else:
-        assert "mvn" not in markdown and "テストの実行実績は未確認です。" in markdown
+        assert "mvn -B verify" not in markdown and "mvn -pl api -am test" in markdown
+        assert markdown.count("設定上の手順（実行未確認）") == 2
         assert "unverified_run" in {item["reason"] for item in audit["excluded"]}
     path.write_text(json.dumps(record, indent=2, sort_keys=True))
     report = cli("verify-readme", *args, "--from-dir", out)

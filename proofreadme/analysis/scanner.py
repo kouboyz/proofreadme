@@ -64,6 +64,8 @@ class Snapshot:
     maven_profile: str | None = None
     source_snapshot: str | None = None
     excluded_inputs: list[Issue] = field(default_factory=list)
+    wrappers: set[str] = field(default_factory=set)
+    maven_overrides: set[str] = field(default_factory=set)
 
     def parents_match(self) -> bool:
         links = list(self.external_parents.values())
@@ -222,7 +224,10 @@ def scan(
     parser = Parser(JAVA)
     size = count = 0
 
-    def read(fd: int, path: PurePosixPath) -> str:
+    launchers: dict[str, tuple[int, str]] = {}
+    overrides: set[tuple[str, str]] = set()
+
+    def read_bytes(fd: int, path: PurePosixPath) -> tuple[bytes, os.stat_result]:
         nonlocal size
         flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
         with os.fdopen(os.open(path.name, flags, dir_fd=fd), "rb") as stream:
@@ -233,12 +238,19 @@ def scan(
                 raise ReadError("size_limit")
             data = stream.read(info.st_size)
             size += len(data)
+            after = os.fstat(stream.fileno())
             if (
                 len(data) != info.st_size
-                or os.fstat(stream.fileno()).st_size != info.st_size
+                or after.st_size != info.st_size
+                or after.st_ctime_ns != info.st_ctime_ns
+                or after.st_mode != info.st_mode
             ):
                 raise ReadError("changed_file")
-            return data.decode("utf-8")
+            return data, info
+
+    def read(fd: int, path: PurePosixPath) -> str:
+        data, _ = read_bytes(fd, path)
+        return data.decode("utf-8")
 
     def confirmed(fd: int, path: PurePosixPath) -> bool:
         # No tentative name may enter the inventory or an error message.
@@ -287,6 +299,41 @@ def scan(
         else:
             issues.append(issue)
 
+    def maven_settings(fd: int, directory: PurePosixPath, hidden: str) -> None:
+        # Probe only fixed names by descriptor. Their presence can change the
+        # lifecycle. Do not read settings, discover extensions, or follow links.
+        folder = directory / hidden
+        try:
+            info = os.stat(hidden, dir_fd=fd, follow_symlinks=False)
+            if not stat.S_ISDIR(info.st_mode):
+                overrides.add((str(directory), ".mvn"))
+                reason = "symlink" if stat.S_ISLNK(info.st_mode) else "unsafe_file"
+                entry_issue(folder, reason, entry_target(folder, info))
+                return
+            child = os.open(hidden, DIRECTORY, dir_fd=fd)
+        except OSError:
+            overrides.add((str(directory), ".mvn"))
+            entry_issue(folder, "unreadable", "unknown")
+            return
+        try:
+            for name in ("maven.config", "jvm.config", "extensions.xml"):
+                path = folder / name
+                try:
+                    info = os.stat(name, dir_fd=child, follow_symlinks=False)
+                except FileNotFoundError:
+                    continue
+                except OSError:
+                    overrides.add((str(directory), name))
+                    entry_issue(path, "unreadable", "unknown")
+                    continue
+                overrides.add((str(directory), name))
+                target = entry_target(path, info)
+                if target != "file":
+                    reason = "symlink" if stat.S_ISLNK(info.st_mode) else "unsafe_file"
+                    entry_issue(path, reason, target)
+        finally:
+            os.close(child)
+
     def walk(fd: int, directory: PurePosixPath) -> None:
         nonlocal count
         with os.scandir(fd) as entries:
@@ -297,6 +344,9 @@ def scan(
                     raise OSError("entry limit")
                 names.append(entry.name)
         for name in sorted(names):
+            if name.lower() == ".mvn":
+                # Also check case variants on case-insensitive filesystems.
+                maven_settings(fd, directory, name)
             if name.startswith(".") or name.lower() in SKIP:
                 continue
             path = directory / name
@@ -339,6 +389,12 @@ def scan(
                         walk(child, path)
                     finally:
                         os.close(child)
+                elif name == "mvnw" and (not directory.parts or "pom.xml" in names):
+                    # Keep only the fingerprint. A checkout's executable flag
+                    # determines the suggested launcher, not proof of execution.
+                    data, opened = read_bytes(fd, path)
+                    mode = stat.S_IMODE(opened.st_mode)
+                    launchers[str(directory)] = mode, hashlib.sha256(data).hexdigest()
                 else:
                     batch = path.suffix == ".xml" and path.parts[-3:-1] == (
                         "META-INF",
@@ -397,6 +453,8 @@ def scan(
         issues,
         maven_profile=maven_profile,
         excluded_inputs=excluded_inputs,
+        wrappers={d for d, (mode, _) in launchers.items() if mode & stat.S_IXUSR},
+        maven_overrides={d for d, _ in overrides},
     )
     if parent_cache is not None:
         load_parents(snapshot, parent_cache)
@@ -518,6 +576,8 @@ def scan(
         )
     if excluded_inputs:
         identity.append({"excluded_inputs": [i.model_dump() for i in excluded_inputs]})
+    if launchers or overrides:
+        identity.append({"mvnw": launchers, "maven_overrides": sorted(overrides)})
     snapshot.id = digest(identity)
     if snapshot.external_parents or snapshot.external_boms or maven_profile:
         snapshot.source_snapshot = snapshot.id

@@ -30,17 +30,16 @@
 
 ## ビルド
 
-- Maven の設定は [`pom.xml`](../../../fixtures/guidance/single/source/pom.xml) にあります。
-- パッケージ形式は `JAR` です。 [`pom.xml`](../../../fixtures/guidance/single/source/pom.xml#L6)
-- Java のコンパイル対象は `17` です。 [`pom.xml`](../../../fixtures/guidance/single/source/pom.xml#L8)
+設定上の手順（実行未確認）
 
-成果物を伴うビルド手順は未確認です。
+```sh
+mvn package
+```
 
 ## テスト
 
-- [`src/test/java/demo/ImportTest.java`](../../../fixtures/guidance/single/source/src/test/java/demo/ImportTest.java#L6)
-  に JUnit Jupiter のテスト `trimsInput` があります。
-- [`pom.xml`](../../../fixtures/guidance/single/source/pom.xml) のテスト用依存に `org.junit.jupiter:junit-jupiter:5.11.0`
-  が宣言されています。
+設定上の手順（実行未確認）
 
-テストの実行実績は未確認です。
+```sh
+mvn test
+```

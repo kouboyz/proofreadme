@@ -209,9 +209,9 @@ def test_example_and_direction():
         assert (
             f"`{module}` から `common` への Maven 依存 (compile)、Java import" in text
         )
-    assert "`mvn -B verify`" not in text and "3件実行しました" not in text
-    assert "api/pom.xml" in text and "api/src/test/java/" in text
-    assert "テストの実行実績は未確認" in text
+    assert "mvn -B verify" not in text and "3件" not in text
+    assert "mvn package" in text and "mvn -pl api -am test" in text
+    assert text.count("設定上の手順（実行未確認）") == 2
 
 
 def test_long_overview_wraps_between_complete_code_spans(tmp_path):
