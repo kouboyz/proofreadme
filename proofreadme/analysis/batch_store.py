@@ -62,6 +62,10 @@ def analyze_flow(
     repo: Path, *, parent_cache: Path | None = None, maven_profile: str | None = None
 ) -> tuple[EvidenceStore, BatchStore]:
     snapshot = scan(repo, parent_cache=parent_cache, maven_profile=maven_profile)
+    return extract_flow(snapshot)
+
+
+def extract_flow(snapshot) -> tuple[EvidenceStore, BatchStore]:
     store = extract(snapshot)
     if store.batch_links:
         return store, BatchStore(

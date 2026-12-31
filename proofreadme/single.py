@@ -4,8 +4,8 @@ import json
 import tempfile
 from pathlib import Path
 
-from .analysis import analyze, extract
-from .analysis.batch_store import analyze_flow
+from .analysis import extract
+from .analysis.batch_store import extract_flow
 from .analysis.scanner import scan
 from .generation import generate, json_text, render, save
 from .generation.architecture_choice import choose as choose_architecture
@@ -198,7 +198,9 @@ def describe(store, flow, layout, audit, request, reply):
     return preview, files
 
 
-def persist(directory, store, flow, audit, files, **extra):
+def persist(directory, store, flow, audit, files, *, unsafe_names=None, **extra):
+    if unsafe_names:
+        extra["unsafe_names"] = unsafe_names
     if isinstance(audit, Preview):
         files["batch.json"] = json_text(flow.model_dump())
         extra.update(
@@ -269,19 +271,27 @@ def run(
             extra = {}
         if ctx.managed is not None:
             files, extra["changes"] = propose(repo, ctx.managed, files)
-        return persist(destination(repo, output), store, None, audit, files, **extra)
+        return persist(
+            destination(repo, output),
+            store,
+            None,
+            audit,
+            files,
+            unsafe_names=snapshot.unsafe_names,
+            **extra,
+        )
 
     if ai and replay:
         raise ValueError("replay is offline")
     client = configure() if ai else None
     layout = plan(template) if template else None
-    flow = None
+    snapshot = scan(repo, parent_cache=parent_cache, maven_profile=maven_profile)
+    diagnostics = snapshot.unsafe_names
     if layout or client or replay:
-        store, flow = analyze_flow(
-            repo, parent_cache=parent_cache, maven_profile=maven_profile
-        )
+        store, flow = extract_flow(snapshot)
     else:
-        store = analyze(repo, parent_cache=parent_cache, maven_profile=maven_profile)
+        store, flow = extract(snapshot), None
+    del snapshot
     audit, files = generate(store)
     features = any(key == "features" for _, key, _ in fields(layout))
     if replay or reuse_selection:
@@ -311,7 +321,13 @@ def run(
         preview.method = "replay"
         preview.plan = selection.model_dump()
         return persist(
-            destination(repo, output), store, flow, preview, files, description_calls=0
+            destination(repo, output),
+            store,
+            flow,
+            preview,
+            files,
+            unsafe_names=diagnostics,
+            description_calls=0,
         )
     directory = destination(repo, output)
     if client:
@@ -344,6 +360,7 @@ def run(
             flow,
             preview,
             files,
+            unsafe_names=diagnostics,
             ai=info,
             description_calls=calls,
             generation="generated",
@@ -351,4 +368,4 @@ def run(
         )
     if layout:
         audit, files = custom(store, audit, layout, passages(store, flow))
-    return persist(directory, store, flow, audit, files)
+    return persist(directory, store, flow, audit, files, unsafe_names=diagnostics)

@@ -297,3 +297,19 @@ v0.4.0 からは [Markdown の行長超過](docs/verification.md#行長の警告
 
 [設計](docs/architecture.md) · [検証方法](docs/verification.md) ·
 [評価結果と開発の記録](docs/evaluation-history.md) · [目指す品質](vision.md)
+
+### 入力名で止まった場合
+
+`generate` の結果に `unsafe_names` がある場合、除外した入力の件数を `java`、`directory` などの
+種類ごとに確認できます。名前自体は記録しません。原因が重なるときは次の順で一つだけ数えます。
+
+| キー | 判定 |
+|---|---|
+| `credential_marker` | 認証情報に似たパターン |
+| `token_marker` | token を含む名前 |
+| `characters` | 許可していない文字または先頭文字 |
+| `path_limit` | パス長の上限超過 |
+| `long_sequence` | 英数字などが48文字以上連続 |
+
+検出件数は秘密情報の件数を意味しません。検査で除外したディレクトリの中は調べません。
+件数に応じて公開判定が緩和されることはありません。

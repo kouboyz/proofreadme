@@ -25,7 +25,7 @@ from .evidence import (
 from .java_names import JAVA, TYPE_DECLARATIONS, modifiers, package_name, text
 from .maven import SourceLayout, source_layouts
 from .parents import load_parents
-from .safety import MAX_VALUE, java_file
+from .safety import CREDENTIAL, MAX_VALUE, java_file
 
 MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 64 * 1024 * 1024
@@ -66,6 +66,9 @@ class Snapshot:
     excluded_inputs: list[Issue] = field(default_factory=list)
     wrappers: set[str] = field(default_factory=set)
     maven_overrides: set[str] = field(default_factory=set)
+
+    # Diagnostic counts only. Never part of the snapshot identity.
+    unsafe_names: dict[str, dict[str, int]] = field(default_factory=dict)
 
     def parents_match(self) -> bool:
         links = list(self.external_parents.values())
@@ -208,6 +211,18 @@ def excluded_csv(path: PurePosixPath, target: InputTarget) -> bool:
     )
 
 
+def name_reason(path: PurePosixPath) -> str:
+    if CREDENTIAL.search(path.name):
+        return "credential_marker"
+    if "token" in path.name.lower():
+        return "token_marker"
+    if not NAME.fullmatch(path.name):
+        return "characters"
+    if len(str(path)) > MAX_VALUE:
+        return "path_limit"
+    return "long_sequence"
+
+
 def scan(
     repo: Path, *, parent_cache: Path | None = None, maven_profile: str | None = None
 ) -> Snapshot:
@@ -216,6 +231,7 @@ def scan(
     contents: dict[str, str] = {}
     issues: list[Issue] = []
     excluded_inputs: list[Issue] = []
+    unsafe_names = {}
     # Keep an entry's actual path only until the Maven roots are known.
     pending: dict[PurePosixPath, Issue] = {}
     directories = []
@@ -298,6 +314,10 @@ def scan(
             excluded_inputs.append(issue)
         else:
             issues.append(issue)
+            if unsafe:
+                counts = unsafe_names.setdefault(target, {})
+                category = name_reason(path)
+                counts[category] = counts.get(category, 0) + 1
 
     def maven_settings(fd: int, directory: PurePosixPath, hidden: str) -> None:
         # Probe only fixed names by descriptor. Their presence can change the
@@ -453,6 +473,7 @@ def scan(
         issues,
         maven_profile=maven_profile,
         excluded_inputs=excluded_inputs,
+        unsafe_names=unsafe_names,
         wrappers={d for d, (mode, _) in launchers.items() if mode & stat.S_IXUSR},
         maven_overrides={d for d, _ in overrides},
     )
