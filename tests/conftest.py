@@ -7,7 +7,7 @@ import pytest
 def syntax(monkeypatch):
     calls = []
 
-    def check(markdown, diagram):
+    def check(markdown, diagram, *_):
         calls.append((markdown, diagram))
         return {
             "markdownlint": "passed",

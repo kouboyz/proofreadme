@@ -104,6 +104,17 @@ def main() -> int:
     verify = commands.add_parser(
         "verify-readme", help="7項目と根拠・構文・変更範囲を検査"
     )
+    diagnostic = commands.add_parser(
+        "doctor", allow_abbrev=False, help="Markdown と Mermaid の検査環境を診断"
+    )
+    diagnostic.add_argument(
+        "--json", action="store_true", help="診断結果を JSON で表示"
+    )
+    for command in (diagnostic, verify):
+        command.add_argument("--node", type=Path, help="Node.js 本体の絶対パス")
+        command.add_argument(
+            "--tools-dir", type=Path, help="検査用 CLI を置いたディレクトリの絶対パス"
+        )
     verify.add_argument("--repo", type=Path, required=True)
     verify.add_argument(
         "--context", type=Path, required=True, help="対象・取得記録・実行条件のJSON"
@@ -150,6 +161,22 @@ def main() -> int:
     args = parser.parse_args()
     if args.action == "update":
         return updates.command(args.check)
+    if args.action in {"doctor", "verify-readme"} and any(
+        path is not None and not path.is_absolute()
+        for path in (args.node, args.tools_dir)
+    ):
+        parser.error("--node と --tools-dir には絶対パスを指定してください")
+    if args.action == "doctor":
+        from .verification.syntax import SyntaxTools, doctor
+
+        result = doctor(SyntaxTools(args.node, args.tools_dir))
+        if args.json:
+            write_report(None, result, None)
+        else:
+            for tool, status in result["syntax"].items():
+                reason = result["reasons"].get(tool)
+                print(f"{tool}  {status}" + (f" ({reason})" if reason else ""))
+        return int(not result["ok"])
     protected = bundle = None
     if args.action in {"analyze", "verify-readme"}:
         paths = [args.repo, args.output]
@@ -270,6 +297,8 @@ def main() -> int:
                 load_context(args.context),
                 from_dir=args.from_dir,
                 parent_cache=args.parent_cache,
+                node=args.node,
+                tools_dir=args.tools_dir,
             )
             result = {**verified.report, "publication": publication(verified)}
             partial = result["publication"]["decision"] == "REJECT"

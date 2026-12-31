@@ -33,7 +33,7 @@ PASS = dict.fromkeys(
 
 @pytest.fixture
 def syntax(monkeypatch):
-    def check(markdown, diagram):
+    def check(markdown, diagram, *_):
         return {
             "markdownlint": "passed",
             "mermaid": "passed" if diagram else "not_applicable",

@@ -191,5 +191,8 @@ proofreadme update          # 新しい場合だけ更新
 
 ## 開発者向け
 
+この開発版では `proofreadme doctor --json` で Markdown と Mermaid の検査環境を診断できます。
+標準生成にはどちらも不要です。[配布用 wheel での設定と再検証](development.md#配布版の構文検査を診断する)
+
 [設計](docs/architecture.md) · [検証方法](docs/verification.md) ·
 [評価結果と開発の記録](docs/evaluation-history.md) · [目指す品質](vision.md)

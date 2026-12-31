@@ -1,7 +1,10 @@
 import hashlib
+import json
 import os
 import shutil
 import subprocess
+import sys
+import sysconfig
 import tomllib
 from pathlib import Path
 from zipfile import ZipFile
@@ -44,6 +47,115 @@ def test_release_contains_installer_wheel_and_locked_runtime_dependencies(projec
     with pytest.raises(FileExistsError):
         build(f"v{project}", out)
     assert constraints.read_text() == pins
+
+
+def test_doctor_from_installed_wheel(project, tmp_path):
+    out = tmp_path / "dist"
+    build(f"v{project}", out)
+    wheel = out / f"proofreadme-{project}-py3-none-any.whl"
+    venv = tmp_path / "venv"
+    python = venv / "bin/python"
+    subprocess.run(["uv", "venv", "--python", sys.executable, venv], check=True)
+    subprocess.run(
+        ["uv", "pip", "install", "--python", python, "--no-deps", wheel], check=True
+    )
+    # Reuse installed dependencies after the wheel, without loading editable .pth files.
+    site = next(venv.glob("lib/python*/site-packages"))
+    (site / "deps.pth").write_text(sysconfig.get_path("purelib") + "\n")
+    source = subprocess.check_output(
+        [python, "-I", "-c", "import proofreadme; print(proofreadme.__file__)"],
+        cwd=out,
+        text=True,
+    )
+    assert Path(source.strip()).resolve().is_relative_to(site.resolve())
+
+    tools = tmp_path / "managed tools"
+    tools.mkdir()
+    wrapper = tools / "node"
+    wrapper.write_text("#!/bin/sh\nexit 42\n")
+    wrapper.chmod(0o700)
+    chrome = tools / "chrome"
+    chrome.touch(mode=0o700)
+
+    def invoke(code, *command):
+        result = subprocess.run(
+            command,
+            cwd=out,
+            env={"PATH": str(tools), "PUPPETEER_EXECUTABLE_PATH": str(chrome)},
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert result.returncode == code, result.stderr
+        return json.loads(result.stdout)
+
+    cli = venv / "bin/proofreadme"
+    doctor = (cli, "doctor", "--json")
+    checks = ("markdownlint", "mermaid")
+    assert invoke(1, *doctor) == {
+        "ok": False,
+        "syntax": dict.fromkeys(checks, "unavailable"),
+        "reasons": dict.fromkeys(checks, "missing_dependency"),
+    }
+    for name in ("markdownlint-cli2", "mmdc"):
+        (tools / name).touch()
+    failure = invoke(1, *doctor, "--tools-dir", tools)
+    assert failure["ok"] is False
+    assert failure["reasons"] == dict.fromkeys(checks, "launch_failed")
+    node = tools / "node-real"
+    node.write_text(
+        """#!/bin/sh
+set -eu
+case "$1" in
+  */markdownlint-cli2)
+    read -r title < "$2"
+    if test "$title" = '#Missing space'; then exit 1; fi
+    if test -s "$1" && test "$title" = '# `reactor`'; then exit 1; fi ;;
+  */mmdc) test -s "$5" && echo '<svg/>' > "$7" ;;
+  *) exit 1 ;;
+esac
+"""
+    )
+    node.chmod(0o700)
+    options = ("--node", node, "--tools-dir", tools)
+    assert invoke(0, *doctor, *options) == {
+        "ok": True,
+        "syntax": dict.fromkeys(checks, "passed"),
+        "reasons": {},
+    }
+
+    timeout = """
+from subprocess import TimeoutExpired
+from unittest.mock import patch
+from proofreadme.__main__ import main
+with patch("subprocess.run", side_effect=TimeoutExpired("node", 30)):
+    raise SystemExit(main())
+"""
+    report = invoke(1, python, "-I", "-c", timeout, "doctor", "--json", *options)
+    assert report["reasons"] == dict.fromkeys(checks, "timeout")
+
+    verify = (
+        cli,
+        "verify-readme",
+        "--repo",
+        ROOT / "fixtures/analysis/reactor/source",
+        "--context",
+        ROOT / "fixtures/verification/reactor.json",
+        *options,
+    )
+    bundle = tmp_path / "bundle"
+    healthy = invoke(0, *verify, "--save-dir", bundle)
+    assert healthy["publication"]["decision"] == "PARTIAL"
+    assert healthy["syntax"] == dict.fromkeys(checks, "passed")
+    # Only the generated document fails. The same tool still accepts the control.
+    (tools / "markdownlint-cli2").write_text("reject reactor")
+    invalid = invoke(1, *verify, "--from-dir", bundle)
+    assert invalid["publication"]["decision"] == "REJECT"
+    assert invalid["issues"] == [
+        "markdownlint_error",
+        "markdownlint_document_violation",
+    ]
 
 
 @pytest.mark.parametrize(

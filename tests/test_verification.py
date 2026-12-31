@@ -170,7 +170,7 @@ def test_regeneration_is_not_exempt(monkeypatch):
     ctx = context()
     ctx.execution = None
 
-    def check(markdown, diagram):
+    def check(markdown, diagram, *_):
         return {
             "markdownlint": "passed" if "mvn" in markdown else "failed",
             "mermaid": "passed",
