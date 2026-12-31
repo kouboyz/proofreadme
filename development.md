@@ -193,6 +193,90 @@ reports/tools/node_modules/.bin/mmdc -i reports/generated/mixed/README.md -o rep
 reports/tools/node_modules/.bin/mmdc -i reports/generated/reactor/README.md -o reports/reactor.svg
 ```
 
+### 配布版の構文検査を診断する
+
+この開発版の `doctor` は正常な短い Markdown と図を使い、`verify-readme` と同じ環境で
+構文検査と SVG の生成を試します。公開済みの v0.1.0 にこのコマンドはありません。
+配布用 wheel に Node.js、検査ツール、Chrome は含まれません。
+
+Proofreadme の開発用チェックアウトで、[開発環境](#新しいチェックアウトでの実行)と
+[構文検査ツール](#markdownと図の検査)を準備します。
+次の例はこの版の wheel を新しい環境に導入し、合成例を生成、保存、再検証します。
+最初の依存取得には通信が必要です。Node.js 本体は管理下の実行ファイルを使い、
+ラッパーで起動できない場合は `node_bin` に本体の絶対パスを直接指定します。
+macOS の標準位置以外に Chrome がある場合は、事前に
+`PUPPETEER_EXECUTABLE_PATH` に実行ファイルの絶対パスを設定してください。
+
+```sh
+(
+  set -eu
+  root=$(pwd -P)
+  work=$(cd "$(mktemp -d)" && pwd -P)
+  node_bin=$(node -p 'process.execPath')
+  tools="$root/reports/tools/node_modules/.bin"
+  uv build --wheel --out-dir "$work/dist"
+  uv export --locked --no-dev --no-emit-project > "$work/constraints.txt"
+  uv venv --python 3.13 "$work/env"
+  uv pip install --python "$work/env/bin/python" --no-build \
+    --constraints "$work/constraints.txt" "$work"/dist/*.whl
+  cd "$work"
+  cli="$work/env/bin/proofreadme"
+  "$cli" doctor --json --node "$node_bin" --tools-dir "$tools"
+  set -- --node "$node_bin" --tools-dir "$tools" \
+    --repo "$root/fixtures/analysis/reactor/source" \
+    --context "$root/fixtures/verification/reactor.json"
+  "$cli" verify-readme "$@" --save-dir bundle --output first.json
+  "$cli" verify-readme "$@" --from-dir bundle --output saved.json
+  "$work/env/bin/python" - <<'PY'
+import json
+from pathlib import Path
+first, saved = [json.loads(Path(name).read_text()) for name in ("first.json", "saved.json")]
+assert first["publication"]["decision"] == saved["publication"]["decision"] == "PARTIAL"
+assert first["output_digest"] == saved["output_digest"]
+PY
+)
+```
+
+`--node` と `--tools-dir` はいずれも絶対パスです。
+省略するとそれぞれ `PATH` の Node.js と、パッケージの位置を基準にした開発用の
+`reports/tools/node_modules/.bin` を使います。対象の設定ファイルや実行ファイルは使いません。
+診断は信頼できる作業場所で実行します。対象リポジトリが管理するディレクトリを
+ツールの配置先や `PATH` に含めないでください。
+
+両方の検査に通ると `doctor` は終了コード 0 と次の結果を返します。
+実際の文書に対しては同じツールを指定し、改めて `verify-readme` を実行します。
+上の合成例は CI の実行証跡がないため、構文に合格しても `PARTIAL` です。
+
+```json
+{
+  "ok": true,
+  "reasons": {},
+  "syntax": {"markdownlint": "passed", "mermaid": "passed"}
+}
+```
+
+診断に失敗すると終了コード 1 で、`reasons` に検査ごとの理由が入ります。
+引数の誤りは 2 です。実際の検証では `issues` に `markdownlint_timeout` のように
+検査名を付けて記録します。図がない場合だけ Mermaid は `not_applicable` になります。
+
+| 理由 | 確認すること |
+| --- | --- |
+| `missing_dependency` | Node.js、各 CLI、Chrome の有無と配置 |
+| `unsafe_tool_path` | 実行ファイルとリンク先が対象や保存物の中にないか |
+| `launch_failed` | 実行権限、ラッパー、ブラウザを起動できる環境 |
+| `timeout` | 1 回の処理が 30 秒以内に終わるか |
+| `invalid_svg` | 生成した SVG の有無、形式、図のサイズ警告 |
+| `document_violation` | 実際の文書で終了コード 1、同じツールで正常例が通った場合の文書内容 |
+
+依存導入後は次のテストをオフラインで実行できます。wheel のテストは新しい仮想環境に
+パッケージを導入し、既存の Python 依存を再利用します。検査ツールの動作は模擬します。
+
+```sh
+uv run --locked --offline pytest -q tests/test_syntax.py tests/test_doctor.py \
+  tests/test_release_build.py tests/test_verification.py \
+  tests/test_publication.py tests/test_publication_report.py
+```
+
 ## Phase 3.5の再現手順
 
 [比較仕様と採用条件](docs/benchmark.md) · [手書きの優先度](fixtures/benchmark/priorities.json) ·

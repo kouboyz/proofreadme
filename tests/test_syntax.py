@@ -14,6 +14,7 @@ DIAGRAM = "flowchart LR\n    m0 --> m1"
 @pytest.fixture
 def tools(tmp_path, monkeypatch):
     node = tmp_path / "node"
+    node.touch(mode=0o700)
     chrome = tmp_path / "chrome"
     chrome.touch()
     assert (
@@ -117,3 +118,76 @@ def test_missing_node(tools, monkeypatch):
         "mermaid": "unavailable",
     }
     tools.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("failure", "reason"),
+    [
+        (FileNotFoundError("hidden"), "missing_dependency"),
+        (PermissionError("hidden"), "launch_failed"),
+        (subprocess.TimeoutExpired("hidden", 30), "timeout"),
+        (subprocess.CompletedProcess([], 1), "launch_failed"),
+    ],
+)
+def test_doctor_reports_only_reason_codes(tools, failure, reason):
+    tools.side_effect = [failure, failure]
+    result = syntax.doctor(syntax.SyntaxTools())
+    assert not result["ok"]
+    assert result["reasons"] == {"markdownlint": reason, "mermaid": reason}
+    assert "hidden" not in json.dumps(result)
+    assert tools.call_count == 2
+
+
+@pytest.mark.parametrize("svg", ["", "not an image", "<html/>", "<svg>"])
+def test_doctor_requires_actual_svg(tools, svg):
+    def render(argv, **kwargs):
+        if "-o" in argv:
+            (kwargs["cwd"] / "diagram.svg").write_text(svg)
+        return subprocess.CompletedProcess(argv, 0)
+
+    tools.side_effect = render
+    result = syntax.doctor(syntax.SyntaxTools())
+    assert not result["ok"]
+    assert result["reasons"] == {"mermaid": "invalid_svg"}
+
+
+@pytest.mark.parametrize(
+    ("probe_exit", "status", "reason"),
+    [(0, "failed", "document_violation"), (1, "unavailable", "launch_failed")],
+)
+def test_nonzero_exit_uses_known_good_control(tools, probe_exit, status, reason):
+    checked = []
+
+    def run(argv, **kwargs):
+        checked.append((kwargs["cwd"] / "README.md").read_text())
+        return subprocess.CompletedProcess(argv, 1 if len(checked) == 1 else probe_exit)
+
+    tools.side_effect = run
+    reasons = {}
+    assert syntax.check_syntax("bad", None, syntax.SyntaxTools(), reasons) == {
+        "markdownlint": status,
+        "mermaid": "not_applicable",
+    }
+    assert reasons == {"markdownlint": reason}
+    assert len(checked) == 2 and checked[0] == "bad" and checked[1].startswith("# ")
+
+
+def test_protected_tmpdir_is_not_used(tools, tmp_path, monkeypatch):
+    import tempfile
+
+    repo = tmp_path / "source"
+    repo.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(repo))
+    syntax.check_syntax(MARKDOWN, None, syntax.SyntaxTools(protected=(repo,)))
+    assert not tools.call_args.kwargs["cwd"].is_relative_to(repo)
+
+
+def test_failed_control_preserves_timeout_category(tools):
+    tools.side_effect = [
+        subprocess.CompletedProcess([], 1),
+        subprocess.TimeoutExpired("hidden", 30),
+    ]
+    reasons = {}
+    statuses = syntax.check_syntax("bad", None, syntax.SyntaxTools(), reasons)
+    assert statuses["markdownlint"] == "unavailable"
+    assert reasons == {"markdownlint": "timeout"}

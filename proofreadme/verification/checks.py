@@ -9,7 +9,7 @@ from ..generation.contract import FEATURE_LIMIT, Audit, Sections
 from ..generation.render import HEADINGS, sensitive_output
 from ..generation.selection import exclude, fixed, prepare
 from .claims import read_claims
-from .syntax import check_syntax
+from .syntax import SyntaxTools, check_syntax
 
 
 @dataclass
@@ -60,6 +60,7 @@ def check_bundle(
     result: Checks,
     *,
     omit_run: bool,
+    tools: SyntaxTools,
 ) -> None:
     expected = selection(store, audit, omit_run)
     if audit != expected:
@@ -108,11 +109,13 @@ def check_bundle(
         if not diagram:
             result.fail("missing_diagram", "architecture")
             return
-    result.syntax = check_syntax(markdown, diagram)
+    reasons = {}
+    result.syntax = check_syntax(markdown, diagram, tools, reasons)
     if result.syntax.get("markdownlint") != "passed":
         result.fail("markdownlint_error")
     if result.syntax.get("mermaid") != ("passed" if diagram else "not_applicable"):
         result.fail("mermaid_error", "architecture")
+    result.issues.extend(f"{key}_{reason}" for key, reason in reasons.items())
     result.safety_passed = not result.issues
 
 

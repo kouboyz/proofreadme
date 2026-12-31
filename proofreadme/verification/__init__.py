@@ -13,6 +13,7 @@ from ..generation.validation import check_inputs
 from .binding import Context, matches, trace
 from .bundle import read_bundle
 from .checks import Checks, check_bundle, check_execution, selection
+from .syntax import SyntaxTools
 
 UNSAFE = {
     "symlink",
@@ -41,10 +42,13 @@ def run_verification(
     model: Model | None = None,
     from_dir: Path | None = None,
     parent_cache: Path | None = None,
+    node: Path | None = None,
+    tools_dir: Path | None = None,
 ) -> Result:
     """Reanalyse and regenerate once at most. A saved bundle is read-only."""
     if model is not None and from_dir is not None:
         raise ValueError("cannot resample during verification")
+    tools = SyntaxTools(node, tools_dir, (repo, from_dir) if from_dir else (repo,))
     attempts = []
     failures = []
     fallback = False
@@ -82,7 +86,9 @@ def run_verification(
                         fallback = choice.policy_version == "rules-1"
                     audit = selection(store, choice, omit_run)
                     files = render(store, audit)
-                check_bundle(store, audit, files, checks, omit_run=omit_run)
+                check_bundle(
+                    store, audit, files, checks, omit_run=omit_run, tools=tools
+                )
                 check_execution(
                     store,
                     checks,
