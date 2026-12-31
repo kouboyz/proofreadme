@@ -27,7 +27,7 @@ Proofreadmeでは**評価駆動開発（Eval-Driven Development）**を採用し
 | 7g | 3方式の比較 | 失敗と未測定を分け、同じ条件で検査する |
 | 8 | 継続的な差分更新とGitHubでの自動PR | 手書き部分の保護、最新コミットの照合、重複PR防止、権限と保護ルールの順守を確認できる |
 
-各Phaseは独立して検査できるPRに分けます。約500件は組織内の利用規模です。生成は利用者が指定した1件ずつ行います。開発版では[指定した一覧を再検証して集計](#公開候補の一覧を集計する)できます。実リポジトリの読み取りや書き込みは、対象と権限が決まってから行います。
+各Phaseは独立して検査できるPRに分けます。約500件は組織内の利用規模です。生成は利用者が指定した1件ずつ行います。[指定した一覧を再検証して集計](#公開候補の一覧を集計する)できます。実リポジトリの読み取りや書き込みは、対象と権限が決まってから行います。
 
 ## Phase 1〜6の開発環境
 
@@ -123,7 +123,7 @@ cmp reports/analysis.json reports/analysis-repeat.json
 
 ### 依存の版とプロファイルを確認する
 
-開発版では `analyze`、ソースからの `generate`、`verify-readme` に同じ
+`analyze`、ソースからの `generate`、`verify-readme` に同じ
 `--maven-profile audit` を付けると、各 POM の ID が `audit` のプロファイルを明示的に選びます。
 指定は 1 件です。取得記録を使う場合は対象・取得側・実行証跡の `profile` にもその ID を記録し、
 プロファイルと[外部キャッシュ](#取得処理とオフライン利用)を含めて取得した `snapshot` を使います。
@@ -288,8 +288,8 @@ reports/tools/node_modules/.bin/mmdc -i reports/generated/reactor/README.md -o r
 
 ### 配布版の構文検査を診断する
 
-この開発版の `doctor` は正常な短い Markdown と図を使い、`verify-readme` と同じ環境で
-構文検査と SVG の生成を試します。公開済みの v0.1.0 にこのコマンドはありません。
+v0.2.0 で追加した `doctor` は正常な短い Markdown と図を使い、`verify-readme` と同じ環境で
+構文検査と SVG の生成を試します。
 配布用 wheel に Node.js、検査ツール、Chrome は含まれません。
 
 Proofreadme の開発用チェックアウトで、[開発環境](#新しいチェックアウトでの実行)と
@@ -728,7 +728,7 @@ uv run ruff format --check .
 
 ### 公開候補の一覧を集計する
 
-開発版の `summarize-publication` は呼び出し側が指定した一覧だけを 1 件ずつ再検証します。
+`summarize-publication` は呼び出し側が指定した一覧だけを 1 件ずつ再検証します。
 リポジトリの探索、生成、CI の起動、モデルへの問い合わせ、GitHub への反映は行いません。
 判定には毎回、元ソースと取得記録、保存した生成物を使います。集計値と保存済みの判定は公開の許可に使えません。
 
@@ -1760,7 +1760,8 @@ uv run --locked --offline pytest -q tests/test_updates.py tests/test_release_bui
   root=$PWD
   work=$(mktemp -d)
   export UV_TOOL_DIR="$work/tools" UV_TOOL_BIN_DIR="$work/bin"
-  export MOCK_DIST="$work/dist" MOCK_TAG=v0.1.0
+  MOCK_TAG="v$(uv version --short)"
+  export MOCK_DIST="$work/dist" MOCK_TAG
   uv run --locked python -m tools.release_build "$MOCK_TAG" "$MOCK_DIST"
   mkdir "$work/mock"
   install -m 700 tests/gh-release-stub.sh "$work/mock/gh"
@@ -1777,7 +1778,7 @@ uv run --locked --offline pytest -q tests/test_updates.py tests/test_release_bui
 ### 安定版を公開する
 
 1. `pyproject.toml` の版と `uv.lock` を一致させ、通常のレビューと保護ルールを経て変更を `main` に取り込みます。
-2. 公開権限を持つ担当者が、そのコミットに対応する新規タグ（初回は `v0.1.0`）を作成してpushします。
+2. 公開権限を持つ担当者が、そのコミットに対応する新規タグ（`vX.Y.Z`）を作成してpushします。
    `v*` タグの作成・変更・削除はリポジトリのルールで公開担当者に制限することを推奨します。
 3. [配布ワークフロー](.github/workflows/release.yml)が `main` に含まれるコミットかを確認し、
    Ruff、pytest、ビルド、CLIの導入と合成プロジェクトでの生成を検証します。
@@ -2109,7 +2110,7 @@ cmp "$work/first/README.md" "$work/again/README.md"
 
 ### 取得記録付き AI 提案の再検証
 
-この開発版では標準書式で `generate --context ... --ai` を併用すると、
+標準書式で `generate --context ... --ai` を併用すると、
 直接のプレビューとは別の監査形式 `verified-ai-1` を作れます。生成時の AI 設定と
 送信先を事前に確認してください。生成しただけでは公開可否は未評価です。
 次は管理側の取得記録を `$ctx`、読み取り専用のソースを `$source` とした例です。
