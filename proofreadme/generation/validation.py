@@ -352,6 +352,14 @@ def validate_selection(store: EvidenceStore, audit: Audit) -> dict[str, Fact]:
     """Guard the renderer even if a caller bypassed the default ranking."""
     store.references()
     check_inputs(store)
+    if audit.template_version == "ja-2" and (
+        set(store.modules) != {source.module for source in store.files}
+        or any(
+            not PurePosixPath(source.file).is_relative_to(source.module)
+            for source in store.files
+        )
+    ):
+        raise ValueError("invalid module inventory")
     if (store.repository, store.snapshot) != (audit.repository, audit.snapshot):
         raise ValueError("wrong snapshot")
     if (

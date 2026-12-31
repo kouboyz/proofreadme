@@ -24,7 +24,9 @@ ADDED_COUNTS = {
         ["address", "coordinates"],
         ["geocode", "match", "plan"],
     ),
-    "mixed-skew": (14, 9, 5, ["events", "lookup"], ["dispatch", "parcel", "register"]),
+    # Four routes plus the Job. The Job was already cited by badges and tree,
+    # leaving eight distinct facts across all sections, including the import.
+    "mixed-skew": (14, 8, 5, ["dispatch", "events", "lookup"], ["parcel", "register"]),
     "sparse": (2, 0, 0, [], []),
 }
 
@@ -73,6 +75,8 @@ def test_added_analysis_and_generation(tmp_path):
             output["coverage"] == output["inclusion"] == ratio(len(covered), required)
         )
 
+    assert generated["mixed-skew"]["module_coverage"] == ratio(2, 3)
+    assert generated["sparse"]["module_coverage"] == ratio(0, 0)
     api = (tmp_path / "api-many/README.md").read_text()
     assert "DELETE /reservations/{id}" in api
     assert "DELETE /all" not in api and "ResetApi" not in api
@@ -101,6 +105,9 @@ def test_priorities_are_attainable_in_added_cases():
 def test_fixed_selection_priorities():
     rows = {r["case_id"]: r for r in evaluate_benchmark(FIXTURES)["cases"]}
     assert rows.keys() == PRIORITY_COUNTS.keys()
+    # The Phase 3.5 experiment still selects five routes with no Job.
+    assert rows["mixed-skew"]["covered"] == ["events", "lookup"]
+    assert rows["mixed-skew"]["errors"] == ratio(0, 9)
     for name, (candidates, primary, overview, form) in PRIORITY_COUNTS.items():
         row = rows[name]
         assert row["candidate_count"] == candidates

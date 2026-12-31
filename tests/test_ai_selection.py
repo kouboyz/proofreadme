@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from proofreadme.analysis import analyze
-from proofreadme.generation import generate, render
+from proofreadme.generation import generate_baseline, render
 from proofreadme.generation.ai import choose, reconstruct
 from proofreadme.generation.selection import prepare
 from proofreadme.generation_report import check_accounting
@@ -51,7 +51,7 @@ def test_ordered_independent_selections_and_exclusions(store):
     assert audit.policy_version == "ai-1"
     assert audit.selected == {"features": [7, 3], "overview": [6, 7]}
     assert reconstruct(store, prepare(store), "both", audit.selected) == audit
-    expected = generate(store)[0]
+    expected = generate_baseline(store)[0]
     for key in ("badges", "tree", "architecture", "build", "test"):
         assert getattr(audit.sections, key) == getattr(expected.sections, key)
     text = render(store, audit)["README.md"]
@@ -84,7 +84,9 @@ def test_ordered_independent_selections_and_exclusions(store):
 def test_empty_selection_is_scored_and_other_field_unchanged(store, mode, fixed):
     audit, failures = run(store, mode, Scripted(json.dumps({mode: []})))
     assert not failures and mode in audit.missing
-    assert getattr(audit.sections, fixed) == getattr(generate(store)[0].sections, fixed)
+    assert getattr(audit.sections, fixed) == getattr(
+        generate_baseline(store)[0].sections, fixed
+    )
     assert "未確認" in render(store, audit)["README.md"]
 
 
@@ -114,7 +116,7 @@ def test_rejections_retries_and_exact_fallback(store, answer, reason):
     assert len(model.requests) == 3
     assert "privateValue" not in json.dumps(model.requests)
     assert json.loads(model.requests[1]["prompt"])["previous_error"] == reason
-    assert audit == generate(store)[0]
+    assert audit == generate_baseline(store)[0]
 
 
 def test_retry_succeeds_and_transport_failure_is_redacted(store):
@@ -124,7 +126,7 @@ def test_retry_succeeds_and_transport_failure_is_redacted(store):
     assert failures == ["over_budget"]
     model = Scripted(OSError("privateValue"))
     audit, failures = run(store, "both", model)
-    assert audit == generate(store)[0] and failures == ["model_error"]
+    assert audit == generate_baseline(store)[0] and failures == ["model_error"]
 
 
 def test_no_input_with_invalid_fact_and_no_ci_in_prompt():

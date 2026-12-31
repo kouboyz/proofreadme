@@ -8,7 +8,7 @@ import pytest
 
 from proofreadme.analysis import extract
 from proofreadme.analysis.scanner import scan
-from proofreadme.generation import generate
+from proofreadme.generation import generate_baseline
 from tools.balance_controls import control_result, control_sources
 
 KNOWN = Path("fixtures/phase6m")
@@ -16,7 +16,7 @@ KNOWN = Path("fixtures/phase6m")
 
 def inputs(source):
     store = extract(scan(source), source.parent.name)
-    return store, generate(store)[0]
+    return store, generate_baseline(store)[0]
 
 
 def test_sources_dont_require_expectations_or_sources_to_be_opened(tmp_path):

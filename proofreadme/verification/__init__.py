@@ -49,15 +49,19 @@ def run_verification(
     context: Context,
     *,
     bind_context: bool = True,
+    baseline: bool = False,
     model: Model | None = None,
     from_dir: Path | None = None,
     parent_cache: Path | None = None,
     node: Path | None = None,
     tools_dir: Path | None = None,
 ) -> Result:
-    """Require the acquisition binding unless replaying an explicit legacy evaluation."""
-    if type(bind_context) is not bool:
+    """Reanalyse and regenerate once at most. A saved bundle is read-only."""
+    if type(bind_context) is not bool or type(baseline) is not bool:
         raise ValueError("invalid binding mode")
+    if baseline and bind_context:
+        raise ValueError("legacy comparison requires unbound inputs")
+    baseline = baseline or model is not None
     if model is not None and (bind_context or from_dir is not None):
         raise ValueError("cannot resample a saved or bound selection")
     tools = SyntaxTools(node, tools_dir, (repo, from_dir) if from_dir else (repo,))
@@ -97,7 +101,7 @@ def run_verification(
                             store, prepare(store), "both", model, 11, failures
                         )
                         fallback = choice.policy_version == "rules-1"
-                    audit = selection(store, choice, omit_run)
+                    audit = selection(store, choice, omit_run, baseline=baseline)
                     if bind_context:
                         audit = context.bind(audit)
                     files = render(store, audit)
@@ -118,6 +122,7 @@ def run_verification(
                     checks,
                     context=context if bind_context else None,
                     tools=tools,
+                    baseline=baseline,
                     omit_run=omit_run,
                 )
                 check_execution(
@@ -166,6 +171,12 @@ def run_verification(
             "fallback": fallback,
         },
     }
+    if not baseline:
+        report["module_coverage"] = (
+            audit.module_coverage.model_dump()
+            if accepted and audit and audit.module_coverage
+            else None
+        )
     if store and (store.unresolved or store.excluded_inputs):
         report["diagnostics"] = input_diagnostics(store)
     if accepted and changes is not None:

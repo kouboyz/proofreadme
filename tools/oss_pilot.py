@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 from proofreadme.analysis import analyze
-from proofreadme.generation import generate, json_text
+from proofreadme.generation import generate_baseline, json_text
 from proofreadme.generation.render import sensitive_output
 from proofreadme.paths import check_parent_cache, overlaps
 from proofreadme.publication_report import publication
@@ -208,13 +208,15 @@ def measure(source, key, counts, output, *, parent_cache=None):
         "environment": "unverified",
     }
     ctx = Context(target=target, source=target, execution=None)
-    result = run_verification(source, ctx, parent_cache=parent_cache)
+    result = run_verification(
+        source, ctx, parent_cache=parent_cache, bind_context=False, baseline=True
+    )
     row["publication"] = publication(result)
     row["verification"] = {
         k: result.report[k] for k in ("final", "issues", "attempts", "context_digest")
     }
     try:
-        audit, files = generate(store)
+        audit, files = generate_baseline(store)
         if (
             audit.sections.build
             or audit.sections.test

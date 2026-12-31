@@ -8,7 +8,7 @@ from proofreadme.analysis.evidence import digest
 from proofreadme.analysis.scanner import scan
 from proofreadme.analysis_report import Gold, match_facts
 from proofreadme.experiment import SEEDS, ExtendedProvider, describe
-from proofreadme.generation import generate, render
+from proofreadme.generation import generate_baseline, render
 from proofreadme.generation.selection import prepare
 from proofreadme.generation.staged import SUPPLEMENT_METHODS, Plan, choose_features
 from proofreadme.models import unique_keys
@@ -29,7 +29,7 @@ def _case(key, method, seed, model, replay):
     pool = prepare(store)
     audit, plan = choose_features(store, pool, method, seed, model=model, replay=replay)
     files = render(store, audit)
-    check_preview(store, audit, files, generate(store))
+    check_preview(store, audit, files, generate_baseline(store))
 
     # Freeze every candidate, including declarations that earn no group credit.
     gold = load(ROOT / f"{key}.json", Gold)

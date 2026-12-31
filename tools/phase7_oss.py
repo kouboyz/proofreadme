@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from proofreadme.analysis.batch_store import analyze_flow, verify_flow
-from proofreadme.generation import generate, json_text
+from proofreadme.generation import generate_baseline, json_text
 from proofreadme.generation.flow import passages, verify_slots
 from proofreadme.generation.templates import custom, plan
 from tools.oss_sources import DATA, PINS, checked, unpack
@@ -44,7 +44,7 @@ def validate(store, data):
 
 
 def views(store, data):
-    audit, standard = generate(store)
+    audit, standard = generate_baseline(store)
     layout = plan(ROOT / "fixtures/phase7/batch/template.md")
     preview, custom_files = custom(store, audit, layout, passages(store, data))
     verify_slots(store, data, [slot.model_dump() for slot in preview.slots])
