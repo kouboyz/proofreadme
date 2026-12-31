@@ -1297,7 +1297,7 @@ uv run --offline python -m tools.fetch_parents "$work/parents"
 ```
 
 `--offline` が止めるのはuvの通信です。この取得ツールだけが
-[固定表](proofreadme/parent_pins.json)の9件（Spring Boot 4件、Helidon 5件）をMaven Centralから取得します。
+[固定表](proofreadme/parent_pins.json)の18件（Spring Boot 4件、Helidon 5件、関連 BOM とその親9件）をMaven Centralから取得します。
 Phase 6の比較を再生する場合は、当時のSpring Boot 4件だけのキャッシュも使えます。
 新規ディレクトリに `<SHA-256>.pom` として保存します。失敗時は取得先を使い回さず、
 出典を確認してください。対象のPOMやキャッシュ内のメタデータを使って固定表を更新しません。
@@ -1365,6 +1365,23 @@ groupIdは先頭の2件が `io.helidon.applications`、残りの3件が `io.heli
 未解決の管理依存やBOMは別の診断として残り、公開判定の停止条件も変わりません。
 [合成テスト](tests/test_helidon_parents.py)では実物のPOMを使わず、途中の欠落・改変や
 宣言の取り違えで継承を保留し、古いスナップショットを拒否することを確かめます。
+
+### Helidon が取り込む BOM と親の照合
+
+Helidon 3.0.1 の依存管理をたどるには、上記5件に加えて Oracle JDBC、Jersey、Jackson、
+OpenTelemetry、OCI Java SDK の BOM 5件とその親4件を使います。
+[固定表](proofreadme/parent_pins.json)には Maven Central の原本の SHA-256 を記録します。
+改行やリポジトリ設定が変わったミラーのコピーは照合に失敗します。
+
+固定表を更新したら新しいディレクトリにキャッシュを作成します。
+同じ対象でも外部 POM の追加でスナップショットが変わるため、解析結果とコンテキストを更新し、
+生成と検証には同じ `--parent-cache` を指定してください。
+
+次のテストは合成データで版の解決、管理表の取り込み、Java の呼び出し行の検証を確認します。
+
+```sh
+uv run --offline pytest tests/test_maven_inheritance.py tests/test_maven_resolution.py tests/test_file_calls.py
+```
 
 ### 同じ5件の変更前後を比較する
 

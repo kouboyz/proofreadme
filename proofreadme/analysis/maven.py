@@ -168,7 +168,7 @@ def field(node: Element, key: str, default: str = "") -> str:
     return (children[0].text or "").strip()
 
 
-def property_key(value: str) -> str | None:
+def property_key(value: str, *, library: bool = False) -> str | None:
     """Return a permitted whole reference, None for literals, or "" for blocked keys."""
     match = re.fullmatch(r"\$\{([\w.-]+)\}", value)
     if not match:
@@ -176,6 +176,15 @@ def property_key(value: str) -> str | None:
     # Unsupported model expressions cannot be proven by a same-named property.
     if match[1].startswith(("project.", "pom.")):
         return match[1] if match[1] in PROJECT_FIELDS else ""
+    if (
+        library
+        and safe(match[1])
+        and re.fullmatch(
+            r"(?:version\.lib|jackson\.version)(?:\.[A-Za-z0-9][A-Za-z0-9_-]*)+",
+            match[1],
+        )
+    ):
+        return match[1]
     key = match[1].lower()
     if (
         not safe(key)
@@ -197,12 +206,25 @@ def property_key(value: str) -> str | None:
     return match[1]
 
 
-def resolve(value: str, properties: dict[str, tuple[str, SourceFile]]) -> str:
+def resolve(
+    value: str, properties: dict[str, tuple[str, SourceFile]], *, library: bool = False
+) -> str:
     seen = set()
+    # Extra library aliases cannot widen the syntax for project fields or scope.
+    prefixed = False
     for _ in range(MAX_INTERPOLATION):
-        key = property_key(value)
+        key = property_key(value, library=library)
         if key is None:
+            if prefixed and not re.fullmatch(
+                r"[0-9][A-Za-z0-9]*(?:[._+-][A-Za-z0-9]+)*", value
+            ):
+                return ""
             return value
+        prefixed |= (
+            library
+            and key.startswith(("version.lib.", "jackson.version."))
+            and property_key(value) == ""
+        )
         if key in seen or key not in properties:
             return ""
         seen.add(key)
@@ -282,7 +304,7 @@ def jar_values(
     """A management entry may omit the version. A direct jar must obtain one."""
     props = project.properties
     ver, scope = defaults or ("", "compile")
-    version = resolve(field(node, "version", ver), props)
+    version = resolve(field(node, "version", ver), props, library=True)
     scope = resolve(field(node, "scope", scope), props)
     version_required = defaults is not None or node.find("version") is not None
     if (
@@ -647,7 +669,7 @@ def possible_import(node: Element, project: Project) -> bool:
 
 def import_gav(entry: Entry, project: Project) -> str:
     node = entry.node
-    version = resolve(field(node, "version"), project.properties)
+    version = resolve(field(node, "version"), project.properties, library=True)
     if (
         field(node, "type") != "pom"
         or field(node, "scope") != "import"
@@ -778,6 +800,29 @@ def resolve_management(project: Project) -> None:
         project.managed["*"] = None
 
 
+def metadata_only_profile(profile: Element) -> bool:
+    """A pinned BOM contributes management, never its build or repositories."""
+    if (
+        profile.tag != "profile"
+        or len(profile.findall("id")) != 1
+        or not identifier(profile.findtext("id") or "")
+    ):
+        return False
+    return all(
+        node.tag
+        in {
+            "id",
+            "activation",
+            "build",
+            "repositories",
+            "pluginRepositories",
+            "distributionManagement",
+        }
+        or (node.tag == "properties" and all(child.tag == "argLine" for child in node))
+        for node in profile
+    )
+
+
 def resolve_imports(
     projects: dict[str, Project], snapshot: Snapshot, out: Collector
 ) -> None:
@@ -867,7 +912,10 @@ def resolve_imports(
                         not target.incomplete_management
                         and "*" not in target.managed
                         and not any(
-                            owner.profiles.unresolved for owner in target.lineage()
+                            target.source.file not in snapshot.parent_contents
+                            or not metadata_only_profile(profile)
+                            for owner in target.lineage()
+                            for _, profile in owner.profiles.unresolved
                         )
                     ):
                         continue
@@ -894,11 +942,13 @@ def resolve_imports(
             project.issue("unresolved_bom_import", entry.location)
 
 
-def property_locations(value: str, project: Project) -> list[MavenLocation]:
+def property_locations(
+    value: str, project: Project, *, library: bool = False
+) -> list[MavenLocation]:
     """Winning definition first, followed by the declarations it masks."""
     result = []
     for _ in range(MAX_INTERPOLATION):
-        key = property_key(value)
+        key = property_key(value, library=library)
         if not key or key not in project.properties:
             break
         if key in PROJECT_FIELDS:
@@ -927,10 +977,12 @@ def dependency_origin(project: Project, ga: str, entry: Entry) -> DependencyOrig
 
     def source(name: str) -> tuple[str, list[MavenLocation]]:
         if entry.node.find(name) is not None:
-            return "direct", property_locations(field(entry.node, name), project)
+            return "direct", property_locations(
+                field(entry.node, name), project, library=name == "version"
+            )
         if winner and winner.entry.node.find(name) is not None:
             return "management", property_locations(
-                field(winner.entry.node, name), winner.model
+                field(winner.entry.node, name), winner.model, library=name == "version"
             )
         return "default", []
 
@@ -944,7 +996,8 @@ def dependency_origin(project: Project, ga: str, entry: Entry) -> DependencyOrig
         management=project.origins.get(ga, []),
         imports=[e.location for e, _ in imports],
         import_properties=[
-            property_locations(field(e.node, "version"), owner) for e, owner in imports
+            property_locations(field(e.node, "version"), owner, library=True)
+            for e, owner in imports
         ],
         version_properties=version_props,
         scope_properties=scope_props,

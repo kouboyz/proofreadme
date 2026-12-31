@@ -34,7 +34,7 @@ from .java_names import (
 )
 from .main_flow import ambiguous_lexing, extract_main
 from .maven import LocalDependencies
-from .methods import MethodSite, role
+from .methods import MethodSite, file_calls, role
 from .safety import MAX_VALUE, safe_type
 from .scanner import Snapshot
 from .settings import junit_settings
@@ -329,7 +329,7 @@ def declarations(
             | type_parameters(node)
             | (unit.inherited(owner).names if not unit.incomplete_scope else set()),
         )
-        unit.out.add(
+        fact = unit.out.add(
             src,
             "java",
             simple,
@@ -341,6 +341,15 @@ def declarations(
             technology="Java",
             main_flow=extract_main(member, node, reliable_lexing=reliable_lexing),
         )
+        if (
+            fact
+            and src.usage == "production"
+            and reliable_lexing
+            and not node.has_error
+            and node.type == "class_declaration"
+            and (calls := file_calls(body))
+        ):
+            unit.out.io_calls[fact.id] = calls
         if unit.incomplete_scope:
             continue
         annotations, ambiguous_base, _ = unit.annotations(node)

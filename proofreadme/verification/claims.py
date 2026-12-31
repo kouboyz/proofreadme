@@ -10,11 +10,13 @@ from ..generation.contract import Audit, in_scope
 from ..generation.draft import (
     entry_feature,
     entry_summary,
+    io_feature,
+    io_overview,
     technology_summary,
     technology_text,
 )
 from ..generation.flow import batch_feature, batch_summary, linked_batch
-from ..generation.render import UNKNOWN
+from ..generation.render import UNKNOWN, feature
 from .guidance import read_supplement
 
 EDGE = re.compile(r'    (m\d+)\["([^"]+)"\] -->\|"([^"]+)"\| (m\d+)\["([^"]+)"\]')
@@ -359,14 +361,16 @@ def read_claims(
             valid = relationships(body, chosen)
         elif section == "features":
             if audit.guidance and (
-                audit.policy_version == "verified-ai-1" or store.method_sites
+                audit.policy_version == "verified-ai-1"
+                or store.method_sites
+                or store.io_calls
             ):
                 for fact in chosen:
+                    if io := io_feature(fact, store):
+                        body = body.replace(io, feature(fact))
                     if label := entry_feature(fact, store) or batch_feature(
                         fact, store
                     ):
-                        from ..generation.render import feature
-
                         body = body.replace(label, feature(fact))
             if audit.policy_version == "verified-ai-1":
                 body = checked_phrasing(body, chosen)
@@ -377,6 +381,8 @@ def read_claims(
             ):
                 body = body.removesuffix("定義しています。") + "宣言しています。"
             valid = overview(body, chosen, store)
+            if audit.guidance and body.replace("\n", " ") == io_overview(chosen, store):
+                valid = True
             if audit.policy_version == "verified-ai-1":
                 sentence = body.replace("\n", " ")
                 if (summary := entry_summary(store)) and sentence in {

@@ -7,7 +7,13 @@ from pathlib import PurePosixPath
 from ..analysis.evidence import Evidence, EvidenceStore, Execution, Fact
 from ..analysis.safety import SENSITIVE, safe_type
 from .contract import FEATURES, Audit, in_scope, tree_path
-from .draft import directory_tree, entry_feature, technology_text
+from .draft import (
+    directory_tree,
+    entry_feature,
+    io_feature,
+    io_overview,
+    technology_text,
+)
 from .flow import main_text
 from .guidance import supplement
 from .validation import validate_selection
@@ -261,14 +267,17 @@ def bodies(
                     [refs[f.evidence_id].technology for f in selected]
                 )
         elif section == "overview":
-            body = wrap_overview(overview(selected, store))
+            hint = io_overview(selected, store) if audit.guidance else None
+            body = wrap_overview(hint or overview(selected, store))
         elif section == "features":
             labels = []
             for f in selected:
                 ref = refs[f.evidence_id]
                 hint = None
-                if audit.guidance and store.method_sites and not ref.main_flow:
-                    hint = entry_feature(f, store)
+                if audit.guidance and not ref.main_flow:
+                    hint = io_feature(f, store)
+                    if not hint and store.method_sites:
+                        hint = entry_feature(f, store)
                 labels.append("- " + (hint or feature(f, ref)))
             body = "\n".join(labels)
         elif section == "tree":
