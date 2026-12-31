@@ -12,6 +12,7 @@ from .draft import (
     entry_feature,
     io_feature,
     io_overview,
+    java_tree,
     technology_text,
 )
 from .flow import main_text
@@ -282,7 +283,8 @@ def bodies(
             body = "\n".join(labels)
         elif section == "tree":
             body = (
-                directory_tree([refs[f.evidence_id].file for f in selected])
+                java_tree(store, selected)
+                or directory_tree([refs[f.evidence_id].file for f in selected])
                 if audit.guidance
                 else "\n".join(f"- {path_label(refs[f.evidence_id])}" for f in selected)
             )

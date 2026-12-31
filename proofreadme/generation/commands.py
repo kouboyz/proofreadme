@@ -351,3 +351,53 @@ def omissions(
             Omission(module, reason, sites[module], sorted(roots.get(module, ())))
         )
     return result
+
+
+def local_instruction(store, section, rows, executions):
+    """Offer one rooted example for a uniform set of standalone POMs."""
+    if (
+        rows
+        or executions
+        or store.maven_profile
+        or store.maven_overrides
+        or store.wrappers
+    ):
+        return None
+    plans = store.lifecycles
+    modules = {p.module for p in plans}
+    if (
+        not plans
+        or modules != set(store.modules)
+        or modules != set(project_coordinates(store))
+        or any(not p.local_example or p.reason != "unresolved_profile" for p in plans)
+        or any(
+            i.reason
+            in {
+                "unsafe_file",
+                "symlink",
+                "unknown_module_target",
+                "unknown_maven_profile",
+                "unresolved_module",
+                "unresolved_parent",
+            }
+            for i in store.unresolved
+        )
+        or any(
+            f.relation in {"aggregates", "depends_on", "inherits"} for f in store.facts
+        )
+    ):
+        return None
+    if section == "test" and (
+        not modules <= test_directories(store).keys()
+        or any(p.local_example != "package-test" for p in plans)
+    ):
+        return None
+    mod = min(modules)
+    if not relative(mod):
+        return None
+    path = "pom.xml" if mod == "." else mod + "/pom.xml"
+    phase = "test" if section == "test" else "package"
+    label = "リポジトリ直下で実行する例です（POM の既定設定、実行未確認）。"
+    if len(plans) > 1:
+        label += "別のモジュールでは POM のパスを置き換えてください。"
+    return f"{label}\n\n```sh\nmvn -f {path} -Plocal {phase}\n```"

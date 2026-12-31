@@ -40,6 +40,9 @@ class LifecycleSource(Record):
 
 class Lifecycle(Record):
     module: str
+    local_example: Literal["package", "package-test"] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     packaging: Literal["jar", "war"]
     build: Literal["package"] | None
     test: Literal["test", "verify"] | None
@@ -399,6 +402,9 @@ def lifecycle(project: Project, snapshot: Snapshot) -> Lifecycle | None:
             ),
             profile=profile,
             reason=reason,
+            local_example=local_example(project, snapshot)
+            if reason == "unresolved_profile"
+            else None,
             sources=sources,
         )
 
@@ -432,3 +438,52 @@ def lifecycle(project: Project, snapshot: Snapshot) -> Lifecycle | None:
     if flags.unit:
         return result(test="test", explicit_test=flags.surefire)
     return result(reason="skipped")
+
+
+def local_example(project, snapshot):
+    """A declaration-only example, never an effective profile or a CI result."""
+    if snapshot.maven_profile or snapshot.maven_overrides or snapshot.wrappers:
+        return None
+    rows = project.xml.findall("profiles/profile")
+    ids = [r.findtext("id") for r in rows]
+    defaults = [r for r in rows if r.findtext("activation/activeByDefault") == "true"]
+    if (
+        len(defaults) != 1
+        or defaults[0].findtext("id") != "local"
+        or len(defaults[0].find("activation")) != 1
+        or len(set(ids)) != len(ids)
+        or any(
+            len(r.findall("id")) != 1 or len(r.findall("activation")) > 1 for r in rows
+        )
+        or not all(ids)
+        or len(project.xml.findall("profiles")) != 1
+    ):
+        return None
+    tests = True
+    for owner in project.lineage():
+        if (
+            owner is not project
+            and owner.xml.find("profiles/profile[id='local']") is not None
+        ):
+            return None
+        for layer in [owner.xml, *owner.xml.findall("profiles/profile")]:
+            if owner.source.file not in snapshot.parent_contents and (
+                layer.find("modules") is not None
+                or layer.find("build/extensions") is not None
+                or layer.find("build/plugins/plugin/extensions") is not None
+            ):
+                return None
+            if layer.find("build/testSourceDirectory") is not None or any(
+                layer.find("properties/" + key) is not None
+                for key in (*PROPERTIES.values(), "maven.test.skip")
+            ):
+                tests = False
+            for plugin in layer.findall("build/plugins/plugin") + layer.findall(
+                "build/pluginManagement/plugins/plugin"
+            ):
+                if plugin.findtext("artifactId") in PLUGINS and (
+                    any(n.tag in SKIPS for n in plugin.iter())
+                    or plugin.find("executions") is not None
+                ):
+                    tests = False
+    return "package-test" if tests else "package"

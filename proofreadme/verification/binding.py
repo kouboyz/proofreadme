@@ -110,6 +110,7 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
     refs = {e.id: e for e in store.evidence}
     if (
         store.snapshot != snapshot.id
+        or store.directories != snapshot.directories
         or store.files != list(snapshot.files.values())
         or store.wrappers != sorted(snapshot.wrappers)
         or store.maven_overrides != sorted(snapshot.maven_overrides)

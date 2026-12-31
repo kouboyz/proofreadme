@@ -9,6 +9,7 @@ from .commands import (
     Omission,
     commands,
     documented_example,
+    local_instruction,
     omissions,
     reason_counts,
     test_directories,
@@ -211,6 +212,8 @@ def instructions(
         )
     if example := documented_example(store, section, rows, info.executions):
         return f"既存 README の記載例（プロファイル未確定・実行未確認）\n\n```sh\n{example}\n```"
+    if local := local_instruction(store, section, rows, info.executions):
+        return local
     fallback = [] if run else omissions(store, section, rows)
     if counts := reason_counts(rows, fallback):
         return "\n".join(

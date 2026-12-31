@@ -1366,6 +1366,17 @@ groupIdは先頭の2件が `io.helidon.applications`、残りの3件が `io.heli
 [合成テスト](tests/test_helidon_parents.py)では実物のPOMを使わず、途中の欠落・改変や
 宣言の取り違えで継承を保留し、古いスナップショットを拒否することを確かめます。
 
+### Java の主要機能と Maven の実行例を検証する
+
+```sh
+uv run --locked --offline pytest -q tests/test_java_reader.py tests/test_file_calls.py tests/test_draft.py tests/test_maven_fallback.py
+```
+
+合成プロジェクトで取得したリストと拡張 for 文の対応、分割数、出典の改変、テストのスキップ、
+複数の既定プロファイル、Ollama の応答の照合を検証します。
+標準の `generate` と `generate --ai` は同じ静的な根拠を使います。
+実モデルを使用する場合は出力先を分け、主要機能と `evidence.json` の `io_calls` を比較してください。
+
 ### Helidon が取り込む BOM と親の照合
 
 Helidon 3.0.1 の依存管理をたどるには、上記5件に加えて Oracle JDBC、Jersey、Jackson、
