@@ -65,7 +65,8 @@ proofreadme generate
 | やりたいこと | コマンド |
 | --- | --- |
 | 別のリポジトリを指定する | `proofreadme generate --repo ./my-api` |
-| [外部親 POM](development.md#取得処理とオフライン利用)を使う（開発版） | `proofreadme generate --parent-cache ../parents` |
+| [照合済みの外部親 POM・BOM](development.md#取得処理とオフライン利用)を使う（開発版） | `proofreadme generate --parent-cache ../parents` |
+| [Maven プロファイル](development.md#依存の版とプロファイルを確認する)を指定する（開発版） | `proofreadme generate --maven-profile audit` |
 | 生成物を隣のディレクトリに残す | `proofreadme generate --output-dir ../readme-out` |
 | チームの書式を使う | `proofreadme generate --template ../team.md` |
 | 生成オプションを調べる | `proofreadme generate --help` |
@@ -79,6 +80,8 @@ proofreadme generate
 [監査記録](docs/generation.md#モジュールの選定と掲載率)で、どのモジュールに候補があり、何件を紹介できたか確認できます。
 
 Java のソースや Maven の設定を静的に解析します。対象のコードやビルドは実行しません。
+開発版では、直接宣言した依存の版と用途を[管理表・BOM・プロパティの出典](docs/evidence-store.md#依存の決定元と未解決の内訳)までたどれます。
+管理表だけにある依存やテスト専用の依存を主要技術に含めません。
 開発版では、[Java のファイル変換例](fixtures/phase7/java-main/source/src/main/java/demo/Export.java)のように、
 `main` から読み取り、変換、書き込みまでをたどれた公開クラスには「主要機能」で処理の説明が付きます。
 [出典と対応範囲](development.md#java-の-main-からファイル変換をたどる)も確認できます。

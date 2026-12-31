@@ -7,11 +7,22 @@ import re
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from dataclasses import field as default_field
+from functools import cached_property
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 from xml.etree.ElementTree import Element
 
-from .evidence import MAX_PARENT_DEPTH, Collector, Issue, SourceFile, safe
+from .evidence import (
+    MAX_EXTERNAL_DEPTH,
+    MAX_PARENT_DEPTH,
+    Collector,
+    DependencyOrigin,
+    Issue,
+    MavenLocation,
+    SourceFile,
+    safe,
+)
 from .records import identifier, parse_xml
 
 if TYPE_CHECKING:
@@ -43,7 +54,78 @@ class Project:
     managed: dict[str, tuple[str, str] | None]
     parent: Project | None
     depth: int
+    profiles: Profiles
     incomplete_management: bool = False
+    origins: dict[str, list[MavenLocation]] = default_field(default_factory=dict)
+    winners: dict[str, Winner] = default_field(default_factory=dict)
+    imports: list[Entry] = default_field(default_factory=list)
+    issues: list[tuple[str, tuple[MavenLocation, ...]]] = default_field(
+        default_factory=list
+    )
+
+    def issue(self, reason: str, *places: MavenLocation) -> None:
+        self.issues.append((reason, places))
+
+    def profile_issues(self, owner: Project) -> None:
+        if owner.profiles.unresolved:
+            self.issue(
+                "profiles_not_evaluated",
+                *(
+                    MavenLocation(file=owner.source.file, section="profile", index=i)
+                    for i, _ in owner.profiles.unresolved
+                ),
+            )
+
+    def lineage(self) -> Iterator[Project]:
+        current = self
+        while current:
+            yield current
+            current = current.parent
+
+    @cached_property
+    def property_positions(self) -> dict[str, list[MavenLocation]]:
+        """Index each layer once. A single property can serve many declarations."""
+        positions = defaultdict(list)
+        for profile, layer in reversed(list(self.profiles.layers(self.xml))):
+            for index, node in enumerate(layer.findall("properties/*"), 1):
+                positions[node.tag].append(
+                    MavenLocation(
+                        file=self.source.file,
+                        section="property",
+                        index=index,
+                        profile=profile,
+                    )
+                )
+        return positions
+
+    def entries(self, section: str) -> Iterator[Entry]:
+        path = "dependencies/dependency"
+        if section == "management":
+            path = "dependencyManagement/" + path
+        for profile, xml in self.profiles.layers(self.xml):
+            for index, node in enumerate(xml.findall(path), 1):
+                yield Entry(
+                    node,
+                    MavenLocation(
+                        file=self.source.file,
+                        section=section,
+                        index=index,
+                        profile=profile,
+                    ),
+                )
+
+
+@dataclass(frozen=True)
+class Entry:
+    node: Element
+    location: MavenLocation
+
+
+@dataclass(frozen=True)
+class Winner:
+    entry: Entry
+    model: Project
+    imports: tuple[tuple[Entry, Project], ...] = ()
 
 
 class ParentBudget:
@@ -182,7 +264,7 @@ def dependency_key(node: Element, project: Project) -> str:
 
 def dependency_values(node: Element, ga: str, project: Project) -> tuple[str, str]:
     """Inject missing fields of a direct dependency from the winning entry."""
-    if node.find("scope") is None and (
+    if (node.find("scope") is None or node.find("version") is None) and (
         "*" in project.managed
         or (project.incomplete_management and ga not in project.managed)
     ):
@@ -289,24 +371,64 @@ def release_plugins_only(profile: Element) -> bool:
     return True
 
 
-def needs_profile_evaluation(xml: Element) -> bool:
-    if xml.find("profiles/profile") is None:
-        return False
+@dataclass(frozen=True)
+class Profiles:
+    selected: tuple[int, Element] | None
+    unresolved: list[tuple[int, Element]]
+
+    def layers(self, xml: Element) -> Iterator[tuple[int | None, Element]]:
+        yield None, xml
+        if self.selected:
+            yield self.selected
+
+
+def profiles(xml: Element, selected: str | None) -> Profiles:
+    """Only an explicit ID in a well-formed profile list activates model fields."""
     groups = xml.findall("profiles")
-    if len(groups) != 1 or groups[0].attrib or mixed_content(groups[0]):
-        return True
-    ids = set()
-    try:
-        for profile in groups[0]:
+    rows = list(enumerate(xml.findall("profiles/profile"), 1))
+    if not groups:
+        return Profiles(None, [])
+    if (
+        len(groups) != 1
+        or groups[0].attrib
+        or mixed_content(groups[0])
+        or len(rows) != len(groups[0])
+    ):
+        return Profiles(None, rows or [(1, groups[0])])
+    active, unknown, ids = None, [], set()
+    for index, profile in rows:
+        try:
             name = field(profile, "id")
-            if profile.tag != "profile" or not identifier(name) or name in ids:
-                return True
-            if not release_plugins_only(profile):
-                return True
+            if not identifier(name) or name in ids:
+                return Profiles(None, rows)
             ids.add(name)
-    except ValueError:
-        return True
-    return False
+            release = release_plugins_only(profile)
+            if name == selected:
+                if not release:
+                    if (
+                        profile.attrib
+                        or mixed_content(profile)
+                        or any(
+                            child.tag
+                            not in {
+                                "id",
+                                "properties",
+                                "dependencies",
+                                "dependencyManagement",
+                                "activation",
+                            }
+                            for child in profile
+                        )
+                        or len(profile.findall("activation")) > 1
+                    ):
+                        raise ValueError("unsupported profile")
+                    validate_sections(profile)
+                active = index, profile
+            elif not release:
+                unknown.append((index, profile))
+        except ValueError:
+            unknown.append((index, profile))
+    return Profiles(active, unknown)
 
 
 def parse_project(text: str) -> Element:
@@ -316,6 +438,11 @@ def parse_project(text: str) -> Element:
     normalize_namespaces(xml)
     if field(xml, "modelVersion") != "4.0.0":
         raise ValueError("unsupported model")
+    validate_sections(xml)
+    return xml
+
+
+def validate_sections(xml: Element) -> None:
     for key in (
         "parent",
         "modules",
@@ -355,7 +482,6 @@ def parse_project(text: str) -> Element:
                 or any(n.tag not in fields for n in dep)
             ):
                 raise ValueError("invalid managed dependency")
-    return xml
 
 
 def local_only(node: Element) -> bool:
@@ -501,34 +627,106 @@ def source_layouts(
     return tests, layouts
 
 
-def resolve_management(project: Project, out: Collector) -> None:
-    # Maven interpolates after inheritance. Replay the original declarations
-    # from the oldest parent so even the management keys use this module's properties.
-    lineage = []
-    current = project
-    while current:
-        lineage.append(current)
-        current = current.parent
+def possible_import(node: Element, project: Project) -> bool:
+    # If neither the type nor the scope rules out an import, require a
+    # literal pair in import_gav before inferring defaults for direct jars.
+    kind = field(node, "type", "jar")
+    scope = resolve(field(node, "scope", "compile"), project.properties)
+    return scope == "import" or (
+        (kind == "pom" or not identifier(kind))
+        and scope not in {"compile", "test", "provided", "runtime", "system"}
+    )
 
-    invalid = {}
+
+def import_gav(entry: Entry, project: Project) -> str:
+    node = entry.node
+    version = resolve(field(node, "version"), project.properties)
+    if (
+        field(node, "type") != "pom"
+        or field(node, "scope") != "import"
+        or not identifier(version)
+        or version.upper() in {"LATEST", "RELEASE"}
+        or any(n.tag not in {*COORDINATES, "type", "scope"} for n in node)
+    ):
+        raise ValueError("unsupported BOM import")
+    return f"{dependency_key(node, project)}:{version}"
+
+
+def import_entries(project: Project) -> Iterator[Entry]:
+    """Merge raw keys before interpolation. The nearest import list comes first."""
+    overridden = set()
+    for owner in project.lineage():
+        local = set()
+        for entry in owner.entries("management"):
+            node = entry.node
+            try:
+                candidate = possible_import(node, project)
+            except ValueError:
+                continue  # Native management validation handles malformed type/scope.
+            try:
+                # Scope and version are not part of Maven's management key.
+                # Even a non-import in the child can replace an inherited BOM.
+                raw = (
+                    field(node, "groupId"),
+                    field(node, "artifactId"),
+                    field(node, "type", "jar"),
+                    field(node, "classifier"),
+                )
+            except ValueError:
+                if candidate:
+                    yield entry  # A malformed import must still block missing defaults.
+                continue
+            local.add(raw)
+            if candidate and raw not in overridden:
+                yield entry
+        overridden.update(local)
+
+
+def external_imports(snapshot: Snapshot) -> Iterator[str]:
+    """Only discover imports reachable from local models and already bound BOMs."""
+    projects = resolve_projects(
+        snapshot, project_files(snapshot), [], include_external=True
+    )
+    local = {
+        p.gav
+        for p in projects.values()
+        if p.source.file not in snapshot.parent_contents and p.source.usage == "build"
+    }
+    for project in projects.values():
+        if (
+            project.source.file in snapshot.parent_contents
+            and project.gav not in snapshot.external_boms
+        ):
+            continue
+        for entry in import_entries(project):
+            try:
+                gav = import_gav(entry, project)
+            except ValueError:
+                continue
+            if entry.location.file in snapshot.parent_contents or gav not in local:
+                yield gav
+
+
+def resolve_management(project: Project) -> None:
+    # Inheritance precedes interpolation. Resolve inherited keys and values
+    # again in each child's context. A nearer declaration replaces the row.
+    invalid = set()
     raw_keys: dict[str, tuple[str, str] | None] = {}
-    for origin in reversed(lineage):
-        external = origin.source.file.startswith("maven:")
+    for owner in reversed(list(project.lineage())):
+        external = owner.source.file.startswith("maven:")
         seen = set()
-        for node in origin.xml.findall("dependencyManagement/dependencies/dependency"):
+        for entry in owner.entries("management"):
+            node, location = entry.node, entry.location
             key = "*"
             try:
+                if possible_import(node, project):
+                    continue
                 kind = field(node, "type", "jar")
-                if kind == "pom" and field(node, "scope") == "import":
-                    project.incomplete_management = True
-                    if external:
-                        out.issue(project.source.file, "unresolved_bom_import")
-                        continue
                 if (kind != "jar" and identifier(kind)) or identifier(
                     field(node, "classifier")
                 ):
-                    # Distinct Maven type/classifier keys cannot manage a plain jar.
-                    out.issue(project.source.file, "unresolved_management")
+                    # Distinct keys cannot manage a plain jar.
+                    project.issue("unresolved_management", location)
                     continue
                 if external and any(
                     re.fullmatch(r"[\w][\w.-]*", literal := field(node, part))
@@ -536,12 +734,10 @@ def resolve_management(project: Project, out: Collector) -> None:
                     for part in ("groupId", "artifactId")
                 ):
                     # A rejected literal cannot equal any eligible dependency key.
-                    # Do not store the literal or let it mask unrelated declarations.
-                    out.issue(project.source.file, "unresolved_management")
+                    project.issue("unresolved_management", location)
                     continue
                 key = dependency_key(node, project)
-                # Maven performs inheritance before interpolation. Distinct raw
-                # keys that only coincide afterwards are not whole-row overrides.
+                project.origins.setdefault(key, []).append(location)
                 raw = field(node, "groupId"), field(node, "artifactId")
                 if raw_keys.setdefault(key, raw) != raw:
                     raw_keys[key] = None
@@ -549,22 +745,181 @@ def resolve_management(project: Project, out: Collector) -> None:
                 if key in seen:
                     raise ValueError("ambiguous management")
                 seen.add(key)
-                # Inheritance replaces a whole management entry. Only direct
-                # dependencies receive defaults from another declaration.
                 project.managed[key] = jar_values(node, project)
-                invalid.pop(key, None)
+                project.winners[key] = Winner(entry, project)
+                invalid.discard(key)
             except ValueError:
-                # An unresolved managed scope must never fall back to compile.
                 project.managed[key] = None
+                project.winners.pop(key, None)
                 if key == "*":
-                    out.issue(project.source.file, "unresolved_management")
+                    project.issue("unresolved_management", location)
                 else:
-                    invalid[key] = origin
-    # A nearer complete declaration can replace a broken inherited entry.
-    for key, origin in invalid.items():
-        parent = project.parent
-        if origin is project or not (parent and parent.managed.get(key, ()) is None):
-            out.issue(project.source.file, "unresolved_management")
+                    invalid.add(key)
+    # An inherited failure can affect many consumers. Keep each module's
+    # diagnostic even if the same declaration also failed in its parent.
+    for key in project.origins:
+        project.origins[key].reverse()
+        if key in invalid:
+            project.issue("unresolved_management", *project.origins[key])
+    project.imports = list(import_entries(project))
+    # Unproved profile management may alter an omitted version or scope.
+    if any(
+        profile.find("dependencyManagement/dependencies/dependency") is not None
+        for owner in project.lineage()
+        for _, profile in owner.profiles.unresolved
+    ):
+        project.managed["*"] = None
+
+
+def resolve_imports(projects: dict[str, Project], snapshot: Snapshot) -> None:
+    """Apply ordinary management before imports, then the first BOM for each key."""
+    local = defaultdict(list)
+    for model in projects.values():
+        if (
+            model.source.file not in snapshot.parent_contents
+            and model.source.usage == "build"
+        ):
+            local[model.gav].append(model)
+    pending = {}
+    for project in projects.values():
+        if not project.imports:
+            continue
+        links = []
+        seen = set()
+        for entry in project.imports:
+            try:
+                gav = import_gav(entry, project)
+                key = gav.rsplit(":", 1)[0]
+                if key in seen:
+                    raise ValueError("duplicate BOM")
+                seen.add(key)
+                if entry.location.file not in snapshot.parent_contents and gav in local:
+                    (target,) = local[gav]
+                elif gav in snapshot.external_boms:
+                    target = projects["maven:" + gav]
+                else:
+                    raise ValueError("unknown BOM")
+                if field(target.xml, "packaging") != "pom" or target.gav != gav:
+                    raise ValueError("not a BOM")
+                links.append((entry, target))
+            except (ValueError, KeyError):
+                project.issue("unresolved_bom_import", entry.location)
+                project.incomplete_management = True
+        if links:
+            pending[project.source.module] = links
+
+    # Resolve one level per pass, so deep chains cannot exhaust the call stack
+    # or invalidate shallower sibling imports based on directory order.
+    remaining = MAX_EXTERNAL_ELEMENTS
+    costs = {}
+    for _ in range(MAX_EXTERNAL_DEPTH):
+        ready = [
+            name
+            for name, links in pending.items()
+            if all(target.source.module not in pending for _, target in links)
+        ]
+        if not ready:
+            break
+        for name in ready:
+            project = projects[name]
+            links = pending.pop(name)
+            for entry, target in links:
+                file = target.source.file
+                if file not in costs:
+                    costs[file] = (
+                        1
+                        + sum(map(len, target.origins.values()))
+                        + sum(max(1, len(places)) for _, places in target.issues)
+                    )
+                if costs[file] <= remaining:
+                    remaining -= costs[file]
+                    project.issues.extend(target.issues)
+                    if (
+                        not target.incomplete_management
+                        and "*" not in target.managed
+                        and not any(
+                            owner.profiles.unresolved for owner in target.lineage()
+                        )
+                    ):
+                        continue
+                project.issue("unresolved_bom_import", entry.location)
+                project.incomplete_management = True
+            # A missing earlier BOM might also manage any key in a later BOM.
+            if project.incomplete_management:
+                continue
+            for entry, target in links:
+                for key, values in target.managed.items():
+                    project.origins.setdefault(key, []).extend(target.origins[key])
+                    if key not in project.managed:
+                        project.managed[key] = values
+                        if winner := target.winners.get(key):
+                            project.winners[key] = Winner(
+                                winner.entry,
+                                winner.model,
+                                ((entry, project), *winner.imports),
+                            )
+    for name, links in pending.items():
+        project = projects[name]
+        project.incomplete_management = True
+        for entry, _ in links:
+            project.issue("unresolved_bom_import", entry.location)
+
+
+def property_locations(value: str, project: Project) -> list[MavenLocation]:
+    """Winning definition first, followed by the declarations it masks."""
+    result = []
+    for _ in range(MAX_INTERPOLATION):
+        key = property_key(value)
+        if not key or key not in project.properties:
+            break
+        if key in PROJECT_FIELDS:
+            field_name = key.removeprefix("project.")
+            for model in project.lineage():
+                if model.xml.find(field_name) is not None:
+                    result.append(
+                        MavenLocation(
+                            file=model.source.file,
+                            section="project",
+                            index=COORDINATES.index(field_name) + 1,
+                        )
+                    )
+                    value = field(model.xml, field_name)
+                    project = model
+                    break
+            continue
+        for model in project.lineage():
+            result.extend(model.property_positions.get(key, ()))
+        value = project.properties[key][0]
+    return result
+
+
+def dependency_origin(project: Project, ga: str, entry: Entry) -> DependencyOrigin:
+    winner = project.winners.get(ga)
+
+    def source(name: str) -> tuple[str, list[MavenLocation]]:
+        if entry.node.find(name) is not None:
+            return "direct", property_locations(field(entry.node, name), project)
+        if winner and winner.entry.node.find(name) is not None:
+            return "management", property_locations(
+                field(winner.entry.node, name), winner.model
+            )
+        return "default", []
+
+    version, version_props = source("version")
+    scope, scope_props = source("scope")
+    imports = winner.imports if winner else ()
+    return DependencyOrigin(
+        direct=entry.location,
+        version_source=version,
+        scope_source=scope,
+        management=project.origins.get(ga, []),
+        imports=[e.location for e, _ in imports],
+        import_properties=[
+            property_locations(field(e.node, "version"), owner) for e, owner in imports
+        ],
+        version_properties=version_props,
+        scope_properties=scope_props,
+    )
 
 
 def project_files(snapshot: Snapshot) -> Iterator[tuple[SourceFile, Element | None]]:
@@ -600,6 +955,8 @@ def resolve_projects(
     snapshot: Snapshot,
     poms: Iterable[tuple[SourceFile, Element | None]],
     issues: list[Issue],
+    *,
+    include_external: bool = False,
 ) -> dict[str, Project]:
     resolved: dict[str, Project] = {}
     budget = ParentBudget(snapshot)
@@ -629,12 +986,19 @@ def resolve_projects(
         except ValueError:
             issues.append(Issue(file=source.file, reason="unresolved_parent"))
             continue
+        state = profiles(xml, snapshot.maven_profile)
         props = parent.properties.copy() if parent else {}
-        for node in xml.findall("properties/*"):
-            # A malformed local declaration must still mask any inherited value.
-            duplicate = node.tag in props and props[node.tag][1] == source
-            raw = "" if duplicate or len(node) else (node.text or "").strip()
-            props[node.tag] = (raw, source)
+        for _, layer in state.layers(xml):
+            seen = set()
+            for node in layer.findall("properties/*"):
+                # Duplicates within one layer never restore inherited defaults.
+                raw = "" if node.tag in seen or len(node) else (node.text or "").strip()
+                props[node.tag] = (raw, source)
+                seen.add(node.tag)
+        for _, unknown in state.unresolved:
+            for node in unknown.findall("properties/*"):
+                if node.tag in props:
+                    props[node.tag] = ("", source)
         try:
             gav = coordinate(xml, source, props, parent)
         except ValueError:
@@ -644,8 +1008,10 @@ def resolve_projects(
             issues.append(Issue(file=source.file, reason="unresolved_parent"))
             continue
         depth = parent.depth + 1 if parent else 0
-        project = Project(source, xml, gav, props, {}, parent, depth)
+        project = Project(source, xml, gav, props, {}, parent, depth, state)
         resolved[module] = project
+    if include_external:
+        return resolved
     return {k: v for k, v in resolved.items() if k not in snapshot.parent_contents}
 
 
@@ -833,7 +1199,8 @@ def local_dependencies(
     origin = project
     while origin and not origin.source.file.startswith("maven:"):
         declared = {}
-        for node in origin.xml.findall("dependencies/dependency"):
+        for entry in origin.entries("dependency"):
+            node = entry.node
             try:
                 # Re-evaluate inherited declarations in the child's property
                 # and management context. A nearer declaration overrides the GA.
@@ -844,7 +1211,9 @@ def local_dependencies(
                 version, scope = dependency_values(node, ga, project)
             except ValueError:
                 if origin is not project:
-                    out.issue(project.source.file, "unresolved_dependency")
+                    out.maven_issue(
+                        project.source, "unresolved_dependency", entry.location
+                    )
                 continue
             # Only explicit, unambiguous constraints can hide a possible type.
             try:
@@ -863,7 +1232,7 @@ def local_dependencies(
             ):
                 # A sibling declaration is not an override. Keep both possible
                 # paths. Direct duplicates were already reported by direct_jars.
-                out.issue(project.source.file, "unresolved_dependency")
+                out.maven_issue(project.source, "unresolved_dependency", entry.location)
             for target in by_ga[ga]:
                 if target.gav == f"{ga}:{version}" and target is not project:
                     result.append(
@@ -876,38 +1245,74 @@ def local_dependencies(
     return result
 
 
-def direct_jars(project: Project, out: Collector) -> Iterator[tuple[str, Element]]:
+def direct_jars(project: Project, out: Collector) -> Iterator[tuple[str, Entry]]:
     """Do not publish either side of a conflicting direct declaration."""
-    jars = {}
-    for node in project.xml.findall("dependencies/dependency"):
+    jars = defaultdict(list)
+    uncertain = set()
+    for _, profile in project.profiles.unresolved:
+        for node in profile.findall("dependencies/dependency"):
+            try:
+                uncertain.add(dependency_key(node, project))
+            except ValueError:
+                uncertain.add("*")
+    for entry in project.entries("dependency"):
+        node = entry.node
         try:
             ga = dependency_key(node, project)
             if (
                 field(node, "type", "jar") != "jar"
                 or node.find("classifier") is not None
+                or ga in uncertain
+                or "*" in uncertain
             ):
                 raise ValueError("unsupported dependency")
-            jars[ga] = None if ga in jars else node
+            jars[ga].append(entry)
         except ValueError:
-            out.issue(project.source.file, "unresolved_dependency")
-    for ga, node in jars.items():
-        if node is None:
-            out.issue(project.source.file, "unresolved_dependency")
+            out.maven_issue(project.source, "unresolved_dependency", entry.location)
+    for ga, entries in jars.items():
+        if len(entries) > 1:
+            out.maven_issue(
+                project.source, "unresolved_dependency", *(e.location for e in entries)
+            )
         else:
-            yield ga, node
+            yield ga, entries[0]
 
 
 def extract_maven(
     snapshot: Snapshot, out: Collector
 ) -> tuple[dict[str, str], LocalDependencies]:
-    by_path = resolve_projects(snapshot, project_files(snapshot), out.issues)
+    models = resolve_projects(
+        snapshot, project_files(snapshot), out.issues, include_external=True
+    )
+    by_path = {
+        name: p for name, p in models.items() if name not in snapshot.parent_contents
+    }
     by_ga = defaultdict(list)
-    for item in by_path.values():
-        if item.source.usage == "build":
+    for name, item in models.items():
+        if name in by_path and item.source.usage == "build":
             by_ga[item.gav.rsplit(":", 1)[0]].append(item)
+        if name in by_path or item.gav in snapshot.external_boms:
+            resolve_management(item)
+            for owner in item.lineage():
+                if owner is item or owner.source.file in snapshot.parent_contents:
+                    item.profile_issues(owner)
+                if name in by_path and owner.source.file in snapshot.parent_contents:
+                    direct = list(owner.entries("dependency"))
+                    if direct:
+                        item.issue(
+                            "unsupported_parent_dependencies",
+                            *(d.location for d in direct),
+                        )
+    if snapshot.maven_profile and not any(p.profiles.selected for p in models.values()):
+        out.issue(
+            next((p.source.file for p in by_path.values()), "."),
+            "unknown_maven_profile",
+        )
+    resolve_imports(models, snapshot)
     for module, project in by_path.items():
-        resolve_management(project, out)
         src = project.source
+        for reason, places in project.issues:
+            out.maven_issue(src, reason, *places)
         if layout := snapshot.source_layouts.get(module):
             out.add(
                 layout.origin,
@@ -941,16 +1346,6 @@ def extract_maven(
                 project.parent.gav if external else project.parent.source.module,
             )
         java_version(project, out)
-        if needs_profile_evaluation(project.xml):
-            out.issue(src.file, "profiles_not_evaluated")
-        origin = project.parent
-        while origin:
-            if origin.source.file in snapshot.parent_contents:
-                if needs_profile_evaluation(origin.xml):
-                    out.issue(src.file, "profiles_not_evaluated")
-                if origin.xml.find("dependencies/dependency") is not None:
-                    out.issue(src.file, "unsupported_parent_dependencies")
-            origin = origin.parent
         for node in project.xml.findall("modules/module"):
             name = (node.text or "").strip()
             try:
@@ -966,11 +1361,12 @@ def extract_maven(
                 out.issue(src.file, "unresolved_module")
                 continue
             out.add(src, "maven", name, "module", module, "aggregates", child)
-        for ga, node in direct_jars(project, out):
+        for ga, entry in direct_jars(project, out):
+            node = entry.node
             try:
                 version, scope = dependency_values(node, ga, project)
             except ValueError:
-                out.issue(src.file, "unresolved_dependency")
+                out.maven_issue(src, "unresolved_dependency", entry.location)
                 continue
             dep = f"{ga}:{version}"
             usage = "test" if scope == "test" else "production"
@@ -991,11 +1387,12 @@ def extract_maven(
                 usage=usage,
                 scope=scope,
                 technology=TECH.get(ga),
+                origin=dependency_origin(project, ga, entry),
             )
             if ga in by_ga:
                 targets = [p for p in by_ga[ga] if p.gav == dep]
                 if len(targets) != 1 or targets[0] is project:
-                    out.issue(src.file, "unresolved_module_dependency")
+                    out.maven_issue(src, "unresolved_module_dependency", entry.location)
                     continue
                 out.add(
                     src,

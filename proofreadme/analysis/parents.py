@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 from xml.etree.ElementTree import Element
 
 from .. import parent_poms
-from .evidence import MAX_EXTERNAL_DEPTH, ExternalParent, SourceFile
-from .maven import COORDINATES, additional_tests, field, parse_project
+from .evidence import MAX_EXTERNAL_DEPTH, ExternalBom, ExternalParent, SourceFile
+from .maven import COORDINATES, additional_tests, external_imports, field, parse_project
 from .records import identifier
 
 if TYPE_CHECKING:
@@ -96,6 +96,31 @@ def load_parents(snapshot: Snapshot, cache: Path) -> None:
     except (OSError, ValueError, RecursionError):
         return
     models: dict[str, tuple[str, str | None] | None] = {}
+
+    def load_chain(gav: str) -> list[parent_poms.ParentPin]:
+        chain = []
+        contents = {}
+        while gav:
+            name = "maven:" + gav
+            if name in contents or len(chain) >= MAX_EXTERNAL_DEPTH:
+                raise ValueError("invalid chain")
+            pin = approved.get(gav)
+            if pin is None:
+                raise ValueError("unapproved POM")
+            if gav not in models:
+                models[gav] = None
+                raw = parent_poms.read_pom(cache, pin)
+                models[gav] = raw, check_model(raw, gav)
+            model = models[gav]
+            if model is None:
+                raise ValueError("invalid POM")
+            chain.append(pin)
+            contents[name], gav = model
+        # Supply each verified ancestor once, oldest first.
+        for name in reversed(contents):
+            snapshot.parent_contents[name] = contents[name]
+        return chain
+
     for path, text in snapshot.contents.items():
         source = snapshot.files[path]
         if source.build_tool != "Maven":
@@ -104,28 +129,23 @@ def load_parents(snapshot: Snapshot, cache: Path) -> None:
             header = parse_project(text).find("parent")
             if header is None or not (gav := request(snapshot, source, header)):
                 continue
-            chain = []
-            contents = {}
-            while gav:
-                name = "maven:" + gav
-                if name in contents or len(chain) >= MAX_EXTERNAL_DEPTH:
-                    raise ValueError("invalid chain")
-                pin = approved.get(gav)
-                if pin is None:
-                    raise ValueError("unapproved parent")
-                if gav not in models:
-                    models[gav] = None
-                    raw = parent_poms.read_pom(cache, pin)
-                    models[gav] = raw, check_model(raw, gav)
-                model = models[gav]
-                if model is None:
-                    raise ValueError("invalid parent")
-                chain.append(pin)
-                contents[name], gav = model
-            snapshot.external_parents[path] = ExternalParent(file=path, chain=chain)
-            # Supply each verified ancestor once, oldest first.
-            for name in reversed(contents):
-                snapshot.parent_contents[name] = contents[name]
+            snapshot.external_parents[path] = ExternalParent(
+                file=path, chain=load_chain(gav)
+            )
         except (OSError, ValueError):
             # Normal local resolution will report unresolved_parent at the child.
             continue
+
+    # Resolve each new import in its own model, after its parents are available.
+    # Never expand to the rest of the cache or consult the target's repositories.
+    for _ in range(MAX_EXTERNAL_DEPTH):
+        before = len(snapshot.external_boms)
+        for gav in external_imports(snapshot):
+            if gav not in approved or gav in snapshot.external_boms:
+                continue
+            try:
+                snapshot.external_boms[gav] = ExternalBom(chain=load_chain(gav))
+            except (OSError, ValueError):
+                continue
+        if len(snapshot.external_boms) == before:
+            break

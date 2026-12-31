@@ -139,7 +139,31 @@ Maven抽出器の版 `2` では、[Mavenの継承と変数展開の順序](https
 版 `1` の保存結果には、子が上書きしたテスト用途の依存を本番用途としたものがあります。
 保存時のIDが一致していても用途は訂正されないため、READMEの生成前に版 `2` で再解析してください。
 
-各事実の出典IDは主な宣言を1つ指します。この例のような補完に使った全プロパティと管理定義の個別IDは保存していません。スナップショットを保持して同じ入力で確認してください。
+各事実の出典 ID は主な宣言を 1 つ指します。開発版では直接依存に補った値の決定元も記録します。
+
+### 依存の決定元と未解決の内訳
+
+`dependency_origins` は `declares_dependency` の事実 ID で引きます。
+たとえば上記の `ledger-core` は `version_source` が `management`、
+`scope_source` が `default` です。[確認用のコマンド](../development.md#依存の版とプロファイルを確認する)
+
+| 項目 | 意味 |
+| --- | --- |
+| `direct` | 対象モジュールの直接宣言 |
+| `version_source`、`scope_source` | 直接 `direct`、管理 `management`、既定 `default` |
+| `management` | 同じ依存の管理行を優先順に列挙。管理値を使う場合は先頭を採用 |
+| `imports`、`import_properties` | 採用した管理行へ至る import の列と、各 BOM の版に使ったプロパティ |
+| `version_properties`、`scope_properties` | 採用した項目から参照した定義と上書き元。各参照について近い定義が先 |
+
+各位置の `file` は対象内の相対パスか固定済みの `maven:<GAV>` です。
+`profile` があれば `profiles/profile` の 1 始まりの順番です。`index` はその範囲の
+直接依存、管理依存、プロパティ、プロファイルを `section` ごとに 1 から数えます。
+`project` は groupId、artifactId、version の順です。未解決の式や値は転記しません。
+
+`maven_diagnostics` は未解決のうち対象の POM に対応するものをモジュールと理由で集計します。
+`count` は `unresolved` の診断数、`declarations` は影響を受けた宣言の位置です。
+同じ依存の競合 1 件に直接宣言が 2 個あれば両方の位置が残ります。XML 自体が壊れている場合は位置が空です。
+出典も診断も該当する項目がない場合は省略します。
 
 ### プロパティを使ったプロジェクト座標
 
@@ -221,7 +245,12 @@ Phase 6jでは、検査済みの外部親がある場合だけ次の2項目を�
 - `source_snapshot` はソース側の目録、内容ハッシュと走査診断から従来の方法で計算します。
   `snapshot` は `[source_snapshot, external_parents]` を既存の正規化JSONでハッシュした値です。
   未使用のキャッシュ項目や保管場所には依存しません。親の内容が変われば出典IDも変わります。
-  外部親を使わない場合は従来の `snapshot` とJSON形式を維持します。
+  外部親がなく、次の追加条件もない場合は従来の `snapshot` を維持します。
+
+開発版で外部 BOM を取り込むと `external_boms` の各 `chain` に BOM とその親を順に記録します。
+明示した ID は `maven_profile` に残します。どちらかがある場合は
+`["maven-inputs-1", source_snapshot, external_parents, external_boms, maven_profile]`
+のハッシュを `snapshot` に使います。空の列は `[]`、未指定のプロファイルは `null` として計算します。
 
 子の `parent` 事実は、ローカルなら `inherits` で親モジュール、外部なら
 `inherits_external` で直接の親GAVを指します。主な出典は子のPOMです。
@@ -271,7 +300,8 @@ Phase 6jでは、検査済みの外部親がある場合だけ次の2項目を�
 | --- | --- |
 | `entry_line` | `main` の宣言行 |
 | `input`、`output` | `call_line` は読み書きの呼び出し行、`path_line` はパスの引数の行、`path` は相対パス |
-| `transform` | `method` の呼び出し行と宣言行（`call_line`、`declaration_line`）、`operation` とその行（`operation_line`） |
+| `transform` | `method` の呼び出し行と宣言行（`call_line`、`declaration_line`） |
+| `transform.operation` | 確認した操作。行番号は `operation_line` |
 
 値を解決できないパスは `null` とし、`unresolved_main_input` または `unresolved_main_output` を残します。
 クラス宣言の事実IDは変わりません。出典IDの計算には追加した項目全体を含めます。

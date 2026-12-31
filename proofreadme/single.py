@@ -209,6 +209,7 @@ def run(
     replay: Path | None = None,
     reuse_selection: Path | None = None,
     parent_cache: Path | None = None,
+    maven_profile: str | None = None,
 ) -> dict:
     from .direct import configure, select
 
@@ -231,7 +232,7 @@ def run(
         if output and (overlaps(output, context) or overlaps(context, output)):
             raise ValueError("unsafe output")
         ctx = load_context(context)
-        snapshot = scan(repo, parent_cache=parent_cache)
+        snapshot = scan(repo, parent_cache=parent_cache, maven_profile=maven_profile)
         store = extract(snapshot, ctx.target.repository)
         if not matches(ctx, snapshot, store):
             raise ValueError("acquisition mismatch")
@@ -257,9 +258,11 @@ def run(
     layout = plan(template) if template else None
     flow = None
     if layout or client or replay:
-        store, flow = analyze_flow(repo, parent_cache=parent_cache)
+        store, flow = analyze_flow(
+            repo, parent_cache=parent_cache, maven_profile=maven_profile
+        )
     else:
-        store = analyze(repo, parent_cache=parent_cache)
+        store = analyze(repo, parent_cache=parent_cache, maven_profile=maven_profile)
     audit, files = generate(store)
     features = any(key == "features" for _, key, _ in fields(layout))
     if replay or reuse_selection:

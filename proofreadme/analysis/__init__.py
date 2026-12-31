@@ -38,6 +38,12 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
         external_parents=[
             link.model_copy(deep=True) for link in snapshot.external_parents.values()
         ],
+        external_boms=[
+            b.model_copy(deep=True) for b in snapshot.external_boms.values()
+        ],
+        maven_profile=snapshot.maven_profile,
+        dependency_origins=out.dependency_origins,
+        maven_diagnostics=out.diagnostics(snapshot.files),
         facts=sorted(out.facts.values(), key=lambda f: f.id),
         evidence=sorted(out.evidence.values(), key=lambda e: e.id),
         excluded_inputs=snapshot.excluded_inputs,
@@ -46,6 +52,12 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
 
 
 def analyze(
-    repo: Path, repository: str = "local", *, parent_cache: Path | None = None
+    repo: Path,
+    repository: str = "local",
+    *,
+    parent_cache: Path | None = None,
+    maven_profile: str | None = None,
 ) -> EvidenceStore:
-    return extract(scan(repo, parent_cache=parent_cache), repository)
+    return extract(
+        scan(repo, parent_cache=parent_cache, maven_profile=maven_profile), repository
+    )
