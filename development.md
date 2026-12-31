@@ -1861,7 +1861,7 @@ PROOFREADME_REAL_SYNTAX=1 uv run --locked --offline pytest -q tests/test_line_wa
 [親あり・なしの4ケース](tests/test_helidon_parents.py)は、5 件の外部親を模した POM を使います。
 `String[]` と `String...` のいずれでも、宣言を確認した `main` から定義行へ移動できます。
 親のプロファイルを確定できない例では、パッケージ形式と Java のコンパイル対象、
-テスト配置と宣言に出典が付きます。未確認の手順や実行結果は掲載しません。
+テスト用ソースの配置に出典が付きます。個別のテスト宣言は監査記録で確認します。
 長い名前の例では markdownlint-cli2 0.18.1 が 3 行を警告します。
 ほかの条件を満たすとき、対応する CI 記録ありで `COMPLETE`、記録なしで `PARTIAL` です。
 
@@ -2047,7 +2047,13 @@ Strataのループバック以外のURLにはHTTPSが必要です。転送やプ
 生成時にAIを有効にするには `--ai` を省略せず指定します。
 テンプレートに補完対象の主要機能欄がない場合は選定のための通信を省きます。
 選定時は本番の掲載候補ID、宣言の種類、対象名、所属モジュールと必要な親Job名を送ります。
-応答はIDだけを使い、範囲外や重複などを最大2回再試行します。通信失敗は既定で再試行しません。
+選定の応答はIDだけを使い、範囲外や重複などを最大2回再試行します。通信失敗は既定で再試行しません。
+
+標準書式の説明を依頼するときは、指定した接続先に生成したドラフトの先頭 24 KiB までと
+選択した出典を送ります。相対パス、メソッド名、コマンド、構成図が含まれることがあります。
+手書き領域を保護する場合も、[照合済みのコマンド例](docs/generation.md#標準ドラフトとローカル推論)は
+ドラフトに含まれます。これらの情報を送信できる接続先だけを指定してください。
+
 `audit.json` の `ai` で接続種別・モデル・呼び出し回数・失敗理由と固定版への切り替え、
 `plan` で各段階の候補と選択を確認できます。失敗してもプレビューのままです。
 プロンプト全文、応答原文やキーは記録しません。
@@ -2193,9 +2199,10 @@ cmp "$work/first/README.md" "$work/again/README.md"
 
 [共通形式](proofreadme/generation/descriptions.py)の `proposal-1` は対象の実体パスを含む
 識別用ハッシュ、スナップショット、書式、候補、見出しと事実の対応を実行ごとに照合します。
-実体パスそのものや手書き本文は送りません。依頼には掲載候補と使用できる文案、関係を含むID列、
+実体パスそのものや手書き原稿の全文は送りません。依頼には掲載候補と使用できる文案、関係を含むID列、
 応答には `request_id`、選定番号 `features` と欄別の `field`、`text`、`evidence` が入ります。
-標準では概要と主要機能に限り、書式指定時は明示変数、既知の空欄、対応する別名の順に扱います。
+標準では主要技術・概要・主要機能を扱います。Ollama では候補番号から文案と出典を復元します。
+書式指定時は明示変数、既知の空欄、対応する別名の順に扱います。
 自由な日本語の意味を判定せず、機械的に照合できる文とその言い換えだけを採用します。
 見出しの対応表を利用者に保存させたり、手書きの欄をAIに書き直させたりしません。
 
@@ -2230,7 +2237,7 @@ uv run --offline proofreadme verify-readme "$@" --from-dir "$work/proposal" \
 
 1. 対象 SHA、取得元、CI、解析条件と候補集合を再照合し、保存した選択要求と応答 ID を再生します。
    種類別の件数、保護対象、モジュール掲載数が固定版の要件を満たさない選定は固定版に戻します。
-2. 標準の概要と主要機能について、出典と許可された文面を再構成します。
+2. 標準の主要技術・概要・主要機能について、出典と許可された文面を再構成します。
    裏付けられない文は生成時に除き、理由を生成結果の `rejected` に残します。
    保存物に紛れ込んだ文は再検証で拒否します。
 3. 組み直した全文、図、画像、指定があれば手書き領域を再検証し、
@@ -2314,9 +2321,19 @@ cmp fixtures/benchmark/baseline.json "$out/baseline.json"
 
 ## ローカルでドラフトと推論結果を比較する
 
+モデルなしで回帰を確認する場合は、同期後に次のテストを実行します。
+同名の Java クラスをモジュール別に読み戻し、未照合の CI 記録を説明候補と出典から除外します。
+既存 README の記載例は、POM にパッケージ形式の明示がなくテスト用ソースがない場合も、
+実行実績に数えないことを検査します。
+
+```sh
+uv run --locked --offline pytest -q tests/test_draft.py tests/test_verified_ai.py tests/test_maven_fallback.py
+```
+
 同期済みの環境で、ローカルの Ollama に導入したモデルを指定してください。
 下記は合成例を使います。出力先は毎回新しく作ります。
-未確認の欄がある場合も生成物を保存し、終了コード 1 を返します。
+生成時の終了コードは `unresolved` が 0 件なら 0、未解決があり生成物を保存できた場合は 1 です。
+未確認の欄は `missing` で確認してください。
 
 ```bash
 export PROOFREADME_MODEL=ollama:qwen3.8:27b
@@ -2333,7 +2350,6 @@ diff -u "$out/draft/README.md" "$out/ai/README.md" || test $? = 1
 uv run proofreadme verify-readme --repo "$src/source" --context "$src/context.json" \
   --from-dir "$out/ai" --ai-digest "$(jq -r .ai_digest "$out/status.json")" \
   --output "$out/verification.json" || test $? = 1
-uv run pytest -q tests/test_draft.py tests/test_verified_ai.py tests/test_maven_fallback.py
 ```
 
 検証にはローカルの markdownlint と Mermaid CLI が必要です。
