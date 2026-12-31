@@ -130,18 +130,22 @@ async def _ask(provider, model, base_url, key, system, prompt, output, timeout):
         except Exception as error:  # noqa: BLE001 - never propagate SDK request or response data
             received = status is not None and 200 <= status < 300
             reason = "invalid_format" if received else "connection_error"
-            retryable = status in {408, 429, 502, 503, 504}
+            retryable = False
             # The SDK wraps transport failures. Do not retry redirects, credentials,
             # malformed requests, or errors while initializing the provider.
             for _ in range(8):
-                if status is not None or error is None:
+                if error is None:
                     break
                 if isinstance(error, httpx2.TimeoutException):
                     reason, retryable = "timeout", True
                     break
-                if isinstance(error, httpx2.NetworkError):
-                    retryable = True
+                if isinstance(error, (httpx2.NetworkError, httpx2.RemoteProtocolError)):
+                    reason, retryable = "connection_error", True
                 error = error.__cause__
+        # A response with a known permanent status must never be retried,
+        # even when reading its error body timed out.
+        if status is not None and not 200 <= status < 300:
+            reason, retryable = "connection_error", status in {408, 429, 502, 503, 504}
         raise ConnectionFailure(reason, retryable=retryable)
 
 

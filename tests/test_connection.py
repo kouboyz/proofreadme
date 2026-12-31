@@ -180,3 +180,39 @@ def test_transport_signals_for_local_retries(result, retryable, transport):
         call("ollama")
     assert error.value.retryable is retryable
     assert len(requests) == 1
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (httpx2.ReadError("hidden"), "connection_error"),
+        (httpx2.ReadTimeout("hidden"), "timeout"),
+    ],
+)
+def test_connection_lost_after_success_headers(transport, error, reason):
+    class BrokenStream(httpx2.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'{"choices":'
+            raise error
+
+    requests = transport(httpx2.Response(200, stream=BrokenStream()))
+    with pytest.raises(ConnectionFailure) as result:
+        call("ollama")
+    assert str(result.value) == reason
+    assert result.value.retryable
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize("status", [401, 307])
+def test_permanent_http_status_precedes_body_timeout(transport, status):
+    class BrokenStream(httpx2.AsyncByteStream):
+        async def __aiter__(self):
+            yield b"invalid"
+            raise httpx2.ReadTimeout("hidden")
+
+    requests = transport(httpx2.Response(status, stream=BrokenStream()))
+    with pytest.raises(ConnectionFailure) as result:
+        call("ollama")
+    assert not result.value.retryable
+    assert str(result.value) == "connection_error"
+    assert len(requests) == 1
