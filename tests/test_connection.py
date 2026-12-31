@@ -159,3 +159,24 @@ def test_no_retries_redirects_or_raw_details(
     assert len(requests) == 1
     assert "private-error" not in caplog.text
     assert "private-input" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("result", "retryable"),
+    [
+        (httpx2.ConnectError("unreachable"), True),
+        (httpx2.ReadTimeout("slow"), True),
+        (httpx2.Response(429), True),
+        (httpx2.Response(503), True),
+        (httpx2.Response(401), False),
+        (httpx2.Response(400), False),
+        (httpx2.Response(307, headers={"location": "https://other.invalid"}), False),
+        (httpx2.Response(200, text="invalid"), False),
+    ],
+)
+def test_transport_signals_for_local_retries(result, retryable, transport):
+    requests = transport(result)
+    with pytest.raises(ConnectionFailure) as error:
+        call("ollama")
+    assert error.value.retryable is retryable
+    assert len(requests) == 1

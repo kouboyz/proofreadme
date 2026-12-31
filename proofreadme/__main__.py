@@ -83,6 +83,11 @@ def main() -> int:
     generate_parser.add_argument(
         "--template", type=Path, help="Markdown書式でプレビュー"
     )
+    generate_parser.add_argument(
+        "--reuse-selection",
+        type=Path,
+        help="--ai で同じ入力の確定済み選択を使って説明文を再要求",
+    )
     mode = generate_parser.add_mutually_exclusive_group()
     mode.add_argument("--ai", action="store_true", help="設定済みの接続先でプレビュー")
     mode.add_argument(
@@ -193,6 +198,7 @@ def main() -> int:
                 args.context,
                 args.template,
                 args.replay,
+                args.reuse_selection,
             ]
         elif args.action == "verify-readme":
             paths.extend([args.context, args.from_dir, args.save_dir])
@@ -330,6 +336,8 @@ def main() -> int:
             from .analysis.evidence import EvidenceStore
             from .generation import generate, save
 
+            if args.reuse_selection and not args.ai:
+                parser.error("--reuse-selection は --ai と併用してください")
             if args.context and (
                 args.evidence or args.template or args.ai or args.replay
             ):
@@ -346,6 +354,7 @@ def main() -> int:
                         template=args.template,
                         ai=args.ai,
                         replay=args.replay,
+                        reuse_selection=args.reuse_selection,
                         parent_cache=args.parent_cache,
                     )
                 except ConfigurationError:

@@ -1732,7 +1732,7 @@ Strataのループバック以外のURLにはHTTPSが必要です。転送やプ
 生成時にAIを有効にするには `--ai` を省略せず指定します。
 テンプレートに補完対象の主要機能欄がない場合は選定のための通信を省きます。
 選定時は本番の掲載候補ID、宣言の種類、対象名、所属モジュールと必要な親Job名を送ります。
-応答はIDだけを使い、範囲外や重複などを最大2回再試行します。通信失敗は再試行しません。
+応答はIDだけを使い、範囲外や重複などを最大2回再試行します。通信失敗は既定で再試行しません。
 `audit.json` の `ai` で接続種別・モデル・呼び出し回数・失敗理由と固定版への切り替え、
 `plan` で各段階の候補と選択を確認できます。失敗してもプレビューのままです。
 プロンプト全文、応答原文やキーは記録しません。
@@ -1745,6 +1745,67 @@ Strataのループバック以外のURLにはHTTPSが必要です。転送やプ
 uv sync --locked
 UV_OFFLINE=1 uv run pytest tests/test_direct.py tests/test_connection.py tests/test_staged.py
 ```
+
+### Ollama の再試行と説明文の再要求
+
+`generate --ai` の診断は標準出力と `audit.json` の `ai` に残ります。
+`selection` と `descriptions` がそれぞれの採否です。従来の `ai.calls`、`error`、
+`fallback` は選定についてのみ報告します。たとえば選定後に説明文が時間切れになったときの
+標準出力から、該当項目を抜粋すると次のようになります。
+
+```json
+{
+  "generation": "generated",
+  "unresolved": 0,
+  "publication": "not_evaluated",
+  "description_calls": 1,
+  "ai": {
+    "calls": 1,
+    "error": null,
+    "fallback": null,
+    "selection": {
+      "status": "accepted", "calls": 1, "accepted": 5,
+      "reasons": [], "retryable": false
+    },
+    "descriptions": {
+      "status": "timeout", "calls": 1, "accepted": 0,
+      "reasons": ["timeout"], "retryable": true
+    }
+  }
+}
+```
+
+`calls` は実際の推論要求数、`accepted` はその段階で採用した ID または説明の件数です。
+`skipped` は要求不要または固定版への切り替えによる省略、`reused` は確定済み選択の再利用です。
+`accepted`、`partial`、`rejected` は届いた提案の全件採用、一部採用、採用なしを示します。
+`timeout`、`connection_error`、`budget_exhausted` は時間切れ、接続失敗、呼び出し枠不足です。
+選定で固定版に戻ったときは `ai.fallback` に理由が入り、形式違反などの場合は状態も `fallback` です。
+`retryable` は同じ要求の再試行が有用な一時障害かどうかです。残りの枠は示しません。
+
+Ollama に限り次の環境変数を整数で指定できます。選定の全段階と説明文を合算します。
+
+|設定|既定値|範囲と意味|
+|---|---:|---|
+|`PROOFREADME_OLLAMA_TIMEOUT`|60|要求ごとに 1〜600 秒|
+|`PROOFREADME_OLLAMA_MAX_CALLS`|64|形式修正と再試行を含む 1〜128 回|
+|`PROOFREADME_OLLAMA_RETRIES`|0|一時的な通信障害で追加できる 0〜5 回|
+
+通信の再試行は同じ接続先で、時間切れ、ネットワークエラー、HTTP 408・429・502・503・504 に限ります。
+認証エラー、転送、却下した文章では再送しません。終了コードは従来どおり、
+生成済みで未解決なしが 0、未解決ありが 1、設定や入力の不備が 2 です。生成だけでは公開を判定しません。
+
+```sh
+# 初回に保存した監査ファイルを使い、選定を再検証して説明文だけを要求
+proofreadme generate --ai --repo "$source" \
+  --reuse-selection "$first/audit.json" --output-dir "$next"
+uv run --offline pytest -q tests/test_inference_status.py \
+  tests/test_connection.py tests/test_direct.py \
+  tests/test_descriptions.py tests/test_single.py
+```
+
+同じ場所、同じ内容、同じ書式で実行します。対象外に保存した監査記録から候補集合、
+選択順、説明用の要求 ID、採用済みの根拠を照合します。入力変更や選定失敗時には再利用できません。
+`--replay` は通信せず保存済みの説明を含めて再描画します。
 
 ## Phase 7dの再現手順
 

@@ -28,14 +28,29 @@ from .models import unique_keys
 class ConnectionFailure(Exception):
     """Safe status code without any part of the provider exception."""
 
+    def __init__(self, reason, *, retryable=None):
+        if reason not in {
+            "connection_error",
+            "timeout",
+            "invalid_format",
+            "budget_exhausted",
+        }:
+            reason, retryable = "connection_error", False
+        self.retryable = (
+            reason in {"connection_error", "timeout"}
+            if retryable is None
+            else retryable
+        )
+        super().__init__(reason)
 
-def _model(provider, name, base_url, key, http):
+
+def _model(provider, name, base_url, key, http, timeout):
     options = {
         "api_key": key,
         "base_url": base_url,
         "http_client": http,
         "max_retries": 0,
-        "timeout": 60,
+        "timeout": timeout,
     }
     if provider == "anthropic":
         client = AsyncAnthropic(**options, webhook_key="")
@@ -54,7 +69,7 @@ def _model(provider, name, base_url, key, http):
     return OpenAIChatModel(name, provider=route)
 
 
-async def _ask(provider, model, base_url, key, system, prompt, output):
+async def _ask(provider, model, base_url, key, system, prompt, output, timeout):
     messages = provider == "anthropic"
     endpoint = httpx2.URL(
         base_url.rstrip("/") + ("/v1/messages" if messages else "/chat/completions")
@@ -81,11 +96,11 @@ async def _ask(provider, model, base_url, key, system, prompt, output):
         else:
             request.headers["authorization"] = f"Bearer {key}"
 
-    received = False
+    status = None
 
     async def response_status(response: httpx2.Response):
-        nonlocal received
-        received = response.is_success
+        nonlocal status
+        status = response.status_code
 
     async with httpx2.AsyncClient(
         trust_env=False,
@@ -93,13 +108,14 @@ async def _ask(provider, model, base_url, key, system, prompt, output):
         event_hooks={"request": [restrict], "response": [response_status]},
     ) as http:
         agent = Agent(
-            _model(provider, model, base_url, key, http),
+            _model(provider, model, base_url, key, http, timeout),
             output_type=PromptedOutput(output),
             instructions=system,
             retries=0,
         )
         try:
-            result = await agent.run(prompt)
+            async with asyncio.timeout(timeout):
+                result = await agent.run(prompt)
             # PromptedOutput validates the type but JSON decoding can discard
             # repeated keys. Keep the same strict wire format as staged replay.
             json.loads(result.response.text, object_pairs_hook=unique_keys)
@@ -110,10 +126,23 @@ async def _ask(provider, model, base_url, key, system, prompt, output):
             TimeoutError,
             httpx2.TimeoutException,
         ):
-            reason = "timeout"
-        except Exception:  # noqa: BLE001 - never propagate SDK request or response data
+            reason, retryable = "timeout", True
+        except Exception as error:  # noqa: BLE001 - never propagate SDK request or response data
+            received = status is not None and 200 <= status < 300
             reason = "invalid_format" if received else "connection_error"
-        raise ConnectionFailure(reason)
+            retryable = status in {408, 429, 502, 503, 504}
+            # The SDK wraps transport failures. Do not retry redirects, credentials,
+            # malformed requests, or errors while initializing the provider.
+            for _ in range(8):
+                if status is not None or error is None:
+                    break
+                if isinstance(error, httpx2.TimeoutException):
+                    reason, retryable = "timeout", True
+                    break
+                if isinstance(error, httpx2.NetworkError):
+                    retryable = True
+                error = error.__cause__
+        raise ConnectionFailure(reason, retryable=retryable)
 
 
 def ask(
@@ -124,22 +153,28 @@ def ask(
     system: str,
     prompt: str,
     output: type[BaseModel],
+    *,
+    timeout: int = 60,
 ) -> BaseModel:
     """Leave validation retries and fallback to the caller."""
     # SDK debug logs include raw prompts. Restore the CLI's previous level
     # on every path, without retaining the exception or its request object.
+    if type(timeout) is not int or not 1 <= timeout <= 600:
+        raise ValueError("invalid inference timeout")
     previous = logging.root.manager.disable
     banner = pydantic_ai.BANNER_ENABLED
     logging.disable()
     # In Pydantic AI 2.84 printing the banner starts a background update check.
     pydantic_ai.BANNER_ENABLED = False
     try:
-        return asyncio.run(_ask(provider, model, base_url, key, system, prompt, output))
+        return asyncio.run(
+            _ask(provider, model, base_url, key, system, prompt, output, timeout)
+        )
     except ConnectionFailure as exc:
-        reason = str(exc)
+        reason, retryable = str(exc), exc.retryable
     except Exception:  # noqa: BLE001 - sanitize client initialization errors too
-        reason = "connection_error"
+        reason, retryable = "connection_error", False
     finally:
         pydantic_ai.BANNER_ENABLED = banner
         logging.disable(previous)
-    raise ConnectionFailure(reason)
+    raise ConnectionFailure(reason, retryable=retryable)
