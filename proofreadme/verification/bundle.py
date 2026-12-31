@@ -51,6 +51,7 @@ def read_bundle(root: Path, store: EvidenceStore) -> tuple[Audit, dict[str, str]
         if EvidenceStore.model_validate(evidence) != store:
             raise ValueError("stale evidence")
     raw = json.loads(files.pop("audit.json", ""), object_pairs_hook=unique_keys)
+    # Decode the supplied shape only. The caller sets the required contract.
     kind = Audit
     if isinstance(raw, dict):
         if "context_digest" in raw:
