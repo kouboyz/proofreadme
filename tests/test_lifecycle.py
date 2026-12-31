@@ -460,3 +460,62 @@ def test_active_execution_by_id_merges_managed_goals_and_overrides_defaults(
         tmp_path, PARENT + plugin("failsafe", run_config(config, "probe")), module="app"
     )
     assert result.test == expected
+
+
+@pytest.mark.parametrize(
+    ("primary", "extra", "expected"),
+    [
+        ("", switch("true") + "<goals><goal>test</goal></goals>", "test"),
+        ("", "<phase>none</phase><goals><goal>test</goal></goals>", "test"),
+        ("<phase>none</phase>", "<goals><goal>test</goal></goals>", "test"),
+        (switch("true"), "<phase>test</phase><goals><goal>test</goal></goals>", "test"),
+        (switch("true"), "<phase>test</phase>", None),
+        (switch("true"), "<phase>verify</phase><goals><goal>test</goal></goals>", None),
+        (switch("true"), switch("true") + "<goals><goal>test</goal></goals>", None),
+    ],
+)
+def test_surefire_executions_are_independent(tmp_path, primary, extra, expected):
+    body = (
+        "<executions>"
+        f"<execution><id>default-test</id>{primary}</execution>"
+        f"<execution><id>extra</id>{extra}</execution>"
+        "</executions>"
+    )
+    assert plan(tmp_path, plugin("surefire", body)).test == expected
+
+
+@pytest.mark.parametrize("disabled", [switch("true"), "<phase>none</phase>"])
+@pytest.mark.parametrize("complete", [False, True])
+def test_disabled_failsafe_execution_neither_supplies_nor_cancels_goals(
+    tmp_path, disabled, complete
+):
+    body = IT if complete else IT.replace("<goal>verify</goal>", "")
+    body = body.replace(
+        "</executions>",
+        f"<execution><id>extra</id>{disabled}<goals><goal>verify</goal></goals>"
+        "</execution></executions>",
+    )
+    assert plan(tmp_path, plugin("failsafe", body)).test == (
+        "verify" if complete else "test"
+    )
+
+
+@pytest.mark.parametrize(
+    ("kind", "goal", "expected"),
+    [("surefire", "test", "test"), ("failsafe", "verify", "verify")],
+)
+@pytest.mark.parametrize("inactive", ["none", "no-goal"])
+def test_unbound_execution_needs_no_switch_resolution(
+    tmp_path, kind, goal, expected, inactive
+):
+    body = IT if kind == "failsafe" else "<executions></executions>"
+    binding = (
+        f"<phase>none</phase><goals><goal>{goal}</goal></goals>"
+        if inactive == "none"
+        else ""
+    )
+    body = body.replace(
+        "</executions>",
+        f"<execution><id>unused</id>{binding}{switch('${external.skip}')}</execution></executions>",
+    )
+    assert plan(tmp_path, plugin(kind, body)).test == expected

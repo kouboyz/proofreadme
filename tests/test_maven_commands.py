@@ -110,6 +110,33 @@ def test_no_test_recipe_on_skip_or_unknown(tmp_path, extra):
     assert {r.section for r in audit.guidance.commands} == {"build"}
 
 
+@pytest.mark.parametrize(
+    ("default_phase", "skip_named", "expected"),
+    [
+        ("test", "true", shell("mvn test")),
+        ("none", "false", shell("mvn test")),
+        ("none", "true", "未確認です。"),
+    ],
+    ids=["default-only", "named-only", "both-disabled"],
+)
+def test_surefire_test_step_if_any_execution_is_enabled(
+    tmp_path, default_phase, skip_named, expected
+):
+    project = sample(
+        tmp_path / "source",
+        f"""<build><plugins><plugin><artifactId>maven-surefire-plugin</artifactId>
+        <executions>
+          <execution><id>default-test</id><phase>{default_phase}</phase></execution>
+          <execution><id>extra</id><phase>test</phase><goals><goal>test</goal></goals>
+            <configuration><skipTests>{skip_named}</skipTests></configuration>
+          </execution>
+        </executions></plugin></plugins></build>""",
+    )
+    audit, bodies = render(project)
+    assert bodies["test"] == expected
+    assert "test" in audit.missing and not audit.guidance.executions
+
+
 def test_dependency_does_not_imply_tests_but_bound_surefire_supplies_a_step(tmp_path):
     project = sample(tmp_path / "a", package="")
     shutil.rmtree(project / "src/test")

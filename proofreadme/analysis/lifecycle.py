@@ -163,9 +163,8 @@ def lifecycle_build(build: Element) -> bool:
 
 @dataclass
 class _Bindings:
-    unit: bool = True
+    unit: bool = False
     surefire: bool = False
-    integration: bool = True
     run: bool = False
     verify: bool = False
 
@@ -273,6 +272,13 @@ class _Execution:
     phase: str | None = None
     goals: set[str] = factory(default_factory=set)
 
+    def applicable(self, kind: str) -> bool:
+        if kind == "surefire":
+            return self.phase in {None, "test"} and "test" in self.goals
+        if self.phase is not None and self.goals != {self.phase}:
+            return False
+        return bool(self.goals & {"integration-test", "verify"})
+
 
 def _bindings(project: Project, plugins, sources: list[LifecycleSource]) -> _Bindings:
     from .maven import compiler_inherited, field
@@ -282,7 +288,9 @@ def _bindings(project: Project, plugins, sources: list[LifecycleSource]) -> _Bin
     active = {kind for _, _, managed, kind, _ in plugins if not managed}
     state = _Bindings(surefire="surefire" in active)
     defaults = {"surefire": {}, "failsafe": {}}
-    executions = {("surefire", "default-test"): _Execution()}
+    # Only the standard execution has an implicit test goal. Extra executions
+    # need a goal of their own and cannot disable another execution by ID.
+    executions = {("surefire", "default-test"): _Execution(goals={"test"})}
     blocked = set()
     # Preserve child-before-parent and active-profile-before-base order within
     # each source. Even an inherited active plugin precedes managed defaults.
@@ -326,9 +334,12 @@ def _bindings(project: Project, plugins, sources: list[LifecycleSource]) -> _Bin
     if "maven.test.skip" in project.properties and _flag(
         "${maven.test.skip}", project, sources
     ):
-        state.unit = state.integration = False
         return state
     for (kind, _), binding in executions.items():
+        # An unbound execution cannot affect other executions, even when
+        # its private switches refer to unavailable properties.
+        if not binding.applicable(kind):
+            continue
         # The execution's settings are more specific than plugin-wide settings.
         parameters = defaults[kind] | binding.switches
         for parameter, prop in PROPERTIES.items():
@@ -336,21 +347,11 @@ def _bindings(project: Project, plugins, sources: list[LifecycleSource]) -> _Bin
                 kind == "failsafe" or parameter != "skipITs"
             ):
                 parameters.setdefault(parameter, "${" + prop + "}")
-        skipped = any(_flag(value, project, sources) for value in parameters.values())
-        phase = binding.phase
-        if kind == "surefire":
-            if skipped or phase not in {None, "test"}:
-                state.unit = False
+        if any(_flag(value, project, sources) for value in parameters.values()):
             continue
-        if (
-            skipped
-            or phase is not None
-            and (
-                phase not in {"integration-test", "verify"}
-                or any(phase != goal for goal in binding.goals)
-            )
-        ):
-            state.integration = False
+        if kind == "surefire":
+            state.unit = True
+            continue
         state.run |= "integration-test" in binding.goals
         state.verify |= "verify" in binding.goals
     return state
@@ -426,7 +427,7 @@ def lifecycle(project: Project, snapshot: Snapshot) -> Lifecycle | None:
         flags = _bindings(project, plugins, sources)
     except ValueError:
         return result(reason="unresolved_tests")
-    if flags.integration and flags.run and flags.verify:
+    if flags.run and flags.verify:
         return result(test="verify", explicit_test=True)
     if flags.unit:
         return result(test="test", explicit_test=flags.surefire)
