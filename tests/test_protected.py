@@ -5,7 +5,7 @@ import json
 import pytest
 
 from proofreadme.analysis import analyze
-from proofreadme.generation import generate, render
+from proofreadme.generation import generate_baseline, render
 from proofreadme.generation.selection import prepare
 from proofreadme.generation.staged import choose_features
 from proofreadme.generation_report import check_accounting
@@ -73,7 +73,7 @@ def test_no_selection_under_cap(tmp_path, method, n):
     audit, plan = select(store, method, model=model)
     assert not model.requests and not plan.calls and not plan.protected
     assert plan.selected == list(range(1, n + 1))
-    assert (audit, render(store, audit)) == generate(store)
+    assert (audit, render(store, audit)) == generate_baseline(store)
     assert select(store, method, replay=plan) == (audit, plan)
 
 
@@ -85,7 +85,7 @@ def test_partial_protection_and_multiple_reasons_once(tmp_path):
         assert [(p.id, p.reason) for p in plan.protected] == [(4, "package_type")]
         assert [(ids, n) for ids, n, *_ in model.requests] == [([1, 2, 3, 5, 6], 4)]
         assert plan.selected == [2, 3, 4, 5, 6] and plan.levels == [plan.selected]
-        assert audit.sections.overview == generate(store)[0].sections.overview
+        assert audit.sections.overview == generate_baseline(store)[0].sections.overview
         check_accounting(store, audit)
         assert select(store, method, replay=plan) == (audit, plan)
 
@@ -172,7 +172,7 @@ def test_bad_remaining_ids_retried_then_fixed(tmp_path, bad, code):
     audit, plan = select(store, model=model)
     assert [c.error for c in plan.calls] == [code] * 3
     assert plan.fallback == "retry_limit" and plan.retries == 2
-    assert plan.selected == [1, 2, 3, 4, 5] and audit == generate(store)[0]
+    assert plan.selected == [1, 2, 3, 4, 5] and audit == generate_baseline(store)[0]
     assert select(store, replay=plan) == (audit, plan)
 
 
@@ -197,7 +197,7 @@ def test_protected_from_first_round_and_late_failure(tmp_path):
     model = Tail({1: "x", len(plan.calls) + 1: OSError("hidden")})
     fixed, failed = select(store, model=model)
     assert failed.fallback == "model_error" and failed.retries == 1
-    assert failed.levels == plan.levels[:-1] and fixed == generate(store)[0]
+    assert failed.levels == plan.levels[:-1] and fixed == generate_baseline(store)[0]
     assert "hidden" not in failed.model_dump_json()
     assert select(store, replay=failed) == (fixed, failed)
 
@@ -209,7 +209,7 @@ def test_unfit_final_request_is_not_sent(tmp_path):
     audit, plan = select(store, model=model)
     assert len(plan.protected) == 1
     assert not model.requests and plan.fallback == "input_budget"
-    assert audit == generate(store)[0]
+    assert audit == generate_baseline(store)[0]
     assert select(store, replay=plan) == (audit, plan)
 
 

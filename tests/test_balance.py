@@ -8,7 +8,7 @@ from test_protected import Tail, fixture, types
 from test_supplement import jobs, run
 
 from proofreadme.analysis import analyze
-from proofreadme.generation import generate
+from proofreadme.generation import generate_baseline
 from proofreadme.generation.selection import prepare
 
 METHODS = ("job_balance", "read_balance", "update_balance")
@@ -54,7 +54,10 @@ def test_failures_do_not_balance(tmp_path, method):
     ):
         audit, p = run(store, method, model=Tail(replies))
         assert p.balance is None and p.fallback
-        assert audit == generate(store)[0] and "private" not in p.model_dump_json()
+        assert (
+            audit == generate_baseline(store)[0]
+            and "private" not in p.model_dump_json()
+        )
         assert run(store, method, replay=p) == (audit, p)
 
 
@@ -151,7 +154,7 @@ def test_large_budget_and_fallback_match_e3(tmp_path, monkeypatch):
     assert (
         p.fallback == "input_budget"
         and p.balance is None
-        and audit == generate(store)[0]
+        and audit == generate_baseline(store)[0]
     )
 
 

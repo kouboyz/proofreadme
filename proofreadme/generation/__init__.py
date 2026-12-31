@@ -6,12 +6,18 @@ from pathlib import Path
 from ..analysis.evidence import EvidenceStore
 from .contract import Audit
 from .render import render
-from .selection import select
+from .selection import fixed, prepare, select
 from .templates import Preview
 
 
 def generate(store: EvidenceStore) -> tuple[Audit, dict[str, str]]:
     audit = select(store)
+    return audit, render(store, audit)
+
+
+def generate_baseline(store: EvidenceStore) -> tuple[Audit, dict[str, str]]:
+    """Replay the frozen rules-1 / ja-1 experiments."""
+    audit = fixed(store, prepare(store), baseline=True)
     return audit, render(store, audit)
 
 

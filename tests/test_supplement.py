@@ -6,7 +6,7 @@ import pytest
 from test_protected import Tail, fixture, types
 
 from proofreadme.analysis import analyze
-from proofreadme.generation import generate, render
+from proofreadme.generation import generate_baseline, render
 from proofreadme.generation.selection import prepare
 from proofreadme.generation.staged import choose_features
 
@@ -41,7 +41,7 @@ def test_small_or_already_chosen(tmp_path, method, size):
     assert not plan.changes
     if size <= 5:
         assert not model.requests and not plan.protected
-        assert (audit, render(store, audit)) == generate(store)
+        assert (audit, render(store, audit)) == generate_baseline(store)
     else:
         assert [p.id for p in plan.protected] == [4]
         assert model.requests[0][:2] == ([1, 2, 3, 4, 5, 6], 5)
@@ -169,7 +169,10 @@ def test_failure_abandons_all_replacements(tmp_path, method):
     ]:
         audit, plan = run(store, method, model=Tail(replies))
         assert plan.fallback == code and not plan.changes
-        assert audit == generate(store)[0] and "hidden" not in plan.model_dump_json()
+        assert (
+            audit == generate_baseline(store)[0]
+            and "hidden" not in plan.model_dump_json()
+        )
         assert run(store, method, replay=plan) == (audit, plan)
 
 
