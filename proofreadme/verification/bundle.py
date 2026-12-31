@@ -8,6 +8,7 @@ from ..analysis.evidence import EvidenceStore
 from ..generation.ai import SelectionAudit
 from ..generation.contract import Audit
 from ..models import unique_keys
+from .binding import BoundAudit
 
 LIMIT = 16 * 1024 * 1024
 
@@ -50,9 +51,10 @@ def read_bundle(root: Path, store: EvidenceStore) -> tuple[Audit, dict[str, str]
         if EvidenceStore.model_validate(evidence) != store:
             raise ValueError("stale evidence")
     raw = json.loads(files.pop("audit.json", ""), object_pairs_hook=unique_keys)
-    kind = (
-        SelectionAudit
-        if isinstance(raw, dict) and raw.get("policy_version") == "ai-1"
-        else Audit
-    )
+    kind = Audit
+    if isinstance(raw, dict):
+        if "context_digest" in raw:
+            kind = BoundAudit
+        elif raw.get("policy_version") == "ai-1":
+            kind = SelectionAudit
     return kind.model_validate(raw), files

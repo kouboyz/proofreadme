@@ -37,6 +37,29 @@
 正常例だけが通れば文書違反と記録します。起動失敗や時間超過も含め、失敗した検査が
 正常例の成功で合格に変わることはありません。対象の内容やツールの出力は診断に含めません。
 
+## 取得記録と保存物の照合
+
+標準の `generate --repo … --context …` は外部の取得記録と再走査結果を照合し、
+`target.repository` を README の見出し、監査、Evidence Store に使います。
+取得記録が矛盾する場合は終了コード 2 で停止し、出力先を作りません。
+`execution` が `null` なら、対象内の実行記録を `unverified_run` として除外します。
+実行証跡があってもスキップを除くテスト実行数が 0 なら、テスト実績は未確認です。
+`--evidence`、`--template`、`--ai`、`--replay` と `generate --context` は併用できません。
+
+`verify-readme` のレポートは `version: "2"` です。`generate --context` と
+`verify-readme --save-dir` は、取得記録全体を正規化した JSON の SHA-256 を
+`audit.json` の `context_digest` に保存します。`--from-dir` で再検証する際は
+管理側の取得記録を別途読み、再計算した値と比較します。対象・取得記録・実行証跡の
+コミットやプロファイルを一緒に差し替えても、保存時と異なれば `context_mismatch` で停止します。
+ハッシュ単独では取得元の真正性や、取得記録と監査の両方が改変されていないことを保証できません。
+
+取得記録を指定しない従来のプレビューや旧版の監査にはこの値がありません。
+CLI は `missing_context_binding` で拒否します。元のソースと信頼できる取得記録から
+[新しい保存先へ再生成](../development.md#取得記録を指定して生成と検証を行う)してください。
+Python から同じ検査を行う場合は `run_verification(..., bind_context=True)` を指定します。
+既存の評価用 API は従来の監査とレポート版 1 を再現できます。版 2 の監査を渡すと
+取得記録を必ず照合します。[公開条件 v0](publication-policy.md) は共通です。
+
 ## JavaとMavenの根拠を確認する
 
 Springの `@GetMapping` と同じ名前の独自アノテーションが同じパッケージにある場合、

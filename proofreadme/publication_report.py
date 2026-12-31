@@ -10,7 +10,7 @@ from .analysis_report import AnalysisManifest
 from .publication import Decision, Section, decide
 from .report import InputError, load
 from .verification import Result, run_verification
-from .verification.binding import load_context
+from .verification.binding import BoundAudit, load_context
 from .verification.checks import Checks
 
 STATES = {"verified": "PASS", "missing": "MISSING", "contradiction": "FAIL"}
@@ -23,7 +23,7 @@ def consistent(result: Result) -> bool:
     if not (
         store
         and audit
-        and report.get("version") == "1"
+        and report.get("version") == ("2" if isinstance(audit, BoundAudit) else "1")
         and isinstance(attempts, list)
         and 1 <= len(attempts) <= 2
         and isinstance(attempts[-1], dict)
@@ -44,6 +44,10 @@ def consistent(result: Result) -> bool:
         and store.repository == audit.repository == result.context.target.repository
         and store.snapshot == audit.snapshot == result.context.target.snapshot
         and report.get("context_digest") == digest(result.context.model_dump())
+        and (
+            not isinstance(audit, BoundAudit)
+            or audit.context_digest == report["context_digest"]
+        )
         and report.get("store_digest") == digest(store.model_dump())
         and report.get("output_digest") == digest([result.files, audit.model_dump()])
     )

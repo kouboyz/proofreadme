@@ -1546,7 +1546,8 @@ cp -R fixtures/analysis/reactor/source "$work/sample"
 )
 ```
 
-論理名は `local` です。従来の `analyze` と `generate --evidence … --output-dir …` でも
+取得記録を指定しない場合の論理名は `local` です。
+従来の `analyze` と `generate --evidence … --output-dir …` でも
 同じREADME、バッジ、監査を作れます。`--evidence` と `--repo` は排他です。
 生成は未解決なしで終了コード0、未解決があっても保存できれば1、引数・入出力エラーで2です。
 根拠不足で未確認の欄があっても0になることがあります。公開判定は別の検査です。
@@ -1560,6 +1561,66 @@ cp -R fixtures/analysis/reactor/source "$work/sample"
 uv run --offline pytest tests/test_maven_profiles.py \
   tests/test_long_relationships.py tests/test_syntax.py
 ```
+
+### 取得記録を指定して生成と検証を行う
+
+Proofreadme のルートで、[構文検査ツール](#markdownと図の検査)の準備後に実行します。
+次は合成 `reactor` の[固定済みの取得記録](fixtures/verification/reactor.json)を使います。
+論理名は `demo-reactor`、対象コミットは `0597041` です。対象のビルドは行いません。
+
+```sh
+export UV_OFFLINE=1
+work=$(cd "$(mktemp -d)" && pwd -P)
+repo=fixtures/analysis/reactor/source
+uv run python - "$work" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+ctx = json.loads(Path("fixtures/verification/reactor.json").read_bytes())
+for key in ("target", "source"):
+    ctx[key]["repository"] = "demo-reactor"
+(out / "without.json").write_text(json.dumps(ctx))
+ctx["execution"] = {
+    "target": ctx["target"],
+    "module": "api",
+    "run_id": "web-verify-12",
+    "ci_sha256": "280a2222c8ff69be6a408eff16966aae502683e91d6a837cf0b54dd8d64e4049",
+}
+(out / "with.json").write_text(json.dumps(ctx))
+PY
+for name in without with; do
+  uv run python -m proofreadme generate --repo "$repo" \
+    --context "$work/$name.json" --output-dir "$work/$name"
+  uv run python -m proofreadme verify-readme --repo "$repo" \
+    --context "$work/$name.json" --from-dir "$work/$name" \
+    --output "$work/$name-report.json"
+done
+uv run python - "$work" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+work = Path(sys.argv[1])
+for name, expected in (("without", "PARTIAL"), ("with", "COMPLETE")):
+    report = json.loads((work / f"{name}-report.json").read_bytes())
+    decision = report["publication"]["decision"]
+    print(name, decision, report["issues"])
+    assert decision == expected
+PY
+uv run pytest tests/test_generation_context.py tests/test_single.py \
+  tests/test_verification.py tests/test_publication_report.py tests/test_publication.py
+```
+
+`without` は実行証跡がなく、ビルドとテストを未確認にします。`with` が示すのは
+`api` でテストを 3 件実行したことだけで、ほかのモジュールの実績は確認できません。
+両方とも検証の終了コードは 0 です。`COMPLETE` でも反映前の追加確認が必要です。
+
+この例の実行 ID と SHA-256 は合成データ専用です。実運用では取得側が対象と取得記録を照合し、
+信頼する CI から実行証跡を受け取ります。対象内のファイルから実行証跡を自動作成しないでください。
+旧版の保存物を再検証するときは、[取得記録の照合方法](docs/verification.md#取得記録と保存物の照合)
+に従って新しいディレクトリに再生成してください。
 
 [READMEに戻る](README.md)
 

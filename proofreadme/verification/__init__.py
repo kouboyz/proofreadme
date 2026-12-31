@@ -10,7 +10,7 @@ from ..generation import Audit, render
 from ..generation.ai import Model, choose
 from ..generation.selection import prepare
 from ..generation.validation import check_inputs
-from .binding import Context, matches, trace
+from .binding import BoundAudit, Context, matches, trace
 from .bundle import read_bundle
 from .checks import Checks, check_bundle, check_execution, selection
 from .syntax import SyntaxTools
@@ -39,6 +39,7 @@ def run_verification(
     repo: Path,
     context: Context,
     *,
+    bind_context: bool = False,
     model: Model | None = None,
     from_dir: Path | None = None,
     parent_cache: Path | None = None,
@@ -46,8 +47,8 @@ def run_verification(
     tools_dir: Path | None = None,
 ) -> Result:
     """Reanalyse and regenerate once at most. A saved bundle is read-only."""
-    if model is not None and from_dir is not None:
-        raise ValueError("cannot resample during verification")
+    if model is not None and (bind_context or from_dir is not None):
+        raise ValueError("cannot resample a saved or bound selection")
     tools = SyntaxTools(node, tools_dir, (repo, from_dir) if from_dir else (repo,))
     attempts = []
     failures = []
@@ -75,6 +76,7 @@ def run_verification(
                 check_inputs(store)
                 if from_dir is not None:
                     audit, files = read_bundle(from_dir, store)
+                    bind_context = bind_context or isinstance(audit, BoundAudit)
                     omit_run = context.execution is None and any(
                         e.reason == "unverified_run" for e in audit.excluded
                     )
@@ -85,9 +87,17 @@ def run_verification(
                         )
                         fallback = choice.policy_version == "rules-1"
                     audit = selection(store, choice, omit_run)
+                    if bind_context:
+                        audit = context.bind(audit)
                     files = render(store, audit)
                 check_bundle(
-                    store, audit, files, checks, omit_run=omit_run, tools=tools
+                    store,
+                    audit,
+                    files,
+                    checks,
+                    context=context if bind_context else None,
+                    tools=tools,
+                    omit_run=omit_run,
                 )
                 check_execution(
                     store,
@@ -114,7 +124,7 @@ def run_verification(
 
     accepted = final != "blocked"
     report = {
-        "version": "1",
+        "version": "2" if bind_context else "1",
         "context_digest": digest(context.model_dump()),
         "store_digest": digest(store.model_dump()) if accepted and store else None,
         "policy_version": audit.policy_version if accepted and audit else None,

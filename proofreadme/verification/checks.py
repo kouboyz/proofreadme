@@ -8,6 +8,7 @@ from ..generation.ai import SelectionAudit, reconstruct
 from ..generation.contract import FEATURE_LIMIT, Audit, Sections
 from ..generation.render import HEADINGS, sensitive_output
 from ..generation.selection import exclude, fixed, prepare
+from .binding import BoundAudit, Context
 from .claims import read_claims
 from .syntax import SyntaxTools, check_syntax
 
@@ -59,10 +60,20 @@ def check_bundle(
     files: dict[str, str],
     result: Checks,
     *,
+    context: Context | None,
     omit_run: bool,
     tools: SyntaxTools,
 ) -> None:
     expected = selection(store, audit, omit_run)
+    if context is not None:
+        if not isinstance(audit, BoundAudit):
+            result.fail("missing_context_binding")
+            return
+        expected = context.bind(expected)
+        if audit.context_digest != expected.context_digest:
+            result.snapshot_matches = False
+            result.fail("context_mismatch")
+            return
     if audit != expected:
         result.fail("invalid_audit")
         return
