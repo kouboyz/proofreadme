@@ -1933,7 +1933,47 @@ cmp "$work/first/README.md" "$work/again/README.md"
 出典の取り違え、`unsupported_text` は時刻の追加や操作の変更を含む不一致です。
 拒否した文は保存せず、固定文または未確認に戻します。再描画は元のソースを再解析し、
 選定履歴と承認済みの案を照合します。対象の移動や書式変更の後は新しく生成してください。
-プレビューは公開判定v0の完全版にはなりません。
+取得記録なしのプレビューは公開判定の対象外です。
+
+### 取得記録付き AI 提案の再検証
+
+この開発版では標準書式で `generate --context ... --ai` を併用すると、
+直接のプレビューとは別の監査形式 `verified-ai-1` を作れます。生成時の AI 設定と
+送信先を事前に確認してください。生成しただけでは公開可否は未評価です。
+次は管理側の取得記録を `$ctx`、読み取り専用のソースを `$source` とした例です。
+
+```sh
+work=$(mktemp -d)
+set -- --context "$ctx" --repo "$source"
+uv run --offline proofreadme generate "$@" --ai --output-dir "$work/proposal" \
+  > "$work/generation.json"
+digest=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["ai_digest"])' \
+  < "$work/generation.json")
+uv run --offline proofreadme verify-readme "$@" --from-dir "$work/proposal" \
+  --ai-digest "$digest" --output "$work/verified.json"
+```
+
+最初の `--offline` は uv の依存取得を抑止します。`generate --ai` 自体は指定したモデルに
+接続します。検証ではモデルを呼ばず、検証機に推論用の認証情報も必要ありません。
+`ai_digest` は生成時の監査 JSON の SHA-256 です。生成時に信頼できる場所へ別途保存し、
+検証対象から取り直さないでください。レビュー文やレポートも検証ディレクトリの外に置きます。
+
+1. 対象 SHA、取得元、CI、解析条件と候補集合を再照合し、保存した選択要求と応答 ID を再生します。
+   種類別の件数、保護対象、モジュール掲載数が固定版の要件を満たさない選定は固定版に戻します。
+2. 標準の概要と主要機能について、出典と許可された文面を再構成します。
+   裏付けられない文は生成時に除き、理由を生成結果の `rejected` に残します。
+   保存物に紛れ込んだ文は再検証で拒否します。
+3. 組み直した全文、図、画像、指定があれば手書き領域を再検証し、
+   静的版と同じ公開条件を適用します。採点や保存済み判定は使いません。
+
+旧プレビューの `--replay` と `--reuse-selection` はこの形式に変換しません。
+独自書式には対応しません。実モデルを使わない再現には次の検査を実行します。
+
+```sh
+uv run --offline pytest -q tests/test_verified_ai.py tests/test_verification.py \
+  tests/test_fault_injection.py tests/test_publication.py \
+  tests/test_publication_report.py tests/test_generation_context.py
+```
 
 ## Phase 7fの再現手順
 

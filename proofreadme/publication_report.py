@@ -10,6 +10,7 @@ from .analysis_report import AnalysisManifest
 from .publication import Decision, Section, decide
 from .report import InputError, load
 from .verification import Result, output_digest, run_verification
+from .verification.ai import ProposedAudit, pin
 from .verification.binding import BoundAudit, load_context
 from .verification.checks import Checks
 
@@ -82,7 +83,14 @@ def policy_input(result: Result) -> dict:
         and audit.policy_version == report.get("policy_version")
         and (
             (
-                audit.policy_version == "rules-2"
+                (
+                    audit.policy_version == "rules-2"
+                    or (
+                        isinstance(audit, ProposedAudit)
+                        and audit.policy_version == "verified-ai-1"
+                        and report.get("ai_digest") == pin(audit)
+                    )
+                )
                 and audit.template_version == "ja-2"
                 and audit.module_coverage is not None
                 and audit.module_coverage.model_dump() == report.get("module_coverage")

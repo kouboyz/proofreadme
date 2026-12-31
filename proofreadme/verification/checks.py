@@ -8,6 +8,8 @@ from ..generation.ai import SelectionAudit, reconstruct
 from ..generation.contract import FEATURE_LIMIT, Audit, Sections
 from ..generation.render import HEADINGS, sensitive_output
 from ..generation.selection import exclude, fixed, prepare
+from .ai import ProposedAudit
+from .ai import reconstruct as reconstruct_proposal
 from .binding import BoundAudit, Context
 from .claims import read_claims
 from .syntax import SyntaxTools, check_syntax
@@ -38,6 +40,7 @@ def selection(
     omit_run: bool,
     *,
     baseline: bool = False,
+    order: list[int] | None = None,
 ) -> Audit:
     pool = prepare(store)
     if omit_run:
@@ -49,7 +52,7 @@ def selection(
                 pool.excluded.append(exclude(f, "unverified_run"))
     if isinstance(choice, SelectionAudit):
         return reconstruct(store, pool, choice.mode, choice.selected)
-    return fixed(store, pool, baseline=baseline)
+    return fixed(store, pool, baseline=baseline, order=order)
 
 
 def sections(markdown: str) -> dict[str, str]:
@@ -71,12 +74,22 @@ def check_bundle(
     tools: SyntaxTools,
     baseline: bool = False,
 ) -> None:
-    expected = selection(store, audit, omit_run, baseline=baseline)
+    replacements = None
+    if isinstance(audit, ProposedAudit):
+        if context is None or baseline:
+            result.fail("missing_context_binding")
+            return
+        expected, replacements, _ = reconstruct_proposal(
+            store, context, audit.plan, audit.proposal
+        )
+    else:
+        expected = selection(store, audit, omit_run, baseline=baseline)
     if context is not None:
         if not isinstance(audit, BoundAudit):
             result.fail("missing_context_binding")
             return
-        expected = context.bind(expected)
+        if not isinstance(expected, ProposedAudit):
+            expected = context.bind(expected)
         if audit.context_digest != expected.context_digest:
             result.snapshot_matches = False
             result.fail("context_mismatch")
@@ -89,7 +102,11 @@ def check_bundle(
         if size <= FEATURE_LIMIT and len(audit.sections.features) != size:
             result.fail("incomplete_features")
             return
-    canonical = render(store, expected)
+    canonical = (
+        render(store, expected, replacements=replacements)
+        if replacements is not None
+        else render(store, expected)
+    )
     if set(files) != set(canonical):
         result.fail("change_scope")
         return

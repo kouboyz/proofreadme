@@ -44,7 +44,9 @@
 取得記録が矛盾する場合は終了コード 2 で停止し、出力先を作りません。
 `execution` が `null` なら、対象内の実行記録を `unverified_run` として除外します。
 実行証跡があってもスキップを除くテスト実行数が 0 なら、テスト実績は未確認です。
-`--evidence`、`--template`、`--ai`、`--replay` と `generate --context` は併用できません。
+`--evidence`、`--template`、`--replay` と `generate --context` は併用できません。
+`--ai` 併用時だけ[取得記録付き AI 提案](../development.md#取得記録付き-ai-提案の再検証)を作り、
+外部に保持した生成時の `--ai-digest` を要求します。
 
 `verify-readme` のレポートは `version: "2"` です。`generate --context` と
 `verify-readme --save-dir` は、取得記録全体を正規化した JSON の SHA-256 を
@@ -53,7 +55,8 @@
 コミットやプロファイルを一緒に差し替えても、保存時と異なれば `context_mismatch` で停止します。
 ハッシュ単独では取得元の真正性や、取得記録と監査の両方が改変されていないことを保証できません。
 
-公開候補を検証する `verify-readme` は `rules-2` と `ja-2` の組み合わせを要求します。
+静的版を検証する `verify-readme` は `rules-2` と `ja-2` の組み合わせを要求します。
+取得記録付きの AI 版では `verified-ai-1` と `ja-2` を使います。
 選定と[モジュール別の掲載状態](generation.md#モジュールの選定と掲載率)を再計算し、
 索引の全モジュール名とリンク先を入力の目録に照合します。
 レポートの `module_coverage` は検査を通過した監査と同じ値になり、停止時は `null` になります。
