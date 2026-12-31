@@ -245,3 +245,59 @@ def test_many_test_modules_keep_one_copyable_command(tmp_path):
     assert not read_claims(body, store, audit, files)
     body["test"] = body["test"].replace("\\\n", "\n")
     assert read_claims(body, store, audit, files) == {"test"}
+
+
+@pytest.mark.parametrize(
+    ("plugin", "managed", "activated", "expected"),
+    [
+        ("surefire", False, True, "test"),
+        ("surefire", True, True, "test"),
+        ("surefire", False, False, None),
+        ("failsafe", True, True, "verify"),
+        ("failsafe", True, False, "test"),
+    ],
+)
+def test_inherited_test_instructions_without_execution(
+    tmp_path, syntax, plugin, managed, activated, expected
+):
+    source = shutil.copytree(SOURCE, tmp_path / "source")
+
+    def declare(path, config, management=False):
+        pom = path / "pom.xml"
+        plugins = (
+            f"<plugins><plugin><artifactId>maven-{plugin}-plugin</artifactId>"
+            f"{config}</plugin></plugins>"
+        )
+        if management:
+            plugins = f"<pluginManagement>{plugins}</pluginManagement>"
+        pom.write_text(
+            pom.read_text().replace("</project>", f"<build>{plugins}</build></project>")
+        )
+
+    if plugin == "surefire":
+        parent = "<configuration><skipTests>true</skipTests></configuration>"
+        child = "<configuration><skipTests>false</skipTests></configuration>"
+    else:
+        parent = (
+            "<executions><execution><id>it</id><goals><goal>integration-test</goal>"
+            "<goal>verify</goal></goals></execution></executions>"
+        )
+        child = ""
+    declare(source, parent, managed)
+    if activated:
+        declare(source / "api", child)
+    ctx = context(source)
+    ctx.execution = None
+    record = tmp_path / "context.json"
+    record.write_text(ctx.model_dump_json())
+    folder = tmp_path / "out"
+    run(source, folder, context=record)
+    body = (
+        sections((folder / "README.md").read_text())["test"].split("\n", 1)[1].strip()
+    )
+    assert body == (
+        shell(f"mvn -pl api -am {expected}") if expected else "未確認です。"
+    )
+    checked = run_verification(source, ctx, from_dir=folder)
+    assert publication(checked)["decision"] == "PARTIAL"
+    assert not checked.report["executed_tests"]

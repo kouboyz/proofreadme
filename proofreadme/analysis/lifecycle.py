@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from dataclasses import field as factory
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import Field, model_validator
@@ -20,7 +21,11 @@ if TYPE_CHECKING:
 GROUP = "org.apache.maven.plugins"
 PLUGINS = {"maven-surefire-plugin": "surefire", "maven-failsafe-plugin": "failsafe"}
 SKIPS = {"skip", "skipTests", "skipExec", "skipITs"}
-PROPERTIES = ("maven.test.skip", "maven.test.skip.exec", "skipTests", "skipITs")
+PROPERTIES = {
+    "skipExec": "maven.test.skip.exec",
+    "skipTests": "skipTests",
+    "skipITs": "skipITs",
+}
 SourceKind = Literal[
     "packaging", "default_jar", "profile", "property", "surefire", "failsafe"
 ]
@@ -187,7 +192,8 @@ def _flag(value: str, project: Project, sources: list[LifecycleSource]) -> bool:
     raise ValueError("ambiguous test switch")
 
 
-def _configuration(node, kind, project, state, sources):
+def _configuration(node: Element, values: dict[str, str]) -> None:
+    """Merge individual switches in precedence order before resolving references."""
     from .maven import field, local_name
 
     configs = node.findall("configuration")
@@ -203,11 +209,7 @@ def _configuration(node, kind, project, state, sources):
                 continue
             if config.find(key).attrib:
                 raise ValueError("unsupported switch")
-            if _flag(field(config, key), project, sources):
-                if kind == "surefire":
-                    state.unit = False
-                else:
-                    state.integration = False
+            values.setdefault(key, field(config, key))
 
 
 def _plugins(project: Project, packaging: str):
@@ -219,7 +221,7 @@ def _plugins(project: Project, packaging: str):
     # definition of the same key it received from a more distant ancestor.
     blocked = set()
     for owner in project.lineage():
-        for profile, layer in owner.profiles.layers(owner.xml):
+        for profile, layer in reversed(list(owner.profiles.layers(owner.xml))):
             for path in paths:
                 if len(layer.findall(path)) > 1:
                     raise ValueError("duplicate plugin list")
@@ -265,26 +267,34 @@ def _check_package(plugin: Element, packaging: str) -> None:
             raise ValueError("disabled packaging")
 
 
+@dataclass
+class _Execution:
+    switches: dict[str, str] = factory(default_factory=dict)
+    phase: str | None = None
+    goals: set[str] = factory(default_factory=set)
+
+
 def _bindings(project: Project, plugins, sources: list[LifecycleSource]) -> _Bindings:
     from .maven import compiler_inherited, field
 
-    state = _Bindings()
-    for key in PROPERTIES:
-        if key in project.properties and _flag("${" + key + "}", project, sources):
-            if key != "skipITs":
-                state.unit = False
-            state.integration = False
-
+    # Surefire is bound by the standard lifecycle. Failsafe management is
+    # effective only when an active plugin declaration selects that plugin.
+    active = {kind for _, _, managed, kind, _ in plugins if not managed}
+    state = _Bindings(surefire="surefire" in active)
+    defaults = {"surefire": {}, "failsafe": {}}
+    executions = {("surefire", "default-test"): _Execution()}
     blocked = set()
-    for owner, profile, managed, kind, plugin in plugins:
+    # Preserve child-before-parent and active-profile-before-base order within
+    # each source. Even an inherited active plugin precedes managed defaults.
+    for owner, profile, managed, kind, plugin in sorted(plugins, key=lambda p: p[2]):
+        if kind == "failsafe" and kind not in active:
+            continue
         sources.append(
             LifecycleSource(
                 file=owner.source.file, kind=kind, profile=profile, managed=managed
             )
         )
-        if kind == "surefire" and not managed:
-            state.surefire = True
-        _configuration(plugin, kind, project, state, sources)
+        _configuration(plugin, defaults[kind])
         seen = set()
         for execution in plugin.findall("executions/execution"):
             label = field(execution, "id", "default")
@@ -302,25 +312,47 @@ def _bindings(project: Project, plugins, sources: list[LifecycleSource]) -> _Bin
             ):
                 raise ValueError("ambiguous plugin execution")
             seen.add(label)
-            _configuration(execution, kind, project, state, sources)
-            phase = field(execution, "phase")
-            if kind == "surefire":
-                if phase and phase != "test":
-                    state.unit = False
-                continue
-            goals = {
+            binding = executions.setdefault((kind, label), _Execution())
+            _configuration(execution, binding.switches)
+            if binding.phase is None and execution.find("phase") is not None:
+                binding.phase = field(execution, "phase")
+            binding.goals.update(
                 (node.text or "").strip()
                 for node in execution.findall("goals/goal")
                 if not len(node)
-            }
-            if (phase and phase not in {"integration-test", "verify"}) or any(
-                phase and phase != goal for goal in goals
+            )
+
+    # This also affects compilation, independently of the two test plugins.
+    if "maven.test.skip" in project.properties and _flag(
+        "${maven.test.skip}", project, sources
+    ):
+        state.unit = state.integration = False
+        return state
+    for (kind, _), binding in executions.items():
+        # The execution's settings are more specific than plugin-wide settings.
+        parameters = defaults[kind] | binding.switches
+        for parameter, prop in PROPERTIES.items():
+            if prop in project.properties and (
+                kind == "failsafe" or parameter != "skipITs"
             ):
-                state.integration = False
-            # Managed executions alone do not bind Failsafe to the lifecycle.
-            if not managed:
-                state.run |= "integration-test" in goals
-                state.verify |= "verify" in goals
+                parameters.setdefault(parameter, "${" + prop + "}")
+        skipped = any(_flag(value, project, sources) for value in parameters.values())
+        phase = binding.phase
+        if kind == "surefire":
+            if skipped or phase not in {None, "test"}:
+                state.unit = False
+            continue
+        if (
+            skipped
+            or phase is not None
+            and (
+                phase not in {"integration-test", "verify"}
+                or any(phase != goal for goal in binding.goals)
+            )
+        ):
+            state.integration = False
+        state.run |= "integration-test" in binding.goals
+        state.verify |= "verify" in binding.goals
     return state
 
 

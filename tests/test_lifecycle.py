@@ -331,3 +331,132 @@ def test_nearer_plugin_boundary_cannot_restore_grandparent_goals(tmp_path, bound
     )
     result = plan(tmp_path, PARENT.replace("base", "middle"), module="middle/leaf")
     assert result.test != "verify" and not result.explicit_test
+
+
+def switch(value, key="skipTests"):
+    return f"<configuration><{key}>{value}</{key}></configuration>"
+
+
+def run_config(body, label="default-test"):
+    return f"<executions><execution><id>{label}</id>{body}</execution></executions>"
+
+
+@pytest.mark.parametrize("managed", [False, True])
+@pytest.mark.parametrize("execution", [False, True])
+@pytest.mark.parametrize(
+    ("inherited", "local", "expected"),
+    [
+        ("true", "false", "test"),
+        ("false", "true", None),
+        ("${env.UNSET}", "false", "test"),
+    ],
+)
+def test_nearest_switch_wins_before_interpolation(
+    tmp_path, managed, execution, inherited, local, expected
+):
+    def setting(value):
+        config = switch(value)
+        return run_config(config) if execution else config
+
+    pom(
+        tmp_path,
+        "<packaging>pom</packaging>"
+        + plugin("surefire", setting(inherited), managed=managed),
+        "base",
+    )
+    result = plan(tmp_path, PARENT + plugin("surefire", setting(local)), module="app")
+    assert result.test == expected
+    assert "UNSET" not in result.model_dump_json()
+
+
+def test_explicit_profile_overrides_base_plugin(tmp_path):
+    body = (
+        plugin("surefire", switch("true"))
+        + "<profiles><profile><id>dev</id>"
+        + plugin("surefire", switch("false"))
+        + "</profile></profiles>"
+    )
+    assert plan(tmp_path, body, profile="dev").test == "test"
+
+
+def test_execution_setting_precedes_plugin_and_preserves_other_switches(tmp_path):
+    body = switch("true") + run_config(switch("false"))
+    assert plan(tmp_path, plugin("surefire", body)).test == "test"
+    different_key = switch("true", "skip") + run_config(switch("false"))
+    assert plan(tmp_path, plugin("surefire", different_key)).test is None
+    different_id = switch("true") + run_config(switch("false"), "other")
+    assert plan(tmp_path, plugin("surefire", different_id)).test is None
+
+
+def test_explicit_plugin_settings_beat_management_defaults(tmp_path):
+    base = plugin("surefire", switch("true"), managed=True)
+    body = base.replace("</build>", "") + plugin(
+        "surefire", switch("false")
+    ).removeprefix("<build>")
+    assert plan(tmp_path, body).test == "test"
+
+
+@pytest.mark.parametrize("profile", [None, "dev"])
+def test_failsafe_management_needs_explicit_plugin_activation(tmp_path, profile):
+    pom(
+        tmp_path,
+        "<packaging>pom</packaging>" + plugin("failsafe", IT, managed=True),
+        "base",
+    )
+    inactive = plan(tmp_path, PARENT, module="client")
+    assert inactive.test != "verify" and not inactive.explicit_test
+    activation = plugin("failsafe")
+    if profile:
+        activation = f"<profiles><profile><id>dev</id>{activation}</profile></profiles>"
+    result = plan(tmp_path, PARENT + activation, module="client", profile=profile)
+    assert result.test == "verify" and result.explicit_test
+    assert [(s.file, s.managed) for s in result.sources if s.kind == "failsafe"] == [
+        ("client/pom.xml", False),
+        ("pom.xml", True),
+    ]
+
+
+@pytest.mark.parametrize(
+    "management",
+    [
+        "<inherited>false</inherited>" + IT,
+        IT.replace("<execution>", "<execution><inherited>false</inherited>"),
+        IT.replace("<execution>", "<execution><phase>none</phase>"),
+        IT.replace("<execution>", "<execution><phase>integration-test</phase>"),
+        IT.replace("<goal>verify</goal>", ""),
+        switch("true") + IT,
+    ],
+)
+def test_disabled_or_incomplete_managed_execution_does_not_bind_verify(
+    tmp_path, management
+):
+    pom(
+        tmp_path,
+        "<packaging>pom</packaging>" + plugin("failsafe", management, managed=True),
+        "base",
+    )
+    result = plan(tmp_path, PARENT + plugin("failsafe"), module="app")
+    assert result.test != "verify" and not result.explicit_test
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        (switch("false"), "verify"),
+        (switch("true"), "test"),
+        (switch("false") + "<phase>none</phase>", "test"),
+    ],
+)
+def test_active_execution_by_id_merges_managed_goals_and_overrides_defaults(
+    tmp_path, config, expected
+):
+    managed = IT.replace("<execution>", "<execution><id>probe</id>" + switch("true"))
+    pom(
+        tmp_path,
+        "<packaging>pom</packaging>" + plugin("failsafe", managed, managed=True),
+        "base",
+    )
+    result = plan(
+        tmp_path, PARENT + plugin("failsafe", run_config(config, "probe")), module="app"
+    )
+    assert result.test == expected
