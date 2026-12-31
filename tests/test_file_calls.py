@@ -87,3 +87,27 @@ def test_link_the_call_even_when_the_method_declaration_is_known(tmp_path):
     md = files["README.md"]
     assert "[`writeOutputFile`](./src/main/java/Export.java#L2)" in md
     assert not read_claims(sections(md), store, audit, files)
+
+
+def test_call_links_cannot_be_reused_across_modules(tmp_path):
+    for module, name in ((".", "readFile"), ("batch", "writeFile")):
+        root = tmp_path / module
+        java = root / "src/main/java/demo/Main.java"
+        java.parent.mkdir(parents=True)
+        (root / "pom.xml").write_text(
+            f"<project><modelVersion>4.0.0</modelVersion><groupId>demo</groupId>"
+            f"<artifactId>{root.name}</artifactId><version>1</version></project>"
+        )
+        java.write_text(
+            f"package demo; public class Main {{ void run() {{ {name}(); }} }}"
+        )
+    store = extract(scan(tmp_path))
+    assert not store.unresolved
+    audit, files = generate(store)
+    blocks = sections(files["README.md"])
+    assert not read_claims(blocks, store, audit, files)
+    first = "[`readFile`](./src/main/java/demo/Main.java#L1)"
+    second = "[`writeFile`](./batch/src/main/java/demo/Main.java#L1)"
+    assert first in blocks["features"] and second in blocks["features"]
+    blocks["features"] = blocks["features"].replace(second, first)
+    assert read_claims(blocks, store, audit, files) == {"features"}

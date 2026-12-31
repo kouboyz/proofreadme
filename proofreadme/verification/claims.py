@@ -16,7 +16,7 @@ from ..generation.draft import (
     technology_text,
 )
 from ..generation.flow import batch_feature, batch_summary, linked_batch
-from ..generation.render import UNKNOWN, feature
+from ..generation.render import UNKNOWN
 from .guidance import read_supplement
 
 EDGE = re.compile(r'    (m\d+)\["([^"]+)"\] -->\|"([^"]+)"\| (m\d+)\["([^"]+)"\]')
@@ -137,11 +137,26 @@ def main_details(body: str, flow: MainFlow) -> bool:
     )
 
 
-def feature_list(body: str, chosen: list[Fact], refs: dict[str, Evidence]) -> bool:
+def feature_list(
+    body: str,
+    chosen: list[Fact],
+    refs: dict[str, Evidence],
+    store: EvidenceStore | None,
+) -> bool:
     items = body.removeprefix("- ").split("\n- ")
     if not body.startswith("- ") or len(items) != len(chosen):
         return False
     for item, fact in zip(items, chosen, strict=True):
+        flow = refs[fact.evidence_id].main_flow
+        if store is not None and not flow:
+            # A root class's description may be a suffix of a child module's item.
+            # Match the complete item against its own source, including the link.
+            if io := io_feature(fact, store):
+                if item != io:
+                    return False
+                continue
+            if item == (entry_feature(fact, store) or batch_feature(fact, store)):
+                continue
         label, sep, details = item.partition("\n  ")
         if not phrase(
             label,
@@ -150,7 +165,6 @@ def feature_list(body: str, chosen: list[Fact], refs: dict[str, Evidence]) -> bo
             "に" if fact.relation == "has_step" else None,
         ):
             return False
-        flow = refs[fact.evidence_id].main_flow
         if flow:
             if not main_details(details, flow):
                 return False
@@ -360,21 +374,14 @@ def read_claims(
         elif section == "architecture":
             valid = relationships(body, chosen)
         elif section == "features":
-            if audit.guidance and (
+            if audit.policy_version == "verified-ai-1":
+                body = checked_phrasing(body, chosen)
+            hints = audit.guidance and (
                 audit.policy_version == "verified-ai-1"
                 or store.method_sites
                 or store.io_calls
-            ):
-                for fact in chosen:
-                    if io := io_feature(fact, store):
-                        body = body.replace(io, feature(fact))
-                    if label := entry_feature(fact, store) or batch_feature(
-                        fact, store
-                    ):
-                        body = body.replace(label, feature(fact))
-            if audit.policy_version == "verified-ai-1":
-                body = checked_phrasing(body, chosen)
-            valid = feature_list(body, chosen, refs)
+            )
+            valid = feature_list(body, chosen, refs, store if hints else None)
         elif section == "overview":
             if audit.policy_version == "verified-ai-1" and body.endswith(
                 "の HTTP マッピングを定義しています。"
