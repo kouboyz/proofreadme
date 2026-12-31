@@ -1873,6 +1873,40 @@ uv run --offline proofreadme generate --repo fixtures/phase7/batch/source \
 `{{ output }}` に対応します。プレビューでは `batch_unresolved` を未解決件数に含めます。
 [保存形式と物理位置の再検査](docs/evidence-store.md#phase-7dのbatch拡張)を参照してください。
 
+### Java の main からファイル変換をたどる
+
+次の合成例は Java も AI も実行しません。標準の「主要機能」と独自書式の4欄を比較します。
+
+```sh
+export UV_OFFLINE=1
+uv run pytest tests/test_java_main_flow.py tests/test_batch_flow.py \
+  tests/test_batch_methods.py tests/test_descriptions.py
+work=$(mktemp -d)
+example=fixtures/phase7/java-main
+uv run proofreadme generate --repo "$example/source" --output-dir "$work/one"
+uv run proofreadme generate --repo "$example/source" --output-dir "$work/two"
+diff -r "$work/one" "$work/two"
+uv run proofreadme generate --repo "$example/source" --template "$example/template.md" \
+  --output-dir "$work/custom"
+```
+
+[Export.java](fixtures/phase7/java-main/source/src/main/java/demo/Export.java) の7行目が入口です。
+8〜9行目で `data/names.txt` を読み、10行目で呼ぶ `normalize` が15行目で大文字に変換します。
+11行目でその結果を `upper.txt` に書き込むコードを確認できます。
+未使用の `unused` とテスト用の `Example` は説明に含めません。
+標準の `audit.json` の `sections.features` で出典IDを探し、
+`evidence.json` の [main_flow](docs/evidence-store.md#java-main-の出典) で各行を照合します。
+
+独自書式では「入口」「入力」「変換」「出力」の空欄、または
+`{{ entry }}`、`{{ input }}`、`{{ transform }}`、`{{ output }}` の単独行を使います。
+複数のフローを区別できない欄は未確認です。パスだけが動的なら該当する欄だけを未確認にします。
+解決できないパスの式や設定値は保存しません。標準の公開検証では未解決の診断が残ります。
+テストでは Unicode エスケープや単独の CR でコメントが終わり再代入が隠れる例と、
+識別子の比較で無視される文字を含む同名のフィールドや型を検査します。CRLF では行番号を確認します。
+出力の付け替えや変換をしない同名メソッドのほか、模擬AIが追加した時刻と出典の取り違えも検査します。
+却下した文の代わりに、`audit.json` の `rejected` に位置と理由を残します。
+[解析範囲](docs/architecture.md#java-main-のファイル変換)を参照してください。
+
 ## Phase 7eの再現手順
 
 ```sh
