@@ -525,6 +525,55 @@ PY
 保存済みの検査は1回なので、両者の `sections` と `output_digest` を照合します。
 検査完了は0、停止時は診断を残して1、取得記録や出力先の入力エラーは2です。
 
+### 既存 README の手書き領域を保護する
+
+信頼済みの取得記録で `managed` を指定すると、標準生成と検証で変更案を作れます。
+ソース内の設定を採用しません。通常の生成、独自書式、直接の AI 生成ではこの処理を行いません。
+次は README がない場合の合成例です。実際の取得では呼び出し側で取得時点の原本と突き合わせます。
+
+```sh
+work=$(mktemp -d)
+python3 - "$work/context.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+record = json.loads(Path("fixtures/verification/reactor.json").read_bytes())
+record["managed"] = {
+    "initialize": True,
+    "readme_sha256": None,
+    "managed_sha256": None,
+    "images": {},
+}
+Path(sys.argv[1]).write_text(json.dumps(record))
+PY
+set -- --repo fixtures/analysis/reactor/source --context "$work/context.json"
+uv run --offline proofreadme generate "$@" --output-dir "$work/proposal"
+uv run --offline proofreadme verify-readme "$@" --from-dir "$work/proposal" \
+  --output "$work/verified.json"
+uv run --offline pytest -q tests/test_managed.py tests/test_generation_context.py
+```
+
+- `initialize: true` は境界のない初回だけです。既存文書がある場合は
+  `readme_sha256` に原本全体の SHA-256 を小文字の 16 進数で指定します。
+  原本をそのまま先頭に残し、空行を挟んで末尾に管理領域を追加します。
+- 更新時は `initialize: false` にし、前回確認した `changes.next` の
+  `managed_sha256` と `images` を使います。前者は開始コメント行の改行直後から
+  終了コメント行の直前までのバイト列、後者は管理画像のパスごとの SHA-256 です。
+  `readme_sha256` だけは今回の取得時点の原本に合わせます。未確認の手修正を
+  管理領域の新しい基準として自動採用しないでください。
+- 境界には独立した行の `<!-- proofreadme:start -->` と
+  `<!-- proofreadme:end -->` を使います。入れ子、重複、片側のみ、
+  コードブロック内などの疑似境界は拒否します。UTF-8 で 2 MiB までの文書を扱い、
+  境界外の改行、末尾改行の有無を保ちます。相対 Markdown リンクと画像は
+  出力または対象内の存在を照合します。外部 URL の取得や HTML のリンク検査はしません。
+- 検証は管理部分だけを構文ツールに渡し、手書き部分は原本とバイト比較します。
+  `changes.files` は反映を許す README と画像のパス別 SHA-256、
+  `changes.changed` は実際に変わるパスです。監査、証拠、診断 JSON は反映しません。
+  衝突時は `managed_image_conflict`、取得後の変更は `managed_source_mismatch`、
+  管理部分の不一致は `managed_region_mismatch` で停止します。再現に失敗した場合は
+  反映用の一覧を返しません。ソースには書き込みません。
+
 ### 名前解決と根拠の回帰テスト
 
 合成データの一時コピーを使い、元の入力と手書きの正解は変更しません。
@@ -1761,7 +1810,7 @@ Strataのループバック以外のURLにはHTTPSが必要です。転送やプ
 生成時にAIを有効にするには `--ai` を省略せず指定します。
 テンプレートに補完対象の主要機能欄がない場合は選定のための通信を省きます。
 選定時は本番の掲載候補ID、宣言の種類、対象名、所属モジュールと必要な親Job名を送ります。
-応答はIDだけを使い、範囲外や重複などを最大2回再試行します。通信失敗は再試行しません。
+応答はIDだけを使い、範囲外や重複などを最大2回再試行します。通信失敗は既定で再試行しません。
 `audit.json` の `ai` で接続種別・モデル・呼び出し回数・失敗理由と固定版への切り替え、
 `plan` で各段階の候補と選択を確認できます。失敗してもプレビューのままです。
 プロンプト全文、応答原文やキーは記録しません。
@@ -1774,6 +1823,67 @@ Strataのループバック以外のURLにはHTTPSが必要です。転送やプ
 uv sync --locked
 UV_OFFLINE=1 uv run pytest tests/test_direct.py tests/test_connection.py tests/test_staged.py
 ```
+
+### Ollama の再試行と説明文の再要求
+
+`generate --ai` の診断は標準出力と `audit.json` の `ai` に残ります。
+`selection` と `descriptions` がそれぞれの採否です。従来の `ai.calls`、`error`、
+`fallback` は選定についてのみ報告します。たとえば選定後に説明文が時間切れになったときの
+標準出力から、該当項目を抜粋すると次のようになります。
+
+```json
+{
+  "generation": "generated",
+  "unresolved": 0,
+  "publication": "not_evaluated",
+  "description_calls": 1,
+  "ai": {
+    "calls": 1,
+    "error": null,
+    "fallback": null,
+    "selection": {
+      "status": "accepted", "calls": 1, "accepted": 5,
+      "reasons": [], "retryable": false
+    },
+    "descriptions": {
+      "status": "timeout", "calls": 1, "accepted": 0,
+      "reasons": ["timeout"], "retryable": true
+    }
+  }
+}
+```
+
+`calls` は実際の推論要求数、`accepted` はその段階で採用した ID または説明の件数です。
+`skipped` は要求不要または固定版への切り替えによる省略、`reused` は確定済み選択の再利用です。
+`accepted`、`partial`、`rejected` は届いた提案の全件採用、一部採用、採用なしを示します。
+`timeout`、`connection_error`、`budget_exhausted` は時間切れ、接続失敗、呼び出し枠不足です。
+選定で固定版に戻ったときは `ai.fallback` に理由が入り、形式違反などの場合は状態も `fallback` です。
+`retryable` は同じ要求の再試行が有用な一時障害かどうかです。残りの枠は示しません。
+
+Ollama に限り次の環境変数を整数で指定できます。選定の全段階と説明文を合算します。
+
+|設定|既定値|範囲と意味|
+|---|---:|---|
+|`PROOFREADME_OLLAMA_TIMEOUT`|60|要求ごとに 1〜600 秒|
+|`PROOFREADME_OLLAMA_MAX_CALLS`|64|形式修正と再試行を含む 1〜128 回|
+|`PROOFREADME_OLLAMA_RETRIES`|0|一時的な通信障害で追加できる 0〜5 回|
+
+通信の再試行は同じ接続先で、時間切れ、ネットワークエラー、HTTP 408・429・502・503・504 に限ります。
+認証エラー、転送、却下した文章では再送しません。終了コードは従来どおり、
+生成済みで未解決なしが 0、未解決ありが 1、設定や入力の不備が 2 です。生成だけでは公開を判定しません。
+
+```sh
+# 初回に保存した監査ファイルを使い、選定を再検証して説明文だけを要求
+proofreadme generate --ai --repo "$source" \
+  --reuse-selection "$first/audit.json" --output-dir "$next"
+uv run --offline pytest -q tests/test_inference_status.py \
+  tests/test_connection.py tests/test_direct.py \
+  tests/test_descriptions.py tests/test_single.py
+```
+
+同じ場所、同じ内容、同じ書式で実行します。対象外に保存した監査記録から候補集合、
+選択順、説明用の要求 ID、採用済みの根拠を照合します。入力変更や選定失敗時には再利用できません。
+`--replay` は通信せず保存済みの説明を含めて再描画します。
 
 ## Phase 7dの再現手順
 
