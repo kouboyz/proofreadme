@@ -219,3 +219,20 @@ def test_post_selection_failure_does_not_erase_valid_requests(tmp_path, monkeypa
     assert report["totals"]["unscored"] == 3
     assert report["totals"]["model_calls"] == len(model.requests)
     assert report["totals"]["final_failures"] == 3
+
+
+def test_phase6_archives_only_require_their_original_parent_cache(
+    tmp_path, monkeypatch
+):
+    from tools import feature_experiment as exp
+
+    seen = set()
+    monkeypatch.setattr(exp, "checked", lambda *_: b"")
+    monkeypatch.setattr(exp, "unpack", lambda *_: None)
+    monkeypatch.setattr(exp.parent_poms, "read_pom", lambda _, p: seen.add(p.gav))
+    exp.sources(tmp_path, tmp_path / "archives", tmp_path / "parents")
+    assert seen == {
+        f"org.springframework.boot:{artifact}:{version}"
+        for artifact in ("spring-boot-starter-parent", "spring-boot-dependencies")
+        for version in ("4.0.10", "4.2.0")
+    }

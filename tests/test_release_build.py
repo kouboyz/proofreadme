@@ -39,6 +39,8 @@ def test_release_contains_installer_wheel_and_locked_runtime_dependencies(projec
         assert hashlib.sha256(asset.read_bytes()).hexdigest() in installer.read_text()
     with ZipFile(wheel) as archive:
         assert "proofreadme/__main__.py" in archive.namelist()
+        manifest = "proofreadme/parent_pins.json"
+        assert archive.read(manifest) == Path(manifest).read_bytes()
         scripts = archive.read(f"proofreadme-{project}.dist-info/entry_points.txt")
         assert b"proofreadme.__main__:main" in scripts
     pins = constraints.read_text()

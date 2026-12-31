@@ -81,10 +81,12 @@ def identity(snapshot, fields):
     return "b_" + digest(["batch-1", snapshot, fields])
 
 
-def analyze_flow(repo: Path) -> tuple[EvidenceStore, BatchStore]:
+def analyze_flow(
+    repo: Path, *, parent_cache: Path | None = None
+) -> tuple[EvidenceStore, BatchStore]:
     from .batch_flow import collect
 
-    snapshot = scan(repo)
+    snapshot = scan(repo, parent_cache=parent_cache)
     store = extract(snapshot)
     rows = {}
     issues = []
@@ -116,8 +118,14 @@ def analyze_flow(repo: Path) -> tuple[EvidenceStore, BatchStore]:
     return store, data
 
 
-def verify_flow(repo: Path, store: EvidenceStore, data: BatchStore) -> None:
+def verify_flow(
+    repo: Path,
+    store: EvidenceStore,
+    data: BatchStore,
+    *,
+    parent_cache: Path | None = None,
+) -> None:
     # A valid digest does not prove the physical declaration or its wiring.
     data.check(store)
-    if analyze_flow(repo) != (store, data):
+    if analyze_flow(repo, parent_cache=parent_cache) != (store, data):
         raise ValueError("batch evidence no longer matches the source")

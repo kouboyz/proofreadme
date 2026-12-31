@@ -70,6 +70,12 @@ from .feature_scores import (
 from .oss_sources import DATA, PINS, checked, unpack
 
 DATASET = DATA.parent
+# Replaying Phase 6 requires only its four original Spring Boot pins.
+PHASE6_PARENTS = tuple(
+    f"org.springframework.boot:{artifact}:{version}"
+    for version in ("4.0.10", "4.2.0")
+    for artifact in ("spring-boot-starter-parent", "spring-boot-dependencies")
+)
 METHODS_BY_VERSION = {
     "features-1": METHODS,
     "features-2": HYBRID_METHODS,
@@ -167,8 +173,9 @@ def sources(directory, archives, cache):
             root = directory / key
             root.mkdir()
             unpack(checked(archives, key), pin.prefix, root)
-            for parent in parent_poms.pins().values():
-                parent_poms.read_pom(cache, parent)
+            approved = parent_poms.pins()
+            for gav in PHASE6_PARENTS:
+                parent_poms.read_pom(cache, approved[gav])
             snapshot = scan(root, parent_cache=cache)
             store = extract(snapshot, key)
             if trace(snapshot, store):

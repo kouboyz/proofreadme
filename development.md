@@ -1038,7 +1038,9 @@ Pydanticの `exclude_if` を使います。依存の下限を2.12に合わせ、
 export UV_OFFLINE=1
 uv sync --locked
 uv run pytest tests/test_parent_poms.py tests/test_external_parents.py \
-  tests/test_parent_cli.py tests/test_phase6j.py tests/test_maven_inheritance.py
+  tests/test_parent_cli.py tests/test_phase6j.py tests/test_helidon_parents.py \
+  tests/test_maven_inheritance.py tests/test_feature_experiment.py \
+  tests/test_release_build.py
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
@@ -1069,7 +1071,8 @@ uv run --offline python -m tools.fetch_parents "$work/parents"
 ```
 
 `--offline` が止めるのはuvの通信です。この取得ツールだけが
-[固定表](proofreadme/parent_pins.json)の4件をMaven Centralから取得します。
+[固定表](proofreadme/parent_pins.json)の9件（Spring Boot 4件、Helidon 5件）をMaven Centralから取得します。
+Phase 6の比較を再生する場合は、当時のSpring Boot 4件だけのキャッシュも使えます。
 新規ディレクトリに `<SHA-256>.pom` として保存します。失敗時は取得先を使い回さず、
 出典を確認してください。対象のPOMやキャッシュ内のメタデータを使って固定表を更新しません。
 対象リポジトリ、外部POMの本文、キャッシュをGitに追加しません。
@@ -1079,11 +1082,63 @@ uvが配布物をハードリンクで導入した場合も、同梱の固定表
 `uv run --offline pytest tests/test_parent_cli.py tests/test_parent_poms.py` で両方の条件を確認できます。
 
 単独解析には `analyze --repo "$source" --parent-cache "$work/parents"` を使います。
-検証時も `verify-readme` に同じ `--parent-cache` を指定し、
-取得記録には外部親を含めた `snapshot` を使います。
-ソース、キャッシュ、取得記録、出力を分けてください。指定しなければローカル親だけを使います。
+ソースからの生成と再検証にも同じ `--parent-cache` を指定します。
+公開候補の検証では [取得記録を指定する手順](#取得記録を指定して生成と検証を行う) に沿って、
+外部親を含めた `snapshot` を記録し、`generate` と `verify-readme` に同じ `--context` を渡します。
+書式指定、AI、再生の各プレビューでも `--parent-cache` は使えます。
+キャッシュはソース、取得記録、テンプレート、再生用の監査、出力と分けます。
+指定しなければローカル親だけを使います。`generate --evidence` と `--parent-cache` は併用できません。
 未取得や不一致は `unresolved_parent` として保留します。照合済みの親が後から変わると
 [保存物の再検証](docs/verification.md#外部親pomの再検証)で停止します。
+
+### Helidon MP 3.0.1の照合
+
+[Maven Central](https://repo.maven.apache.org/maven2/io/helidon/applications/helidon-mp/3.0.1/)で
+公開された5件のPOMを、子から近い順に示します。版はすべて `3.0.1` です。
+groupIdは先頭の2件が `io.helidon.applications`、残りの3件が `io.helidon` です。
+各行の親は次の行です。
+
+| artifactId | 親への relativePath |
+| --- | --- |
+| `helidon-mp` | 省略 |
+| `helidon-applications-project` | `../dependencies/pom.xml` |
+| `helidon-dependencies` | `../bom/pom.xml` |
+| `helidon-bom` | `../parent/pom.xml` |
+| `helidon-parent` | 親なし |
+
+取得処理を独立に確認するときは、上記のキャッシュを作成後、別の場所に同じ版を直接取得します。
+次の例では全5件の生バイトのSHA-256を[固定表](proofreadme/parent_pins.json)と照合し、
+それぞれのキャッシュと比較します。この照合でもMaven Centralに接続します。
+
+```sh
+(
+  set -eu
+  mkdir "$work/compare"
+  base=https://repo.maven.apache.org/maven2/io/helidon
+  for artifact in helidon-mp helidon-applications-project \
+    helidon-dependencies helidon-bom helidon-parent
+  do
+    case "$artifact" in
+      helidon-mp|helidon-applications-project) prefix=applications/ ;;
+      *) prefix= ;;
+    esac
+    file="$work/compare/$artifact-3.0.1.pom"
+    curl -q --fail --noproxy '*' --max-time 30 --max-filesize 2097152 \
+      "$base/$prefix$artifact/3.0.1/$artifact-3.0.1.pom" -o "$file"
+    sha=$(shasum -a 256 "$file" | cut -d ' ' -f 1)
+    gav="io.helidon${prefix:+.applications}:$artifact:3.0.1"
+    grep -F "$(printf '"%s": "%s"' "$gav" "$sha")" proofreadme/parent_pins.json
+    cmp "$file" "$work/parents/$sha.pom"
+  done
+)
+```
+
+通常の解析、生成、検証では通信しません。子の `pom.xml` で `helidon-mp` を親に指定し、
+`<relativePath/>` を置いた場合、`evidence.json` の `external_parents` の `chain` に
+表の順で5件の座標、URL、SHA-256が残ります。外部親に書かれた相対パスはファイルとして開きません。
+未解決の管理依存やBOMは別の診断として残り、公開判定の停止条件も変わりません。
+[合成テスト](tests/test_helidon_parents.py)では実物のPOMを使わず、途中の欠落・改変や
+宣言の取り違えで継承を保留し、古いスナップショットを拒否することを確かめます。
 
 ### 同じ5件の変更前後を比較する
 
