@@ -7,11 +7,12 @@ import pytest
 from proofreadme.analysis import extract
 from proofreadme.analysis.scanner import scan
 from proofreadme.analysis_report import Gold
-from proofreadme.generation import generate, generate_baseline
+from proofreadme.generation import generate_baseline
 from proofreadme.generation.contract import Citation
 from proofreadme.generation_report import (
     GenerationManifest,
     evaluate_generation,
+    generate_fixture,
     score_generation,
 )
 from proofreadme.report import load
@@ -22,7 +23,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 def case(name="api"):
     snapshot = scan(FIXTURES / f"evaluation/{name}/source")
     store = extract(snapshot, name)
-    audit, _ = generate(store)
+    audit, _ = generate_fixture(store)
     gold = load(FIXTURES / f"analysis/{name}.json", Gold)
     allowed = load(FIXTURES / "generation/manifest.json", GenerationManifest).cases[
         name
@@ -118,11 +119,11 @@ def test_broken_render_must_not_score(monkeypatch):
     import proofreadme.generation_report as report
 
     def broken(store):
-        audit, files = generate(store)
+        audit, files = generate_fixture(store)
         files["README.md"] = files["README.md"].replace("GET /entries", "POST /entries")
         return audit, files
 
-    monkeypatch.setattr(report, "generate", broken)
+    monkeypatch.setattr(report, "generate_fixture", broken)
     result = report.evaluate_generation(FIXTURES)
     assert result["overall"]["failures"] == {"render_mismatch": 2}
     assert result["overall"]["scored"] == 3
@@ -230,7 +231,7 @@ def test_late_module_under_five_item_limit(tmp_path):
     result = score_generation(gold, allowed, snapshot, store, baseline)
     assert result["missing_analysis"] == [] and result["missing_generation"] == ["last"]
     assert result["inclusion"]["rate"] == 0 and result["errors"]["rate"] == 0
-    audit, _ = generate(store)
+    audit, _ = generate_fixture(store)
     result = score_generation(gold, allowed, snapshot, store, audit)
     assert result["missing_analysis"] == result["missing_generation"] == []
     assert result["coverage"] == {"numerator": 1, "denominator": 1, "rate": 1}

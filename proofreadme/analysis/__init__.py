@@ -28,6 +28,8 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
             ci(src, content, out, active, root_artifact)
         elif path.endswith(".xml") and src.build_tool is None:
             batch_xml(src, content, out)
+    facts = sorted(out.facts.values(), key=lambda f: f.id)
+    evidence = sorted(out.evidence.values(), key=lambda e: e.id)
     return EvidenceStore(
         repository=repository,
         snapshot=snapshot.id,
@@ -44,8 +46,14 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
         maven_profile=snapshot.maven_profile,
         dependency_origins=out.dependency_origins,
         maven_diagnostics=out.diagnostics(snapshot.files),
-        facts=sorted(out.facts.values(), key=lambda f: f.id),
-        evidence=sorted(out.evidence.values(), key=lambda e: e.id),
+        facts=facts,
+        evidence=evidence,
+        settings=out.sorted_settings(),
+        entries=out.sorted_entries(),
+        lifecycles=sorted(out.lifecycles, key=lambda plan: plan.module),
+        profile_modules=sorted(out.profile_modules),
+        wrappers=sorted(snapshot.wrappers),
+        maven_overrides=sorted(snapshot.maven_overrides),
         excluded_inputs=snapshot.excluded_inputs,
         unresolved=sorted(out.issues, key=lambda i: (i.file, i.line or 0, i.reason)),
     )

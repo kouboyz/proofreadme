@@ -16,7 +16,8 @@ from proofreadme.verification import Context, run_verification
 def project(tmp_path, monkeypatch):
     repo = shutil.copytree(SOURCE, tmp_path / "source")
     monkeypatch.setenv("PROOFREADME_MODEL", "ollama:test")
-    monkeypatch.delenv("PROOFREADME_OLLAMA_URL", raising=False)
+    for name in ("URL", "TIMEOUT", "MAX_CALLS", "RETRIES"):
+        monkeypatch.delenv(f"PROOFREADME_OLLAMA_{name}", raising=False)
     return repo
 
 
@@ -47,6 +48,17 @@ def propose(repo, monkeypatch, attest=True, managed=False):
         if output.__name__ == "Choices":
             return output(features=[1, 2, 3, 4, 5])
         request = json.loads(prompt)
+        if output.__name__ == "Ranking":
+            return output(
+                rows=[
+                    {
+                        "id": row["id"],
+                        "elements": row["elements"],
+                        "pattern": "standard",
+                    }
+                    for row in request["items"]
+                ]
+            )
         rows = []
         for slot in request["fields"]:
             for option in slot["options"]:
@@ -338,5 +350,6 @@ def test_java_main_and_other_features_are_checked_together(
     key, out, info = propose(project, monkeypatch)
     result = verify(project, key, out, info["ai_digest"])
     assert "upper.txt" in (out / "README.md").read_text()
+    assert info["ai"]["architecture"]["accepted"] == 2
     assert publication(result)["decision"] == "COMPLETE"
     assert "upper.txt" in syntax[0][0]

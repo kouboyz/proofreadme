@@ -74,11 +74,13 @@ def test_acquired_reactor_round_trip(cli, tmp_path, record, attested, pipeline_s
     canonical = json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
     assert audit["context_digest"] == hashlib.sha256(canonical).hexdigest()
     if attested:
-        assert markdown.split("## テスト\n\n")[1].strip() == (
-            "上記のビルドで `api` のテストを3件実行しました。"
-        )
+        test_body = markdown.split("## テスト\n\n")[1].strip()
+        assert audit["guidance"]["test_sources"] == ["api/src/test/java"]
+        assert test_body.endswith("ビルド時に実行（`api`、3件）。")
+        assert test_body.count("3件") == 1
     else:
-        assert "mvn" not in markdown and "テストの実行実績は未確認です。" in markdown
+        assert "mvn -B verify" not in markdown and "mvn -pl api -am test" in markdown
+        assert markdown.count("設定上の手順（実行未確認）") == 2
         assert "unverified_run" in {item["reason"] for item in audit["excluded"]}
     path.write_text(json.dumps(record, indent=2, sort_keys=True))
     report = cli("verify-readme", *args, "--from-dir", out)
@@ -252,7 +254,13 @@ def test_zero_or_failed_tests_are_not_success(
     args = ("--repo", source, "--context", path)
     out = tmp_path / "bundle"
     cli("generate", *args, "--output-dir", out)
-    assert "テストの実行実績は未確認です。" in (out / "README.md").read_text()
+    test_body = (out / "README.md").read_text().split("## テスト")[1]
+    assert "実行しました" not in test_body
+    if field == "tests_run":
+        assert "`api` のテスト実行数は 0 件です。成功は未確認です。" in test_body
+    else:
+        assert "`api` の CI は失敗しました（終了コード 1）。" in test_body
+        assert "テスト実行数は 3 件" in test_body
     report = cli(
         "verify-readme", *args, "--from-dir", out, code=int(decision == "REJECT")
     )

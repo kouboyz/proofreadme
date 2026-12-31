@@ -111,6 +111,8 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
     if (
         store.snapshot != snapshot.id
         or store.files != list(snapshot.files.values())
+        or store.wrappers != sorted(snapshot.wrappers)
+        or store.maven_overrides != sorted(snapshot.maven_overrides)
         or store.source_snapshot != snapshot.source_snapshot
         or not snapshot.parents_match()
         or store.maven_profile != snapshot.maven_profile
@@ -123,7 +125,9 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
     replay = Collector(store.repository, snapshot.id, snapshot.issues)
     _, dependencies = extract_maven(snapshot, replay)
     if (
-        replay.dependency_origins != store.dependency_origins
+        sorted(replay.lifecycles, key=lambda plan: plan.module) != store.lifecycles
+        or sorted(replay.profile_modules) != store.profile_modules
+        or replay.dependency_origins != store.dependency_origins
         or replay.diagnostics(snapshot.files) != store.maven_diagnostics
     ):
         return False
@@ -135,14 +139,16 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
         f.id: f for f in store.facts if f.evidence_id in maven
     }:
         return False
-    flows = {e.id: e for e in store.evidence if e.main_flow}
-    if flows:
-        # Physical line matches alone cannot prove that the writer consumes
-        # the helper result. Reconstruct the complete source-bound chain.
-        fresh = Collector(store.repository, snapshot.id, [])
-        extract_java(snapshot, fresh, dependencies)
-        if flows != {e.id: e for e in fresh.evidence.values() if e.main_flow}:
-            return False
+    # Replay even absent clues. A matching line number cannot prove a call,
+    # a value transfer or an annotation, and omissions must also be detected.
+    extract_java(snapshot, replay, dependencies)
+    if (
+        replay.sorted_settings() != store.settings
+        or replay.sorted_entries() != store.entries
+        or {e.id: e for e in store.evidence if e.main_flow}
+        != {e.id: e for e in replay.evidence.values() if e.main_flow}
+    ):
+        return False
     positions = Locations(snapshot)
     expected = {}
     sources = {}

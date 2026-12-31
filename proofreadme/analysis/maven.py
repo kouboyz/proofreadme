@@ -23,7 +23,9 @@ from .evidence import (
     SourceFile,
     safe,
 )
+from .lifecycle import lifecycle, lifecycle_build
 from .records import identifier, parse_xml
+from .settings import PomSites
 
 if TYPE_CHECKING:
     from .scanner import Snapshot
@@ -417,6 +419,11 @@ def profiles(xml: Element, selected: str | None) -> Profiles:
                                 "dependencyManagement",
                                 "activation",
                             }
+                            and not (
+                                child.tag == "build"
+                                and len(profile.findall("build")) == 1
+                                and lifecycle_build(child)
+                            )
                             for child in profile
                         )
                         or len(profile.findall("activation")) > 1
@@ -1102,7 +1109,9 @@ def compiler_owners(
         yield from reversed(entries)
 
 
-def compiler_settings(project: Project) -> Iterator[tuple[str, str, SourceFile]]:
+def compiler_settings(
+    project: Project,
+) -> Iterator[tuple[str, str, SourceFile, Element | None]]:
     """Prefer nearer plugin defaults. Keep distinct executions for conflict checks."""
     # Plugin management supplies defaults after normal plugin inheritance.
     # An override in the active plugin also stops that second source of defaults.
@@ -1131,12 +1140,12 @@ def compiler_settings(project: Project) -> Iterator[tuple[str, str, SourceFile]]
                 if child is None or (not execution and key in overridden):
                     continue
                 compiler_override(child)  # Validate directives on the scalar too.
-                yield key, field(config, key), source
+                yield key, field(config, key), source, None if execution else child
                 if not execution:
                     overridden.add(key)
 
 
-def java_version(project: Project, out: Collector) -> None:
+def java_version(project: Project, out: Collector, sites: PomSites) -> None:
     # Only report one unambiguous compiler level, including explicit plugin
     # settings. Do not pretend to compute Maven's complete effective model.
     props = project.properties
@@ -1149,21 +1158,22 @@ def java_version(project: Project, out: Collector) -> None:
     ):
         if key in props:
             raw, origin = props[key]
-            settings.append((key, relation, resolve(raw, props), origin))
+            settings.append((key, relation, resolve(raw, props), origin, None))
     try:
-        for key, raw, origin in compiler_settings(project):
-            settings.append((key, "java_" + key, resolve(raw, props), origin))
+        for key, raw, origin, node in compiler_settings(project):
+            settings.append((key, "java_" + key, resolve(raw, props), origin, node))
     except ValueError:
         out.issue(project.source.file, "unresolved_java_version")
         return
     if not settings:
         return
-    key, relation, value, origin = settings[0]
+    key, relation, value, origin, _ = settings[0]
     if len({s[2] for s in settings}) != 1 or not re.fullmatch(
         r"(?:1\.)?[1-9]\d?", value
     ):
         out.issue(project.source.file, "unresolved_java_version")
         return
+    out.settings.extend(sites.compiler(project, settings))
     out.add(
         origin,
         "maven",
@@ -1309,6 +1319,7 @@ def extract_maven(
             "unknown_maven_profile",
         )
     resolve_imports(models, snapshot)
+    sites = PomSites(snapshot)
     for module, project in by_path.items():
         src = project.source
         for reason, places in project.issues:
@@ -1345,7 +1356,12 @@ def extract_maven(
                 "inherits_external" if external else "inherits",
                 project.parent.gav if external else project.parent.source.module,
             )
-        java_version(project, out)
+        if src.usage == "build" and project.profiles.selected and safe(project.gav):
+            out.profile_modules.add(module)
+        if plan := lifecycle(project, snapshot):
+            out.lifecycles.append(plan)
+        out.settings.extend(sites.packaging(project))
+        java_version(project, out, sites)
         for node in project.xml.findall("modules/module"):
             name = (node.text or "").strip()
             try:

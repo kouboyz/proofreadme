@@ -191,6 +191,12 @@ def test_example_and_direction():
 
     _, files = generate(analyze(REACTOR, "reactor"))
     for name, content in files.items():
+        # The published example lives outside the repository it describes.
+        # Only relocate links into the input tree. The badge paths stay local.
+        if name == "README.md":
+            content = content.replace(
+                "](./", "](../../../fixtures/analysis/reactor/source/"
+            )
         assert (
             FIXTURES.parent / "docs/examples/reactor" / name
         ).read_bytes() == content.encode()
@@ -203,8 +209,9 @@ def test_example_and_direction():
         assert (
             f"`{module}` から `common` への Maven 依存 (compile)、Java import" in text
         )
-    assert text.count("`mvn -B verify`") == 1
-    assert "上記のビルドで `api` のテストを3件実行しました。" in text
+    assert "mvn -B verify" not in text and "3件" not in text
+    assert "mvn package" in text and "mvn -pl api -am test" in text
+    assert text.count("設定上の手順（実行未確認）") == 2
 
 
 def test_long_overview_wraps_between_complete_code_spans(tmp_path):

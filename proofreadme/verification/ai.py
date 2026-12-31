@@ -6,7 +6,7 @@ from typing import Literal
 
 from ..generation import json_text
 from ..generation.contract import parameterized_route
-from ..generation.descriptions import Reply, build_request, review
+from ..generation.descriptions import SavedReply, build_request, review
 from ..generation.selection import prepare, spread
 from ..generation.staged import Plan, choose_features
 from .binding import BoundAudit, Digest
@@ -16,7 +16,7 @@ class ProposedAudit(BoundAudit):
     policy_version: Literal["verified-ai-1"]
     candidates_digest: Digest
     plan: Plan
-    proposal: Reply
+    proposal: SavedReply
     selection_fallback: bool
 
 
@@ -53,7 +53,9 @@ def proposal_request(store, context, plan):
 
 def reconstruct(store, context, plan, reply, *, filter_rejected=False):
     audit, request, fallback = proposal_request(store, context, plan)
-    replacements, approved, rejected = review(request, reply)
+    proposal = SavedReply.model_validate(reply.model_dump())
+    replacements, approved, rejected = review(request, proposal)
+    audit = approved.apply_choice(store.entries, audit)
     if rejected and not filter_rejected:
         raise ValueError("unverified claim")
     result = ProposedAudit(

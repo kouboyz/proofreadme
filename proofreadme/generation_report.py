@@ -9,7 +9,7 @@ from .analysis import extract
 from .analysis.evidence import EvidenceStore, digest
 from .analysis.scanner import Snapshot, scan
 from .analysis_report import AnalysisManifest, Gold, match_facts
-from .generation import Audit, generate, generate_baseline, render, save
+from .generation import Audit, generate_baseline, render, save
 from .generation.contract import FEATURE_LIMIT, OVERVIEW_LIMIT, Sections, in_scope
 from .generation.selection import fixed, prepare
 from .models import Identifier, Record, Text
@@ -191,6 +191,12 @@ def check_accounting(store: EvidenceStore, audit: Audit) -> None:
         raise InputError("invalid_audit")
 
 
+def generate_fixture(store: EvidenceStore) -> tuple[Audit, dict[str, str]]:
+    """Reproduce the Phase 3 synthetic run fixtures, without real-world trust."""
+    audit = fixed(store, prepare(store))
+    return audit, render(store, audit)
+
+
 def read_audit(root: Path, store: EvidenceStore, *, baseline: bool = False) -> Audit:
     for path in (root, root / "badges", root / "audit.json", root / "evidence.json"):
         if path.is_symlink():
@@ -235,7 +241,7 @@ def evaluate_sample(
 ) -> tuple[dict, VerifiedSample | None]:
     store = extract(snapshot, name)
     if from_dir is None:
-        generator = producer or (generate_baseline if baseline else generate)
+        generator = producer or (generate_baseline if baseline else generate_fixture)
         audit, files = generator(store)
     else:
         audit = read_audit(from_dir / name, store, baseline=baseline)

@@ -27,10 +27,10 @@
 
 モジュール索引
 
-- [`.`](./)
-- [`api`](./api/)
-- [`batch`](./batch/)
-- [`common`](./common/)
+- [`.`](../../../fixtures/analysis/reactor/source/)
+- [`api`](../../../fixtures/analysis/reactor/source/api/)
+- [`batch`](../../../fixtures/analysis/reactor/source/batch/)
+- [`common`](../../../fixtures/analysis/reactor/source/common/)
 
 ## アーキテクチャ
 
@@ -47,9 +47,16 @@ flowchart LR
 
 ## ビルド
 
-CI は `api` で `mvn -B verify` を実行しました（終了コード0）。
-成果物は `target/ledger-web-1.2.0.jar` です。実行環境は未確認です。
+設定上の手順（実行未確認）
+
+```sh
+mvn package
+```
 
 ## テスト
 
-上記のビルドで `api` のテストを3件実行しました。
+設定上の手順（実行未確認）
+
+```sh
+mvn -pl api -am test
+```

@@ -216,6 +216,8 @@ def run_verification(
             "retries": audit.plan.retries,
             "fallback": audit.selection_fallback,
         }
+        if audit.architecture_choice and audit.architecture_choice.fallback:
+            report["ai"]["architecture_fallback"] = audit.architecture_choice.fallback
     if store and (store.unresolved or store.excluded_inputs):
         report["diagnostics"] = input_diagnostics(store)
     if accepted and changes is not None:

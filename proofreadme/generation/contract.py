@@ -5,8 +5,11 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from ..analysis.entrypoints import Entry
 from ..analysis.evidence import Evidence, Execution, Fact
-from ..models import Identifier, Record
+from ..analysis.settings import Setting
+from ..models import Command, Identifier, Record
+from .architecture_choice import Choice
 
 FEATURE_LIMIT = 5
 OVERVIEW_LIMIT = 2
@@ -73,7 +76,31 @@ class ModuleCoverage(Record):
         )
 
 
+class Instruction(Command):
+    section: Literal["build", "test"]
+    origin: Literal["pom", "definition", "execution"]
+    targets: list[str] = Field(min_length=1)
+
+
+class Guidance(Record):
+    """Additional citations. Never count these as verified runs or diagrams."""
+
+    version: Literal["guidance-2"] = "guidance-2"
+    commands: list[Instruction]
+    projects: list[Citation]
+    settings: list[Setting]
+    test_dependencies: list[Citation]
+    test_sources: list[str]
+    definitions: list[Citation]
+    executions: list[Citation]
+    entries: list[Entry]
+
+
 class Audit(Record):
+    guidance: Guidance | None = Field(default=None, exclude_if=lambda v: v is None)
+    architecture_choice: Choice | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     policy_version: Identifier
     template_version: Literal["ja-1", "ja-2"]
     repository: str

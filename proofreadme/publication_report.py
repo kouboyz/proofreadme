@@ -7,14 +7,49 @@ from typing import get_args
 
 from .analysis.evidence import Execution, digest
 from .analysis_report import AnalysisManifest
+from .generation import render
+from .managed import boundaries, sha
 from .publication import Decision, Section, decide
 from .report import InputError, load
 from .verification import Result, output_digest, run_verification
-from .verification.ai import ProposedAudit, pin
+from .verification.ai import ProposedAudit, pin, reconstruct
 from .verification.binding import BoundAudit, load_context
-from .verification.checks import Checks
+from .verification.checks import Checks, selection
 
 STATES = {"verified": "PASS", "missing": "MISSING", "contradiction": "FAIL"}
+
+
+def matches_guidance(result: Result) -> bool:
+    """A recomputed output digest is not proof that a clue is a run or a diagram."""
+    store, audit, context = result.store, result.audit, result.context
+    if audit.policy_version == "rules-1":
+        return audit.guidance is None and audit.architecture_choice is None
+    try:
+        replacements = None
+        if isinstance(audit, ProposedAudit):
+            expected, replacements, _ = reconstruct(
+                store, context, audit.plan, audit.proposal
+            )
+        else:
+            expected = selection(store, None, omit_run=context.execution is None)
+            if isinstance(audit, BoundAudit):
+                expected = context.bind(expected)
+        if audit != expected:
+            return False
+        canonical = render(store, expected, replacements=replacements)
+        if context.managed is None:
+            return result.files == canonical
+        changes = result.report["changes"]
+        if changes["files"] != {
+            name: sha(text.encode()) for name, text in result.files.items()
+        }:
+            return False
+        head, inside, _ = boundaries(result.files["README.md"])
+        newline = "\r\n" if head.endswith("\r\n") else "\n"
+        canonical["README.md"] = canonical["README.md"].replace("\n", newline)
+        return {**result.files, "README.md": inside} == canonical
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+        return False
 
 
 def consistent(result: Result) -> bool:
@@ -54,6 +89,7 @@ def consistent(result: Result) -> bool:
         == isinstance(report.get("changes"), dict)
         and report.get("output_digest")
         == output_digest(result.files, audit, report.get("changes"))
+        and matches_guidance(result)
     )
 
 

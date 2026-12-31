@@ -100,7 +100,8 @@ Java、Batch XML、CIは版1です。抽出器の版が変わると、掲載内�
 | `selection_digest`、`output_digest` | 掲載順を含む引用一覧と、README・バッジ・監査記録を合わせた出力 |
 
 固定実験の `evidence_digest` は、機能選定に使わない追加監査欄
-`dependency_origins` と `maven_diagnostics` を除いて計算します。事実、出典、未解決診断、
+`dependency_origins`、`maven_diagnostics`、`settings`、`entries`、`lifecycles`、
+`profile_modules`、`wrappers`、`maven_overrides` を除いて計算します。事実、出典、未解決診断、
 スナップショットは引き続き比較対象です。公開候補の再検証では監査欄を含む全体を照合します。
 
 方式を比べるときに入力、候補、正解が異なっていれば比較を保留します。

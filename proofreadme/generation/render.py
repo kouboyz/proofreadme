@@ -8,6 +8,7 @@ from ..analysis.evidence import Evidence, EvidenceStore, Execution, Fact
 from ..analysis.safety import SENSITIVE, safe_type
 from .contract import FEATURES, Audit, in_scope, tree_path
 from .flow import main_text
+from .guidance import supplement
 from .validation import validate_selection
 
 MERMAID_MAX_TEXT_SIZE = 50_000
@@ -278,6 +279,8 @@ def bodies(
                 for name in sorted(store.modules)
             ]
             body += "\n\nモジュール索引\n\n" + "\n".join(links)
+        if audit.guidance:
+            body = supplement(section, body, audit, facts, standalone=standalone)
         sections[section] = body
     return sections, files
 

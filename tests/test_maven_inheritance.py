@@ -255,8 +255,27 @@ def test_compiler_configuration_inheritance(family, attributes, fields, level, i
     assert [(i.file, i.reason) for i in store.unresolved] == [
         ("app/pom.xml", reason) for reason in issues
     ]
-    _, files = generate(store)
-    assert "badges/java.svg" not in files and "17" not in files["README.md"]
+    audit, files = generate(store)
+    assert "badges/java.svg" not in files
+    # These are declared compiler levels, never a JDK badge or a build result.
+    # A child override cannot change the local parent's own declaration.
+    expected = []
+    if not store.external_parents:
+        expected.append((".", "compiler_release", "17", "pom.xml", 1))
+    if level == "17" and not store.external_parents:
+        expected.append(("app", "compiler_release", "17", "pom.xml", 1))
+    if level == "21":
+        source = fields == "<source>21</source>"
+        kind = "compiler_source" if source else "compiler_release"
+        expected.append(("app", kind, "21", "app/pom.xml", 1))
+    assert [
+        (s.module, s.kind, s.value, s.file, s.line)
+        for s in audit.guidance.settings
+        if s.kind.startswith("compiler_")
+    ] == expected
+    build = files["README.md"].split("## ビルド\n", 1)[1].split("## テスト", 1)[0]
+    assert "Java の" not in build and "JDK" not in build
+    assert "build" in audit.missing
 
 
 @pytest.mark.parametrize(

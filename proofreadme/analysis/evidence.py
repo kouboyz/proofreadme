@@ -11,6 +11,9 @@ from pydantic import Field, model_validator
 from .. import parent_poms
 from ..models import Command, Record, Text, require_unique
 from . import safety
+from .entrypoints import Entry, validate_entries
+from .lifecycle import Lifecycle
+from .settings import Setting, validate_settings
 
 # Retain the existing strict API for non-Java consumers.
 safe = safety.safe
@@ -38,6 +41,7 @@ class SourceFile(Record):
     usage: FileUsage
     language: str | None = None
     build_tool: str | None = None
+    test_root: Text | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 InputTarget = Literal["java", "csv", "file", "directory", "link", "special", "unknown"]
@@ -132,10 +136,15 @@ class Execution(Command):
     exit_code: int
     artifact: Text | None = None
     tests_run: int | None = Field(default=None, ge=0)
+    tests_skipped: int | None = Field(
+        default=None, ge=0, exclude_if=lambda v: v is None
+    )
     tests_verified: bool
 
     @model_validator(mode="after")
     def check_tests(self) -> Self:
+        if self.tests_skipped is not None and self.tests_run is None:
+            raise ValueError("a skip count requires a separate run count")
         if self.tests_verified != (self.exit_code == 0 and (self.tests_run or 0) > 0):
             raise ValueError("inconsistent test status")
         return self
@@ -267,6 +276,14 @@ class EvidenceStore(Record):
     source_snapshot: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=lambda value: value is None
     )
+    settings: list[Setting] = Field(default_factory=list, exclude_if=lambda v: not v)
+    entries: list[Entry] = Field(default_factory=list, exclude_if=lambda v: not v)
+    lifecycles: list[Lifecycle] = Field(
+        default_factory=list, exclude_if=lambda v: not v
+    )
+    profile_modules: list[str] = Field(default_factory=list, exclude_if=lambda v: not v)
+    wrappers: list[str] = Field(default_factory=list, exclude_if=lambda v: not v)
+    maven_overrides: list[str] = Field(default_factory=list, exclude_if=lambda v: not v)
     facts: list[Fact]
     evidence: list[Evidence]
     unresolved: list[Issue]
@@ -302,7 +319,24 @@ class EvidenceStore(Record):
             f.relation == "inherits_external" for f in self.facts
         ):
             raise ValueError("unknown file")
+        for source in self.files:
+            if source.test_root is not None and not (
+                source.usage == "test"
+                and source.language == "Java"
+                and source.file.endswith(".java")
+                and source.file.startswith(source.test_root + "/")
+                and (
+                    source.module == "."
+                    or source.test_root.startswith(source.module + "/")
+                )
+                and safe(source.test_root)
+                and re.fullmatch(r"\w[\w.-]*(?:/\w[\w.-]*)*", source.test_root)
+            ):
+                raise ValueError("invalid registered test source")
+        self.check_lifecycles()
         self.check_maven_locations()
+        validate_settings(self.settings, self.files, self.facts, self.evidence)
+        validate_entries(self.entries, self.files, self.facts, self.evidence)
         for ref in self.evidence:
             if ref.id != evidence_id(
                 self.repository,
@@ -331,6 +365,37 @@ class EvidenceStore(Record):
             if fact.id != fact_id(self.repository, fact, ref.file, ref.symbol):
                 raise ValueError("inconsistent fact ID")
         return self
+
+    def check_lifecycles(self) -> None:
+        projects = {
+            f.module
+            for f in self.facts
+            if f.fact_type == "project" and f.usage == "build"
+        }
+        poms = {s.file for s in self.files if s.build_tool == "Maven"}
+        poms.update(
+            "maven:" + pin.gav for link in self.external_parents for pin in link.chain
+        )
+        if self.profile_modules and (
+            self.maven_profile is None or not set(self.profile_modules) <= projects
+        ):
+            raise ValueError("unknown Maven profile owner")
+        require_unique([item.module for item in self.lifecycles])
+        for item in self.lifecycles:
+            Lifecycle.model_validate(item.model_dump())
+            module = item.module
+            path = "pom.xml" if module == "." else f"{module}/pom.xml"
+            if (
+                module not in projects
+                or item.sources[0].file != path
+                or any(site.file not in poms for site in item.sources)
+                or item.profile not in (None, self.maven_profile)
+            ):
+                raise ValueError("unbound lifecycle")
+        directories = {".", *self.directories}
+        for inventory in (self.wrappers, self.maven_overrides):
+            if inventory != sorted(set(inventory)) or not set(inventory) <= directories:
+                raise ValueError("invalid Maven launcher inventory")
 
     def check_maven_locations(self) -> None:
         """Validate references here. The verifier independently replays their order."""
@@ -467,6 +532,10 @@ class Collector:
         self.issues = issues.copy()
         self.facts: dict[str, Fact] = {}
         self.evidence: dict[str, Evidence] = {}
+        self.settings: list[Setting] = []
+        self.entries: list[Entry] = []
+        self.lifecycles: list[Lifecycle] = []
+        self.profile_modules: set[str] = set()
         self.dependency_origins: dict[str, DependencyOrigin] = {}
         self.maven_locations: dict[tuple[str, str], list[MavenLocation]] = {}
 
@@ -492,6 +561,14 @@ class Collector:
             )
             for (module, reason), count in sorted(counts.items())
         ]
+
+    def sorted_entries(self) -> list[Entry]:
+        return sorted(self.entries, key=lambda e: (e.module, e.file, e.line, e.owner))
+
+    def sorted_settings(self) -> list[Setting]:
+        return sorted(
+            self.settings, key=lambda s: (s.module, s.file, s.line, s.kind, s.value)
+        )
 
     def issue(self, file: str, reason: str, line: int | None = None) -> None:
         self.issues.append(Issue(file=file, reason=reason, line=line))

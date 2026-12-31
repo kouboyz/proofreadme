@@ -1,0 +1,23 @@
+{
+  "execution": null,
+  "source": {
+    "commit": "3333333333333333333333333333333333333333",
+    "environment": "synthetic",
+    "modules": [
+      "."
+    ],
+    "profile": "default",
+    "repository": "demo-import",
+    "snapshot": "808c174468e372659718a0701a36803e56d9a9a829f17d071f8eec07a4f36795"
+  },
+  "target": {
+    "commit": "3333333333333333333333333333333333333333",
+    "environment": "synthetic",
+    "modules": [
+      "."
+    ],
+    "profile": "default",
+    "repository": "demo-import",
+    "snapshot": "808c174468e372659718a0701a36803e56d9a9a829f17d071f8eec07a4f36795"
+  }
+}

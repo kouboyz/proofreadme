@@ -9,11 +9,11 @@ from reactor import SOURCE, context
 
 from proofreadme.analysis import extract
 from proofreadme.analysis.scanner import scan
-from proofreadme.generation import generate, save
+from proofreadme.generation import render, save
 from proofreadme.publication_report import publication
 from proofreadme.verification import run_verification
 from proofreadme.verification.bundle import read_bundle
-from proofreadme.verification.checks import sections
+from proofreadme.verification.checks import sections, selection
 from proofreadme.verification.claims import read_claims
 
 pytestmark = pytest.mark.usefixtures("pipeline_syntax")
@@ -26,7 +26,7 @@ FAULTS = [
     ("reverse", "`common` から `api` への Maven 依存", {"architecture"}),
     ("build", "mvn -B install", {"build"}),
     ("test", "mvn -B integration-test", {"test"}),
-    ("zero", "テストを3件実行しました", {"test"}),
+    ("zero", "ビルド時に実行（`api`、3件）", {"test"}),
     ("directory", "`ghost/`", {"features", "tree", "architecture"}),
 ]
 
@@ -82,8 +82,9 @@ def test_coordinated_fault_and_independent_readback(
     check_saved(source, clean, original)
 
     altered = forged_store(source, tmp_path / "fiction", fault, original.store.snapshot)
-    audit, files = generate(altered)
-    audit = original.context.bind(audit)
+    # Forge even the execution citations, which an unbound preview omits.
+    audit = original.context.bind(selection(altered, None, omit_run=False))
+    files = render(altered, audit)
     assert marker in files["README.md"] and audit != original.audit
     assert original.audit.snapshot == audit.snapshot
     if fault == "test":
@@ -229,7 +230,9 @@ def test_zero_test_success_with_real_build_citation(tmp_path):
     save(folder, original.audit, original.files, original.store)
     check_saved(source, folder, original)
     replace(
-        folder / "README.md", "テストの実行実績は未確認です。", "テストは成功しました。"
+        folder / "README.md",
+        "テスト実行数は 0 件です。成功は未確認です。",
+        "テストは成功しました。",
     )
     rejected(source, folder, original, ["claim_mismatch"], {"test"})
 

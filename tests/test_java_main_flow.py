@@ -8,7 +8,7 @@ import pytest
 
 from proofreadme.analysis import analyze
 from proofreadme.analysis.batch_store import analyze_flow, verify_flow
-from proofreadme.analysis.evidence import EvidenceStore, evidence_id
+from proofreadme.analysis.evidence import EvidenceStore, digest, evidence_id
 from proofreadme.analysis.scanner import scan
 from proofreadme.generation import generate, save
 from proofreadme.generation.flow import passages, verify_slots
@@ -81,7 +81,7 @@ def test_java_entry_and_dataflow(tmp_path, pipeline_syntax):
     ]:
         assert read_claims(
             sections(body.replace(original, replacement)), store, audit, files
-        ) == {"features"}
+        ) == ({"features", "architecture"} if original == "main" else {"features"})
     target = {
         "repository": "local",
         "commit": "1" * 40,
@@ -237,6 +237,10 @@ def rehash(store, ref):
         ref.technology,
         ref.main_flow,
     )
+    for entry in store.entries:
+        if entry.fact_id == fact.id:
+            entry.evidence_id = ref.id
+            entry.id = "a_" + digest(entry.model_dump(exclude={"id"}))
     store.references()
 
 

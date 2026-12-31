@@ -10,6 +10,7 @@ from pydantic import Field
 from ..analysis.evidence import digest
 from ..analysis.safety import CREDENTIAL
 from ..models import Record
+from .architecture_choice import Choice, order
 from .contract import FEATURE_LIMIT
 from .flow import LABELS, SPRING_LABELS, Passage, passages
 from .render import HEADINGS, feature, overview
@@ -47,6 +48,18 @@ class Reply(Record):
     request_id: str
     features: list[int] = Field(max_length=FEATURE_LIMIT)
     descriptions: list[Description] = Field(max_length=DESCRIPTION_LIMIT)
+
+
+class SavedReply(Reply):
+    """The provider of descriptive text cannot fill the architecture field."""
+
+    architecture: Choice | None = Field(default=None, exclude_if=lambda v: v is None)
+
+    def apply_choice(self, entries, audit):
+        if bool(entries) != (self.architecture is not None):
+            raise ValueError("wrong architecture scope")
+        order(entries, self.architecture)
+        return audit.model_copy(update={"architecture_choice": self.architecture})
 
 
 def option(passage: Passage, **extra):

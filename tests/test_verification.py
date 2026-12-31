@@ -6,17 +6,18 @@ import pytest
 from reactor import SECTIONS, SOURCE, context
 
 from proofreadme.analysis import analyze
-from proofreadme.generation import generate, save
+from proofreadme.generation import generate, render, save
 from proofreadme.publication_report import publication
 from proofreadme.verification import run_verification
+from proofreadme.verification.checks import selection
 
 
 @pytest.fixture
 def bundle(tmp_path):
     store = analyze(SOURCE, "reactor")
     folder = tmp_path / "sample"
-    audit, files = generate(store)
-    save(folder, context().bind(audit), files, store)
+    audit = context().bind(selection(store, None, omit_run=False))
+    save(folder, audit, render(store, audit), store)
     return folder
 
 
@@ -119,7 +120,8 @@ def test_unattested_run_is_omitted_and_rechecked(syntax):
     result = run_verification(SOURCE, ctx)
     assert result.report["final"] == "incomplete"
     assert len(syntax) == 2
-    assert "mvn" in syntax[0][0] and "mvn" not in syntax[1][0]
+    assert "mvn -B verify" in syntax[0][0] and "mvn -B verify" not in syntax[1][0]
+    assert "mvn -pl api -am test" in syntax[1][0]
     assert (
         result.report["sections"]["test"]
         == result.report["sections"]["build"]
@@ -173,7 +175,7 @@ def test_regeneration_is_not_exempt(monkeypatch):
 
     def check(markdown, diagram, *_):
         return {
-            "markdownlint": "passed" if "mvn" in markdown else "failed",
+            "markdownlint": "passed" if "mvn -B verify" in markdown else "failed",
             "mermaid": "passed",
         }
 
@@ -240,8 +242,8 @@ def test_maximum_two_retries_total_and_fallback(syntax):
             "features",
         ),
         ("README.md", "配下の", "配下の秘密の", "tree"),
-        ("README.md", "CI は", "mvn install を実行します。CI は", "build"),
-        ("README.md", "上記のビルド", "別のビルド", "test"),
+        ("README.md", "(cd api &&", "mvn install\n(cd api &&", "build"),
+        ("README.md", "ビルド時に実行", "別のビルド時に実行", "test"),
         ("README.md", "![Java]", "Kafka と ![Java]", "badges"),
         ("badges/java.svg", ">Java</text>", ">Kafka</text>", "badges"),
         ("badges/java.svg", "</svg>", "<script>test()</script></svg>", "badges"),
@@ -287,7 +289,7 @@ def test_cli_roundtrip_and_protected_inputs(tmp_path, monkeypatch, syntax, capsy
     assert main() == 0
     report = json.loads(capsys.readouterr().out)
     assert report["final"] == "incomplete"
-    assert "mvn" not in (folder / "README.md").read_text()
+    assert "mvn -B verify" not in (folder / "README.md").read_text()
     monkeypatch.setattr("sys.argv", [*args, "--from-dir", str(folder)])
     assert main() == 0
     assert json.loads(capsys.readouterr().out)["sections"] == report["sections"]

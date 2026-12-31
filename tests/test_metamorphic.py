@@ -76,6 +76,7 @@ def test_test_scope_adds_no_badge_or_edge(original, source):
     </dependencies>""",
     )
     result, _ = compare(original, source)
+    assert len(result.audit.guidance.test_dependencies) == 3
     added = [
         f
         for f in result.store.facts
@@ -90,7 +91,10 @@ def test_test_scope_adds_no_badge_or_edge(original, source):
     assert {f.id for f in added} <= {
         e.fact_id for e in result.audit.excluded if e.reason == "out_of_scope"
     }
-    assert result.files == original.files
+    for key, rows in result.audit.sections:
+        assert [c.fact_id for c in rows] == [
+            c.fact_id for c in getattr(original.audit.sections, key)
+        ]
 
 
 @settings(max_examples=8, deadline=None, derandomize=True)
@@ -215,5 +219,5 @@ def test_old_run_invalid_when_target_changes(original, condition):
         "build": "MISSING",
         "test": "MISSING",
     }
-    assert "mvn" not in partial.files["README.md"]
+    assert "mvn -B verify" not in partial.files["README.md"]
     assert not partial.report["executed_tests"]
