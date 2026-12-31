@@ -1837,7 +1837,7 @@ uv run --offline pytest tests/test_maven_profiles.py \
 
 ### 実行記録がないときの表示
 
-開発版の[単一モジュール](fixtures/guidance/single/source)には、CI 記録もモジュール間の依存もありません。
+[単一モジュールの合成例](fixtures/guidance/single/source)には、CI 記録もモジュール間の依存もありません。
 [生成例](docs/examples/single/README.md)では `ImportMain.main` の定義行にリンクし、
 `mvn package` と `mvn test` を表示します。リンク先は生成した README を対象ルートに置く場合の
 相対パスです。文書内の見本だけは、リンク先を合成プロジェクトと共有のバッジに合わせています。
