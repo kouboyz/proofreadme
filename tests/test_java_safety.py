@@ -82,7 +82,9 @@ def test_declaration_reaches_store_readme_syntax_and_model(tmp_path, syntax, nam
     assert publication(result)["decision"] == "PARTIAL"
     assert syntax == [(files["README.md"], None)]
     adapter = model()
-    checked = run_verification(tmp_path, result.context, model=adapter)
+    checked = run_verification(
+        tmp_path, result.context, model=adapter, bind_context=False
+    )
     assert checked.files == files
     adapter.complete.assert_called_once()
     assert json.loads(adapter.complete.call_args.kwargs["prompt"])["candidates"] == [
@@ -101,7 +103,7 @@ def test_ambiguous_or_sensitive_even_when_declaration_matches(tmp_path, syntax, 
     audit, files = generate(store)
     ctx = verify(tmp_path, store).context
     adapter = model()
-    result = run_verification(tmp_path, ctx, model=adapter)
+    result = run_verification(tmp_path, ctx, model=adapter, bind_context=False)
     assert result.report["issues"] == ["unsafe_input"]
     assert publication(result)["decision"] == "REJECT"
     assert not syntax and not adapter.complete.called
@@ -203,7 +205,9 @@ def test_literal_never_inherits_type_permission(tmp_path, value, syntax):
         "unresolved_batch_builder",
     ]
     adapter = model()
-    result = run_verification(tmp_path, verify(tmp_path, store).context, model=adapter)
+    result = run_verification(
+        tmp_path, verify(tmp_path, store).context, model=adapter, bind_context=False
+    )
     assert publication(result)["decision"] == "REJECT"
     audit, files = generate(store)
     captured = [
@@ -249,7 +253,9 @@ def test_unused_literal_and_comments_never_leave_parser(
     store = analyze(root)
     assert not store.unresolved
     adapter = model()
-    result = run_verification(root, verify(root, store).context, model=adapter)
+    result = run_verification(
+        root, verify(root, store).context, model=adapter, bind_context=False
+    )
     assert result.report["safety_passed"] and syntax and adapter.complete.called
     assert "GET /items" in result.files["README.md"]
     folder = tmp_path / "bundle"

@@ -60,11 +60,13 @@
 旧版の `rules-1` は取得記録付きでも新版として受け付けません。
 
 取得記録を指定しない従来のプレビューには `context_digest` がありません。
-CLI は `missing_context_binding` で拒否します。元のソースと信頼できる取得記録から
+CLI と Python API は既定で `missing_context_binding` で拒否します。
+元のソースと信頼できる取得記録から
 [新しい保存先へ再生成](../development.md#取得記録を指定して生成と検証を行う)してください。
-Python から同じ検査を行う場合は `run_verification(..., bind_context=True)` を指定します。
+Python の `run_verification` は既定で版 2 を要求し、監査から照合値を削除した場合も拒否します。
 固定実験で従来の監査とレポート版 1 を再現するときだけ
 `run_verification(..., bind_context=False, baseline=True)` を使います。
+版 1 は取得記録との一致を証明できないため、公開候補の検証には使わないでください。
 [公開条件 v0](publication-policy.md) は共通です。
 
 ## JavaとMavenの根拠を確認する

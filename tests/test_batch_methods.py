@@ -113,7 +113,7 @@ def test_repository_only_builders_cite_method_names(tmp_path, pipeline_syntax):
     result = run_verification(root, ctx)
     assert result.report["final"] == "incomplete" and result.files == files
     bundle = tmp_path / "bundle"
-    save(bundle, audit, files, store)
+    save(bundle, ctx.bind(audit), files, store)
     (bundle / "README.md").write_text(forged)
     report = run_verification(root, ctx, from_dir=bundle).report
     assert report["final"] == "blocked"
