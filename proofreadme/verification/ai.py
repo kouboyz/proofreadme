@@ -7,6 +7,7 @@ from typing import Literal
 from ..generation import json_text
 from ..generation.contract import parameterized_route
 from ..generation.descriptions import SavedReply, build_request, review
+from ..generation.roles import role_phrases
 from ..generation.selection import prepare, spread
 from ..generation.staged import Plan, choose_features
 from .binding import BoundAudit, Digest
@@ -24,6 +25,24 @@ def pin(audit):
     return hashlib.sha256(json_text(audit.model_dump()).encode()).hexdigest()
 
 
+def loses_detail(store, pool, fixed, selected):
+    """Keep at least as many features with source-backed descriptions."""
+
+    def count(features):
+        total = 0
+        for fact in features:
+            ref = pool.evidence[fact.evidence_id]
+            if (
+                ref.main_flow
+                or fact.id in store.io_calls
+                or role_phrases(fact, ref, store)
+            ):
+                total += 1
+        return total
+
+    return count(selected) < count(fixed)
+
+
 def proposal_request(store, context, plan):
     """Preserve the protected kinds and at least the static module coverage."""
     from .checks import selection
@@ -35,6 +54,7 @@ def proposal_request(store, context, plan):
     fixed = spread(candidates)
     fallback = bool(
         checked.fallback
+        or loses_detail(store, pool, fixed, selected)
         or Counter(f.fact_type for f in selected) != Counter(f.fact_type for f in fixed)
         or len({f.module for f in selected}) < len({f.module for f in fixed})
         or (

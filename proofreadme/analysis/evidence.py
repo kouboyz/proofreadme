@@ -13,6 +13,7 @@ from ..models import Command, Record, Text, require_unique
 from . import safety
 from .entrypoints import Entry, validate_entries
 from .lifecycle import Lifecycle
+from .members import JavaTitle, Member
 from .methods import FileCall, MethodSite
 from .settings import Setting, validate_settings
 
@@ -298,6 +299,12 @@ class EvidenceStore(Record):
     source_snapshot: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=lambda value: value is None
     )
+    java_titles: dict[str, JavaTitle] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
+    public_members: dict[str, list[Member]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     io_calls: dict[str, list[FileCall]] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -378,6 +385,8 @@ class EvidenceStore(Record):
             self.settings, self.files, self.facts, self.evidence, self.unresolved
         )
         validate_entries(self.entries, self.files, self.facts, self.evidence)
+        if self.java_titles or self.public_members:
+            self.check_java_declarations(refs)
         if self.io_calls:
             owners = {
                 f.id
@@ -423,6 +432,42 @@ class EvidenceStore(Record):
             if fact.id != fact_id(self.repository, fact, ref.file, ref.symbol):
                 raise ValueError("inconsistent fact ID")
         return self
+
+    def check_java_declarations(self, refs: dict[str, Evidence]) -> None:
+        types = {}
+        routes = {}
+        headings = {}
+        for fact in self.facts:
+            ref = refs[fact.evidence_id]
+            if fact.usage != "production" or ref.extractor != "java" or not ref.line:
+                continue
+            if fact.fact_type == "java_type" and fact.relation in {
+                "declares_class",
+                "declares_interface",
+            }:
+                types[fact.id] = ref.line
+                if heading := self.java_titles.get(fact.id):
+                    headings[fact.module, ref.file, fact.object] = heading
+            elif fact.fact_type == "endpoint":
+                routes[fact.id] = (fact.module, ref.file, fact.subject)
+        for key, heading in self.java_titles.items():
+            if key in types:
+                if heading.line > types[key]:
+                    raise ValueError("title after declaration")
+            elif (
+                key not in routes
+                or not heading.label.endswith("API")
+                or headings.get(routes[key]) != heading
+            ):
+                raise ValueError("invalid title owner")
+        for key, members in self.public_members.items():
+            if (
+                key not in types
+                or not 1 <= len(members) <= 16
+                or any(m.line < types[key] for m in members)
+            ):
+                raise ValueError("invalid member owner")
+            require_unique([m.name for m in members])
 
     def check_lifecycles(self) -> None:
         projects = {
@@ -591,6 +636,8 @@ class Collector:
         self.facts: dict[str, Fact] = {}
         self.evidence: dict[str, Evidence] = {}
         self.settings: list[Setting] = []
+        self.java_titles: dict[str, JavaTitle] = {}
+        self.public_members: dict[str, list[Member]] = {}
         self.io_calls: dict[str, list[FileCall]] = {}
         self.method_sites: list[MethodSite] = []
         self.entries: list[Entry] = []

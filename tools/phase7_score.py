@@ -67,6 +67,32 @@ def features(gold, store, audit, sections):
                 )
             },
         )
+        if fact["fact_type"] == "endpoint":
+            # These fixtures have fixed, independently reviewed handler locations.
+            handlers = {
+                "cancel": (14, ""),
+                "removeGuest": (23, "削除"),
+                "removeNote": (32, "削除"),
+                "list": (9, "一覧取得"),
+                "find": (10, "検索"),
+                "lookup": (12, ""),
+            }
+            name = fact["symbol"]
+            if name not in handlers:
+                continue
+            location, hint = handlers[name]
+            owner = fact["subject"].rsplit(".", 1)[-1]
+            linked = f"{prefix}`{fact['object']}` → [`{owner}.{name}`](./{fact['file']}#L{location})"
+            if hint:
+                linked += f"（メソッド名から{hint}と推定）"
+            allowed[linked] = (
+                key,
+                {
+                    pair
+                    for pair in allowed[label][1]
+                    if refs[pair[1]].get("line") == location
+                },
+            )
     lines = sections.get("主要機能", "").splitlines()
     for i, line in enumerate(lines):
         if line == "掲載できる機能の宣言は未確認です。":

@@ -17,6 +17,7 @@ from .draft import (
 )
 from .flow import main_text
 from .guidance import supplement
+from .roles import role_phrases, role_summary
 from .validation import validate_selection
 
 MERMAID_MAX_TEXT_SIZE = 50_000
@@ -269,6 +270,8 @@ def bodies(
                 )
         elif section == "overview":
             hint = io_overview(selected, store) if audit.guidance else None
+            if audit.guidance and not hint:
+                hint = role_summary(selected, store, refs)
             body = wrap_overview(hint or overview(selected, store))
         elif section == "features":
             labels = []
@@ -277,6 +280,8 @@ def bodies(
                 hint = None
                 if audit.guidance and not ref.main_flow:
                     hint = io_feature(f, store)
+                    if not hint and (phrases := role_phrases(f, ref, store)):
+                        hint = phrases[0]
                     if not hint and store.method_sites:
                         hint = entry_feature(f, store)
                 labels.append("- " + (hint or feature(f, ref)))

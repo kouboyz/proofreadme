@@ -19,6 +19,7 @@ from ..generation.draft import (
 )
 from ..generation.flow import batch_feature, batch_summary, linked_batch
 from ..generation.render import UNKNOWN
+from ..generation.roles import role_phrases, role_summary
 from .guidance import read_supplement
 
 EDGE = re.compile(r'    (m\d+)\["([^"]+)"\] -->\|"([^"]+)"\| (m\d+)\["([^"]+)"\]')
@@ -157,6 +158,10 @@ def feature_list(
             # Match the complete item against its own source, including the link.
             if io := io_feature(fact, store):
                 if item != io and not (ai and item in export_phrases(fact, store)):
+                    return False
+                continue
+            if phrases := role_phrases(fact, refs[fact.evidence_id], store):
+                if item not in (phrases if ai else phrases[:1]):
                     return False
                 continue
             if item == (entry_feature(fact, store) or batch_feature(fact, store)):
@@ -384,6 +389,9 @@ def read_claims(
                 audit.policy_version == "verified-ai-1"
                 or store.method_sites
                 or store.io_calls
+                or store.java_titles
+                or store.public_members
+                or any(f.fact_type == "endpoint" for f in chosen)
             )
             valid = feature_list(
                 body,
@@ -398,6 +406,10 @@ def read_claims(
             ):
                 body = body.removesuffix("定義しています。") + "宣言しています。"
             valid = overview(body, chosen, store)
+            if audit.guidance and body.replace("\n", " ") == role_summary(
+                chosen, store, refs
+            ):
+                valid = True
             if audit.guidance and body.replace("\n", " ") == io_overview(chosen, store):
                 valid = True
             if audit.policy_version == "verified-ai-1":

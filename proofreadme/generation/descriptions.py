@@ -24,6 +24,7 @@ from .draft import (
 from .flow import LABELS, SPRING_LABELS, Passage, batch_feature, batch_summary, passages
 from .guidance import preview_audit
 from .render import HEADINGS, feature, overview, render
+from .roles import role_phrases, role_summary
 from .selection import prepare
 from .validation import validate_selection
 
@@ -189,6 +190,10 @@ def build_request(
                     options[0]["alternatives"].append(
                         io.removesuffix("に出力します。") + "に書き出します。"
                     )
+            elif not layout and (
+                summary := role_summary([facts[i] for i in ids], store, pool.evidence)
+            ):
+                options = [option(Passage(summary, ids))]
             elif not layout and (summary := entry_summary(store)):
                 ids = list(dict.fromkeys([*ids, store.entries[0].id]))
                 options = [option(Passage(summary, ids))]
@@ -238,6 +243,12 @@ def build_request(
                     if variants := export_phrases(fact, store):
                         choice["alternatives"] = [v for v in variants if v != io]
                         choice["summarize"] = True
+                elif not layout and (phrases := role_phrases(fact, ref, store)):
+                    choice = option(Passage(phrases[0], [fact.id]), candidate=i)
+                    choice["alternatives"] = phrases[1:]
+                    if repo is not None and fact.fact_type == "endpoint":
+                        # Historical unbound previews used this exact, cited route.
+                        choice["alternatives"].append(text)
                 if repo is None and ref.main_flow:
                     # The independent flow checker requires the exact linked steps.
                     choice["alternatives"] = []
@@ -267,6 +278,25 @@ def build_request(
                 "file": pool.evidence[c.evidence_id].file,
                 "line": pool.evidence[c.evidence_id].line,
                 "relation": facts[c.fact_id].relation,
+                **(
+                    {"java_title": store.java_titles[c.fact_id].model_dump()}
+                    if c.fact_id in store.java_titles
+                    else {}
+                ),
+                **(
+                    {
+                        "public_members": [
+                            m.model_dump() for m in store.public_members[c.fact_id]
+                        ]
+                    }
+                    if c.fact_id in store.public_members
+                    else {}
+                ),
+                **(
+                    {"handler": pool.evidence[c.evidence_id].symbol}
+                    if facts[c.fact_id].fact_type == "endpoint"
+                    else {}
+                ),
                 **(
                     {
                         "io_calls": [

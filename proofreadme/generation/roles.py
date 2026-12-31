@@ -1,0 +1,179 @@
+"""Explain selected declarations without inferring runtime effects."""
+
+import re
+
+from ..analysis.members import meaning
+from ..analysis.records import relative
+from ..analysis.safety import safe
+
+ACTIONS = {
+    "GET": {
+        "get": "取得",
+        "list": "一覧取得",
+        "browse": "一覧表示",
+        "find": "検索",
+        "search": "検索",
+        "fetch": "取得",
+        "read": "読み取り",
+        "download": "ダウンロード",
+    },
+    "POST": {
+        "create": "作成",
+        "register": "登録",
+        "add": "追加",
+        "search": "検索",
+        "upload": "アップロード",
+        "submit": "送信",
+    },
+    "PUT": {"update": "更新", "replace": "置換", "save": "保存"},
+    "PATCH": {"update": "更新", "patch": "部分更新", "modify": "変更"},
+    "DELETE": {"delete": "削除", "remove": "削除"},
+}
+
+
+def action(fact, ref):
+    if fact.fact_type != "endpoint" or ref.extractor != "java":
+        return None
+    verb = fact.object.partition(" ")[0]
+    return next(
+        (
+            v
+            for k, v in ACTIONS.get(verb, {}).items()
+            if re.match(rf"{k}(?:[A-Z]|$)", ref.symbol)
+        ),
+        None,
+    )
+
+
+def concepts(members):
+    groups = {"get": [], "set": [], "constant": [], "operation": []}
+    for member in members:
+        kind, label = meaning(member.name)
+        if label not in groups[kind]:
+            groups[kind].append(label)
+    return groups
+
+
+def role_summary(facts, store, refs):
+    if not facts or len({f.module for f in facts}) != 1:
+        return None
+    prefix = f"`{facts[0].module}` では、" if facts[0].module != "." else ""
+    if all(
+        f.id in store.java_titles
+        and f.id not in store.io_calls
+        and not refs[f.evidence_id].main_flow
+        for f in facts
+    ):
+        titles = list(dict.fromkeys(store.java_titles[f.id].label for f in facts))
+        if all(f.fact_type == "endpoint" for f in facts):
+            return (
+                prefix + "、".join(titles) + "などのHTTPルートを定義しています。"
+                if len(titles) > 1
+                else prefix + titles[0] + "のHTTPルートを定義しています。"
+            )
+        if all(f.fact_type == "java_type" for f in facts):
+            return (
+                prefix
+                + "公開型の説明には「"
+                + "」「".join(titles)
+                + "」と記載されています。"
+            )
+    if len(store.modules) == 1 and all(action(f, refs[f.evidence_id]) for f in facts):
+        pairs = [f"{action(f, refs[f.evidence_id])}（`{f.object}`）" for f in facts]
+        return (
+            prefix
+            + "ハンドラー名から、"
+            + "と".join(pairs)
+            + "に対応するAPIと読み取れます。"
+        )
+    if not all(
+        f.id in store.public_members
+        and f.id not in store.io_calls
+        and not refs[f.evidence_id].main_flow
+        for f in facts
+    ):
+        return None
+    labels = []
+    for fact in facts:
+        names = concepts(store.public_members[fact.id])["get"]
+        if not names:
+            return None
+        labels.extend(names[:3])
+    return (
+        prefix
+        + "、".join(list(dict.fromkeys(labels))[:5])
+        + "の取得に使う公開メソッドがあります。"
+    )
+
+
+def role_phrases(fact, ref, store):
+    if (
+        not ref.line
+        or not relative(ref.file)
+        or ref.main_flow
+        or fact.id in store.io_calls
+    ):
+        return []
+    scope = "" if fact.module == "." else f"`{fact.module}` の "
+    if fact.fact_type == "endpoint" and ref.extractor == "java":
+        handler = fact.subject.rsplit(".", 1)[-1] + "." + ref.symbol
+        if not safe(handler) or not re.fullmatch(r"[\w$]+\.[\w$]+", handler):
+            return []
+        label = f"{scope}`{fact.object}` → [`{handler}`](./{ref.file}#L{ref.line})"
+        if heading := store.java_titles.get(fact.id):
+            return [f"{heading.label}（{label}）", f"{heading.label} {label}"]
+        hint = action(fact, ref)
+        if not hint:
+            return [label]
+        return [
+            label + f"（メソッド名から{hint}と推定）",
+            label + f"（{hint}用と推定）",
+        ]
+    if heading := store.java_titles.get(fact.id):
+        name = fact.object.rsplit(".", 1)[-1]
+        if safe(name):
+            link = f"[`{name}`](./{ref.file}#L{heading.line})"
+            return [
+                scope + link + " " + heading.label,
+                scope + heading.label + "（" + link + "）",
+            ]
+    members = store.public_members.get(fact.id)
+    if not members or any(e.fact_id == fact.id for e in store.entries):
+        return []
+    simple = fact.object.rsplit(".", 1)[-1]
+    if not safe(simple):
+        return []
+    groups = concepts(members)
+    clauses = []
+    shared = [x for x in groups["get"] if x in groups["set"]]
+
+    def join(names):
+        return "・".join(names[:3])
+
+    if shared:
+        clauses.append(join(shared) + "の取得と設定")
+    for key, ending in (("get", "の取得"), ("set", "の設定"), ("operation", "")):
+        names = [x for x in groups[key] if x not in shared]
+        if names:
+            clauses.append(join(names) + ending)
+    # Link to the declaration of the first concept actually described.
+    first = (
+        shared
+        or groups["get"]
+        or groups["set"]
+        or groups["operation"]
+        or groups["constant"]
+    )[0]
+    site = next(m for m in members if meaning(m.name)[1] == first)
+    label = f"{scope}[`{simple}`](./{ref.file}#L{site.line})"
+    if not clauses:
+        names = join(groups["constant"])
+        return [
+            f"{label} は{names}を定数として公開しています。",
+            f"{label} には{names}の定数があります。",
+        ]
+    detail = "、".join(clauses)
+    return [
+        f"{label} は{detail}に使うメソッドを公開しています。",
+        f"{label} には{detail}のためのメソッドがあります。",
+    ]
