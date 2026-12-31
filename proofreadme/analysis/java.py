@@ -8,6 +8,7 @@ from pathlib import PurePosixPath
 from tree_sitter import Node, Parser
 
 from .evidence import Collector, SourceFile, Usage, safe
+from .imports import ImportTargets
 from .java_names import (
     BATCH_RESULTS,
     BEAN,
@@ -367,7 +368,12 @@ def extract_java(
         root = parser.parse(snapshot.contents[unit.source.file].encode()).root_node
         declarations(unit, root, owners, methods)
     methods.emit(out)
-    indexed = {unit.source.file for unit in units}
+    indexed = {unit.source.file: unit for unit in units}
+    imports = ImportTargets(out.facts.values())
+    incomplete_maven = any(
+        issue.file.endswith("pom.xml") or issue.file.startswith("maven:")
+        for issue in out.issues
+    )
     unreadable = snapshot.uncertain_java_names | {
         PurePosixPath(src.file).stem
         for src in snapshot.files.values()
@@ -384,13 +390,25 @@ def extract_java(
         targets = owners.get(name, [])
         if not any(targets):
             continue
+        target = imports.resolve(src.module, targets)
+        if target and len(targets) > 1:
+            # Recheck against the source index too. Inherited dependencies
+            # and non-public peer types are absent from the displayed edges.
+            unit = indexed[src.file]
+            visible = unit.types[name].keys() & unit.scopes
+            if (
+                src.usage != "production"
+                or incomplete_maven
+                or visible != {(target, "production")}
+            ):
+                target = None
         if (
-            len(targets) > 1
+            target is None
             or name in snapshot.withheld_public_types
             or name.rpartition(".")[2] in unreadable
         ):
             out.issue(src.file, "ambiguous_import", number)
-        elif targets[0] != src.module:
+        elif target != src.module:
             # Saved evidence must also establish the package of an importer
             # whose path alone would put it outside production.
             if src.file in snapshot.package_dependent and src.file not in public_files:
@@ -403,6 +421,6 @@ def extract_java(
                 "static_import",
                 src.module,
                 "imports",
-                targets[0],
+                target,
                 line=number,
             )

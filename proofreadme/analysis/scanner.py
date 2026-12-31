@@ -13,6 +13,7 @@ from ..paths import check_parent_cache
 from .evidence import (
     ExternalParent,
     FileUsage,
+    InputTarget,
     Issue,
     SourceFile,
     digest,
@@ -58,6 +59,7 @@ class Snapshot:
     external_parents: dict[str, ExternalParent] = field(default_factory=dict)
     parent_contents: dict[str, str] = field(default_factory=dict)
     source_snapshot: str | None = None
+    excluded_inputs: list[Issue] = field(default_factory=list)
 
     def parents_match(self) -> bool:
         links = list(self.external_parents.values())
@@ -166,10 +168,38 @@ class ReadError(Exception):
     """A fixed reason code, without the path or OS error text."""
 
 
+def entry_target(path: PurePosixPath, info: os.stat_result) -> InputTarget:
+    if stat.S_ISDIR(info.st_mode):
+        return "directory"
+    if stat.S_ISLNK(info.st_mode) or info.st_nlink != 1:
+        return "link"
+    if not stat.S_ISREG(info.st_mode):
+        return "special"
+    if path.suffix == ".java":
+        return "java"
+    if path.suffix == ".csv":
+        return "csv"
+    return "file"
+
+
+def excluded_csv(path: PurePosixPath, target: InputTarget) -> bool:
+    # A space between ordinary name components is the only exception. Never
+    # open, traverse or export this single-link regular file.
+    return (
+        target == "csv"
+        and path.parts[-4:-1] == ("src", "test", "data")
+        and classify(path) == "test"
+        and re.fullmatch(r"\w[\w.-]*(?: \w[\w.-]*)+\.csv", path.name) is not None
+        and safe(str(path))
+        and safe(str(path).replace(" ", ""))
+    )
+
+
 def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
     check_parent_cache(parent_cache, repo)
     contents: dict[str, str] = {}
     issues: list[Issue] = []
+    excluded_inputs: list[Issue] = []
     directories = []
     paths = []
     withheld: dict[PurePosixPath, tuple[str | None, set[str] | None]] = {}
@@ -197,10 +227,6 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
     def confirmed(fd: int, path: PurePosixPath) -> bool:
         # No tentative name may enter the inventory or an error message.
         try:
-            if not stat.S_ISREG(
-                os.stat(path.name, dir_fd=fd, follow_symlinks=False).st_mode
-            ):
-                return False
             content = read(fd, path)
         except (OSError, ReadError, UnicodeDecodeError):
             withheld[path] = None, None
@@ -248,16 +274,55 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
                 continue
             path = directory / name
             valid_name = NAME.fullmatch(name)
-            if not valid_name or not safe(str(path)):
-                if valid_name and java_file(str(path)) and confirmed(fd, path):
+            unsafe = not valid_name or not safe(str(path))
+            try:
+                info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            except OSError:
+                if valid_name and path.suffix == ".java":
+                    withheld[path] = None, None
+                issues.append(
+                    Issue(
+                        file=str(directory if unsafe else path),
+                        reason="unsafe_name" if unsafe else "unreadable",
+                        target="unknown",
+                        usage=classify(path),
+                    )
+                )
+                continue
+            target = entry_target(path, info)
+            if valid_name and target in {"link", "special"} and path.suffix == ".java":
+                withheld[path] = None, None
+            if unsafe:
+                if (
+                    target == "java"
+                    and valid_name
+                    and java_file(str(path))
+                    and confirmed(fd, path)
+                ):
                     continue
-                issues.append(Issue(file=str(directory), reason="unsafe_name"))
+                destination = excluded_inputs if excluded_csv(path, target) else issues
+                destination.append(
+                    Issue(
+                        file=str(directory),
+                        reason="unsafe_name",
+                        target=target,
+                        usage=classify(path),
+                    )
+                )
                 continue
             try:
-                mode = os.stat(name, dir_fd=fd, follow_symlinks=False).st_mode
-                if stat.S_ISLNK(mode):
-                    issues.append(Issue(file=str(path), reason="symlink"))
-                elif stat.S_ISDIR(mode):
+                if target in {"link", "special"}:
+                    issues.append(
+                        Issue(
+                            file=str(path),
+                            reason="symlink"
+                            if stat.S_ISLNK(info.st_mode)
+                            else "unsafe_file",
+                            target=target,
+                            usage=classify(path),
+                        )
+                    )
+                elif target == "directory":
                     if len(path.parts) > 48:
                         issues.append(Issue(file=str(path), reason="depth_limit"))
                         continue
@@ -267,7 +332,7 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
                         walk(child, path)
                     finally:
                         os.close(child)
-                elif stat.S_ISREG(mode):
+                else:
                     batch = path.suffix == ".xml" and path.parts[-3:-1] == (
                         "META-INF",
                         "batch-jobs",
@@ -314,7 +379,9 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
         name: hashlib.sha256(text.encode()).hexdigest()
         for name, text in contents.items()
     }
-    snapshot = Snapshot("", directories, files, contents, issues)
+    snapshot = Snapshot(
+        "", directories, files, contents, issues, excluded_inputs=excluded_inputs
+    )
     if parent_cache is not None:
         load_parents(snapshot, parent_cache)
     tests, snapshot.source_layouts = source_layouts(snapshot)
@@ -405,6 +472,8 @@ def scan(repo: Path, *, parent_cache: Path | None = None) -> Snapshot:
                 sorted(snapshot.excluded_java_modules),
             ]
         )
+    if excluded_inputs:
+        identity.append({"excluded_inputs": [i.model_dump() for i in excluded_inputs]})
     snapshot.id = digest(identity)
     if snapshot.external_parents:
         snapshot.source_snapshot = snapshot.id

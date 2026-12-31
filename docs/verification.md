@@ -140,6 +140,39 @@ Mavenのプロジェクト座標は、取得したXMLから親の場所と座標
 変更範囲の検査対象は専用の生成物ディレクトリです。手書きREADMEや実リポジトリの差分を編集する機能はありません。
 ローカルの検査ツールとブラウザは管理下に置いてください。ホスト全体の通信隔離や同時書き換え対策は別途必要です。
 
+### 入力診断の読み方
+
+`verify-readme` は最後に完了した解析の診断を `diagnostics` にまとめます。
+再試行で同じ診断が繰り返されても二重に数えません。診断がないときはこのキーを省きます。
+次は本番 Java ファイル 2 件を UTF-8 として読めなかった場合の 1 グループです。
+
+```json
+{
+  "reason": "invalid_encoding",
+  "target": "java",
+  "usage": "production",
+  "impact": "unresolved",
+  "count": 2,
+  "references": ["unresolved-1", "unresolved-2"]
+}
+```
+
+- `reason` は原因、`target` は対象の種類、`usage` は本番・テストなどの用途です。
+  `unsafe_name` は名前の違反、`invalid_encoding` は UTF-8 の復号失敗、
+  `ambiguous_import` は Java の参照先が定まらないことを表します。
+  復号時に文字コードを推測したり不正なバイトを読み飛ばしたりしません。
+- `impact` が `unresolved` のものは検証を止める未解決、`excluded` は対象外と確認したデータです。
+  名前の安全性に問題があれば `issues` は `unsafe_input`、復号失敗や曖昧な参照が残れば
+  `extraction_gap` になります。取得記録の不一致などが優先しても各診断を集計できます。
+  検査の合否は従来どおり `publication.decision` で確認してください。
+- `count` は同じ原因・種類・用途・扱いの診断件数です。`references` は同じソースと条件で
+  `analyze` した際の配列名と 1 始まりの位置です。たとえば `unresolved-2` は
+  `unresolved[1]`、`excluded_inputs-1` は `excluded_inputs[0]` を指します。
+  この ID はスナップショットをまたいで使えません。診断にはパスやデータ本文を載せません。
+
+[合成データでの確認手順](../development.md#入力診断と同名型の再現手順) ·
+[対象外の記録](evidence-store.md#データの単位)
+
 ## Phase 6cの故障注入
 
 [合成reactorの13テスト](../tests/test_fault_injection.py) で、保存後の生成物を

@@ -79,6 +79,10 @@ Java のソースや Maven の設定を静的に解析します。対象のコ�
 `missing` は未確認の項目（独自書式では要確認の行番号）、`unresolved` は解析で解決できなかった件数です。
 [保存先と終了コードの詳細](development.md#phase-7aの再現手順)も参照してください。
 
+開発版の `verify-readme` では、ファイル名の問題、UTF-8 の読み取り失敗、Java の参照先の
+曖昧さを `diagnostics` で区別できます。原因ごとの件数や影響する用途を調べるには
+[入力診断の読み方](docs/verification.md#入力診断の読み方)を参照してください。
+
 この開発版で公開候補を検証するときは、対象外で管理した取得記録を `generate --context` に渡します。
 検証時も同じ記録を別途指定し、`verify-readme --from-dir` の `publication.decision` を確認します。
 対象内の `ci.json` だけでは実行を証明できません。

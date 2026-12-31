@@ -38,10 +38,16 @@ class SourceFile(Record):
     build_tool: str | None = None
 
 
+InputTarget = Literal["java", "csv", "file", "directory", "link", "special", "unknown"]
+
+
 class Issue(Record):
     file: Text
     reason: Text
     line: int | None = None
+    # Name and entry failures do not have an ordinary file inventory record.
+    target: InputTarget | None = Field(default=None, exclude_if=lambda v: v is None)
+    usage: FileUsage | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 MAX_PARENT_DEPTH = 48
@@ -146,6 +152,9 @@ class EvidenceStore(Record):
     facts: list[Fact]
     evidence: list[Evidence]
     unresolved: list[Issue]
+    excluded_inputs: list[Issue] = Field(
+        default_factory=list, exclude_if=lambda items: not items
+    )
 
     @model_validator(mode="after")
     def references(self) -> Self:
