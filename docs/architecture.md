@@ -101,7 +101,9 @@ Maven CentralのHTTPS URLを組み立て、SHA-256が一致したPOMだけを新
 ローカルに該当する座標がない場合は、[親と同じ固定表とキャッシュ](#外部親pomの解決)に限定します。
 外部 BOM の親も GAV と SHA-256 を照合します。対象のリポジトリ設定やローカル Maven は参照しません。
 
-1. 親から継承した import の版を子のプロパティで決めます。取り込む管理表の中は
+1. 変数を展開する前に groupId、artifactId、type、classifier を比較します。
+   子に同じキーがあれば、子の scope が test でも親の import は使いません。
+   親から継承した import の版を子のプロパティで決めます。取り込む管理表の中は
    その BOM と親のプロパティで解決し、利用側の同名プロパティと区別します。
 2. 通常の管理宣言は親子で統合した後も import より優先します。
    別の BOM が同じ通常 jar を管理する場合は子の import、次に親の import を調べ、
@@ -110,6 +112,7 @@ Maven CentralのHTTPS URLを組み立て、SHA-256が一致したPOMだけを新
    循環、上限超過、欠落、版が不明な場合は `unresolved_bom_import` を残し、
    不完全な取り込みから版や scope を補いません。子の未取得 BOM もこの理由に揃え、
    通常の管理行の未解決 `unresolved_management` と区別します。
+   type と scope がともに式で import の可能性を除外できない場合も、BOM の未解決として扱います。
 
 `--maven-profile` は一意な ID を明示した場合だけ、各 POM の該当プロファイルから
 `properties`、`dependencyManagement`、`dependencies` を読みます。

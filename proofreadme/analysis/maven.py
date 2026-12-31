@@ -627,13 +627,13 @@ def source_layouts(
     return tests, layouts
 
 
-def is_import(node: Element) -> bool:
-    # A non-literal scope on a POM could hide an import. Keep it in the
-    # import path so an absent scope on a direct jar cannot default to compile.
+def possible_import(node: Element, project: Project) -> bool:
+    # If neither the type nor the scope rules out an import, require a
+    # literal pair in import_gav before inferring defaults for direct jars.
     kind = field(node, "type", "jar")
-    scope = field(node, "scope", "compile")
+    scope = resolve(field(node, "scope", "compile"), project.properties)
     return scope == "import" or (
-        kind == "pom"
+        (kind == "pom" or not identifier(kind))
         and scope not in {"compile", "test", "provided", "runtime", "system"}
     )
 
@@ -658,19 +658,27 @@ def import_entries(project: Project) -> Iterator[Entry]:
     for owner in project.lineage():
         local = set()
         for entry in owner.entries("management"):
+            node = entry.node
             try:
-                if not is_import(entry.node):
-                    continue
+                candidate = possible_import(node, project)
             except ValueError:
                 continue  # Native management validation handles malformed type/scope.
             try:
-                raw = field(entry.node, "groupId"), field(entry.node, "artifactId")
+                # Scope and version are not part of Maven's management key.
+                # Even a non-import in the child can replace an inherited BOM.
+                raw = (
+                    field(node, "groupId"),
+                    field(node, "artifactId"),
+                    field(node, "type", "jar"),
+                    field(node, "classifier"),
+                )
             except ValueError:
-                yield entry  # A malformed import must still block missing defaults.
+                if candidate:
+                    yield entry  # A malformed import must still block missing defaults.
                 continue
-            if raw not in overridden:
-                yield entry
             local.add(raw)
+            if candidate and raw not in overridden:
+                yield entry
         overridden.update(local)
 
 
@@ -711,7 +719,7 @@ def resolve_management(project: Project) -> None:
             node, location = entry.node, entry.location
             key = "*"
             try:
-                if is_import(node):
+                if possible_import(node, project):
                     continue
                 kind = field(node, "type", "jar")
                 if (kind != "jar" and identifier(kind)) or identifier(

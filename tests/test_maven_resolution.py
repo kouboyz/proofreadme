@@ -540,3 +540,78 @@ def test_child_and_parent_diagnostics_retain_the_affected_modules(tmp_path):
         ("app", "unresolved_management", 1, "pom.xml"),
         ("app", "unresolved_dependency", 1, "app/pom.xml"),
     }
+
+
+@pytest.mark.parametrize(
+    ("kind", "classifier", "inherits", "reasons"),
+    [
+        ("pom", "", False, ["unresolved_dependency", "unresolved_management"]),
+        ("jar", "", True, []),
+        ("pom", "tests", True, ["unresolved_management"]),
+    ],
+)
+def test_child_management_key_overrides_import_before_scope_check(
+    tmp_path, kind, classifier, inherits, reasons
+):
+    write(tmp_path, "pom.xml", model("base", manage(bom())))
+    write(tmp_path, "bom/pom.xml", model("platform", manage(dep(KAFKA, "4"))))
+    override = (
+        bom(version="2").replace(">pom<", f">{kind}<").replace(">import<", ">test<")
+    )
+    if classifier:
+        override = override.replace(
+            "</dependency>", f"<classifier>{classifier}</classifier></dependency>"
+        )
+    child = model("app", manage(override) + direct(dep(KAFKA)), "base").replace(
+        "<relativePath/>", ""
+    )
+    write(tmp_path, "app/pom.xml", child)
+    snap = scan(tmp_path)
+    store = extract(snap)
+    assert deps(store) == (
+        {("app", KAFKA + ":4", "compile", "production")} if inherits else set()
+    )
+    assert ("badges/kafka.svg" in generate(store)[1]) is inherits
+    assert [i.reason for i in store.unresolved] == reasons
+    assert trace(snap, store)
+
+
+def test_non_import_child_avoids_reading_replaced_pinned_bom(cached):
+    repo, cache, _, _ = cached
+    replacement = bom().replace("<scope>import</scope>", "")
+    write(
+        repo, "pom.xml", model("app", manage(replacement) + direct(dep(KAFKA)), "base")
+    )
+    snap = scan(repo, parent_cache=cache)
+    store = extract(snap)
+    assert list(snap.parent_contents) == ["maven:org.demo:base:1"]
+    assert not store.external_boms and not deps(store)
+    assert [i.reason for i in store.unresolved] == [
+        "unresolved_dependency",
+        "unresolved_management",
+    ]
+    assert trace(snap, store)
+
+
+def test_unproved_import_type_and_scope_cannot_supply_compile(tmp_path):
+    props = (
+        "<properties><lib.type>pom</lib.type><lib.scope>import</lib.scope></properties>"
+    )
+    uncertain = (
+        bom().replace(">pom<", ">${lib.type}<").replace(">import<", ">${lib.scope}<")
+    )
+    write(
+        tmp_path,
+        "pom.xml",
+        model("app", props + manage(uncertain) + direct(dep(KAFKA, "2"))),
+    )
+    write(tmp_path, "bom/pom.xml", model("platform", manage(dep(KAFKA, "4", "test"))))
+    snap = scan(tmp_path)
+    store = extract(snap)
+    assert not deps(store)
+    assert "badges/kafka.svg" not in generate(store)[1]
+    assert [i.reason for i in store.unresolved] == [
+        "unresolved_bom_import",
+        "unresolved_dependency",
+    ]
+    assert trace(snap, store)
