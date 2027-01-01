@@ -89,7 +89,7 @@ jobs:
                 .tag_name != $tag and
                 (.draft or .prerelease or ((.tag_name | version) < ($tag | version))))
             '
-          actual=$(gh api "$repo/commits/tags/$GITHUB_REF_NAME" --jq .sha)
+          actual=$(gh api "$repo/commits/refs/tags/$GITHUB_REF_NAME" --jq .sha)
           test "$actual" = "$BUILT_COMMIT"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --latest --generate-notes \
