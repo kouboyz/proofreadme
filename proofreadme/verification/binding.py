@@ -160,6 +160,7 @@ def trace(snapshot: Snapshot, store: EvidenceStore) -> bool:
         or replay.sorted_entries() != store.entries
         or replay.method_sites != store.method_sites
         or replay.signature_records != store.signature_records
+        or replay.java_jobs != store.java_jobs
         or replay.java_titles != store.java_titles
         or replay.public_members != store.public_members
         or replay.io_calls != store.io_calls

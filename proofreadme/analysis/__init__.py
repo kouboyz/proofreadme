@@ -51,6 +51,7 @@ def extract(snapshot: Snapshot, repository: str = "local") -> EvidenceStore:
         settings=out.sorted_settings(),
         entries=out.sorted_entries(),
         signature_records=out.signature_records,
+        java_jobs=out.java_jobs,
         java_titles=out.java_titles,
         public_members=out.public_members,
         io_calls=out.io_calls,

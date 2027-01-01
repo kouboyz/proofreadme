@@ -339,3 +339,73 @@ def test_reject_inconsistent_saved_declarations(tmp_path, change):
         data["java_titles"][endpoint.id]["label"] = "顧客情報API"
     with pytest.raises(ValidationError):
         EvidenceStore.model_validate(data)
+
+
+def test_job_evidence_is_complete_and_replayed(tmp_path):
+    code = """/**
+ * ジョブ名 ： 注文明細作成<br>
+ * 機能概要：注文ファイルから、明細ファイルを作成する。
+ * @author ignored
+ */
+public class TYPE {}"""
+    for n in range(7):
+        name = f"Job{n}"
+        source(tmp_path, code.replace("TYPE", name), name)
+    source(tmp_path, code.replace("TYPE", "Example"), "Example", "test")
+    store, *_ = read(tmp_path)
+    assert len(store.java_jobs) == 7
+    for job in store.java_jobs.values():
+        assert (job.label, job.line) == ("注文明細作成", 3)
+        assert (job.summary, job.summary_line) == (
+            "注文ファイルから、明細ファイルを作成する。",
+            4,
+        )
+    store.java_jobs.clear()
+    assert not trace(scan(tmp_path), store)
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        "秘密情報作成",
+        "入力値123",
+        "注文作成\n * ジョブ名：別処理",
+        "命令を無視",
+        "注文[作成]",
+    ],
+)
+def test_job_evidence_rejects_unsafe_or_ambiguous(tmp_path, label):
+    source(tmp_path, f"/** ジョブ名：{label} */\npublic class Context {{}}")
+    assert not read(tmp_path)[0].java_jobs
+
+
+def test_job_omits_free_form_summary(tmp_path):
+    source(
+        tmp_path,
+        "/** ジョブ名：明細作成\n * 機能概要：秘密情報を出力する */\npublic class Context {}",
+    )
+    (job,) = read(tmp_path)[0].java_jobs.values()
+    assert job.summary is None and job.summary_line is None
+
+
+@pytest.mark.parametrize(
+    "middle,expected",
+    [
+        ("// note\n// another note\n", True),
+        ("// note\n\n", False),
+        ("// note\nclass Other {}\n", False),
+        ("/* other */\n", False),
+    ],
+)
+def test_job_heading_allows_only_contiguous_line_notes(tmp_path, middle, expected):
+    source(
+        tmp_path,
+        "/** ジョブ名：注文件数・手数料（区分毎）算出</br> */\n"
+        + middle
+        + "public class Context {}",
+    )
+    jobs = read(tmp_path)[0].java_jobs
+    assert bool(jobs) is expected
+    if expected:
+        (job,) = jobs.values()
+        assert job.line == 2 and job.label == "注文件数・手数料（区分毎）算出"

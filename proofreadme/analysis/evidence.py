@@ -12,6 +12,7 @@ from .. import parent_poms
 from ..models import Command, Record, Text, require_unique
 from . import safety
 from .entrypoints import Entry, validate_entries
+from .jobs import JavaJob
 from .lifecycle import Lifecycle
 from .members import JavaTitle, Member
 from .methods import FileCall, MethodSite
@@ -302,6 +303,9 @@ class EvidenceStore(Record):
     signature_records: dict[str, dict[str, int]] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
+    java_jobs: dict[str, JavaJob] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     java_titles: dict[str, JavaTitle] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -390,7 +394,7 @@ class EvidenceStore(Record):
         validate_entries(self.entries, self.files, self.facts, self.evidence)
         if self.signature_records:
             self.check_signatures(refs)
-        if self.java_titles or self.public_members:
+        if self.java_jobs or self.java_titles or self.public_members:
             self.check_java_declarations(refs)
         if self.io_calls:
             owners = {
@@ -485,6 +489,14 @@ class EvidenceStore(Record):
                     headings[fact.module, ref.file, fact.object] = heading
             elif fact.fact_type == "endpoint":
                 routes[fact.id] = (fact.module, ref.file, fact.subject)
+        classes = {f.id for f in self.facts if f.relation == "declares_class"}
+        for key, job in self.java_jobs.items():
+            if (
+                key not in classes
+                or key not in types
+                or (job.summary_line or job.line) > types[key]
+            ):
+                raise ValueError("invalid job owner")
         for key, heading in self.java_titles.items():
             if key in types:
                 if heading.line > types[key]:
@@ -672,6 +684,7 @@ class Collector:
         self.evidence: dict[str, Evidence] = {}
         self.settings: list[Setting] = []
         self.signature_records: dict[str, dict[str, int]] = {}
+        self.java_jobs: dict[str, JavaJob] = {}
         self.java_titles: dict[str, JavaTitle] = {}
         self.public_members: dict[str, list[Member]] = {}
         self.io_calls: dict[str, list[FileCall]] = {}

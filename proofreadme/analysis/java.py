@@ -33,6 +33,7 @@ from .java_names import (
     type_declarations,
     type_parameters,
 )
+from .jobs import job_heading
 from .main_flow import ambiguous_lexing, extract_main
 from .maven import LocalDependencies
 from .members import public_members, title
@@ -421,6 +422,8 @@ def declarations(
                 body, node.type == "interface_declaration", scope
             ):
                 unit.out.public_members[fact.id] = members
+            if node.type == "class_declaration" and (job := job_heading(node)):
+                unit.out.java_jobs[fact.id] = job
             if heading := title(node):
                 unit.out.java_titles[fact.id] = heading
         if unit.incomplete_scope:
