@@ -62,7 +62,7 @@ def test_five_equal_modules_in_either_creation_order(tmp_path):
         data = json.loads((output / "audit.json").read_bytes())
         assert data == audit.model_dump()
         assert (
-            data["policy_version"] == "rules-2" and data["template_version"] == "ja-2"
+            data["policy_version"] == "rules-3" and data["template_version"] == "ja-2"
         )
         assert data["module_coverage"] == {"numerator": 5, "denominator": 5, "rate": 1}
         assert data["module_status"] == dict.fromkeys(modules, "selected")
@@ -159,7 +159,7 @@ def test_bound_replay_recomputes_policy_and_module_evidence(tmp_path, syntax, ch
     ctx = context()
     fresh = run_verification(SOURCE, ctx, bind_context=True)
     assert publication(fresh)["decision"] == "COMPLETE"
-    assert fresh.report["policy_version"] == "rules-2"
+    assert fresh.report["policy_version"] == "rules-3"
     assert fresh.report["module_coverage"] == {
         "numerator": 3,
         "denominator": 3,

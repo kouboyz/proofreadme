@@ -43,7 +43,7 @@ class Preview(Record):
 
     @property
     def missing(self):
-        if self.template_id == "ja-1":
+        if self.template_id in {"ja-1", "ja-2"}:
             return self.selection.missing
         return [s.line for s in self.slots if s.status not in ("filled", "handwritten")]
 

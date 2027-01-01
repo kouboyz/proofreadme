@@ -106,6 +106,22 @@ def role_summary(facts, store, refs):
     )
 
 
+def accessor_example(owner, file, members):
+    """Link the entire short list only if each accessor has a known role."""
+    if len(members) > 3:
+        return None
+    endings = {"get": "取得", "set": "設定", "is": "判定"}
+    links = []
+    for member in members:
+        kind, label = meaning(member.name)
+        if kind not in endings or (kind == "is" and not member.predicate):
+            return None
+        link = f"[`{member.name}`](./{file}#L{member.line})"
+        links.append(f"{label}の{endings[kind]}（{link}）")
+    sentence = f"{owner} の公開メソッド例は、" + "、".join(links) + "です。"
+    return sentence if len(sentence) < 4096 else None
+
+
 def role_phrases(fact, ref, store):
     if (
         not ref.line
@@ -177,7 +193,10 @@ def role_phrases(fact, ref, store):
             f"{label} には{names}の定数があります。",
         ]
     detail = "、".join(clauses)
-    return [
+    variants = [
         f"{label} は{detail}に使うメソッドを公開しています。",
         f"{label} には{detail}のためのメソッドがあります。",
     ]
+    if example := accessor_example(f"{scope}`{simple}`", ref.file, members):
+        variants.append(example)
+    return variants

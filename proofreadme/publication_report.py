@@ -126,10 +126,10 @@ def policy_input(result: Result) -> dict:
         and (
             (
                 (
-                    audit.policy_version == "rules-2"
+                    audit.policy_version == "rules-3"
                     or (
                         isinstance(audit, ProposedAudit)
-                        and audit.policy_version == "verified-ai-1"
+                        and audit.policy_version == "verified-ai-2"
                         and report.get("ai_digest") == pin(audit)
                     )
                 )

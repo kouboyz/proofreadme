@@ -111,7 +111,7 @@ def test_long_names_survive_publication(
         lint(monkeypatch)
     result = run_verification(src, ctx, from_dir=out, ai_digest=info.get("ai_digest"))
     assert publication(result)["decision"] == decision
-    assert result.report["policy_version"] == ("verified-ai-1" if ai else "rules-2")
+    assert result.report["policy_version"] == ("verified-ai-2" if ai else "rules-3")
     assert result.report["issues"] == []
     lines = result.files["README.md"].splitlines()
     assert PACKAGE + ".Account" in lines[20]

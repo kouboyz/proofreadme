@@ -17,7 +17,7 @@ from proofreadme.benchmark import (
     overview_checks,
     score_priorities,
 )
-from proofreadme.generation import Audit, generate, render
+from proofreadme.generation import Audit, generate_baseline, render
 from proofreadme.generation.contract import Citation
 from proofreadme.generation_report import GenerationManifest, score_sections
 from proofreadme.report import InputError, load
@@ -105,7 +105,7 @@ def test_hand_counted_cohorts():
 
 
 def test_budgeted_alternative_can_include_facts_beyond_first_five():
-    # An independent control for scoring, not a saved rules-1 audit.
+    # Start at the frozen five-fact prefix. Only the scorer sees the alternative.
     root = FIXTURES / "benchmark"
     gold = load(root / "analysis/api-many.json", Gold)
     allowed = load(root / "generation/manifest.json", GenerationManifest).cases[
@@ -118,7 +118,7 @@ def test_budgeted_alternative_can_include_facts_beyond_first_five():
     )
     snapshot = scan(root / "analysis/api-many/source")
     store = extract(snapshot, "api-many")
-    audit, _ = generate(store)
+    audit, _ = generate_baseline(store)
     choices = {
         f.object: Citation(fact_id=f.id, evidence_id=f.evidence_id)
         for f in store.facts

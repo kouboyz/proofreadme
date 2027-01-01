@@ -108,14 +108,17 @@ def test_summary_only_accepts_bound_subject_count_and_output(tmp_path):
             summaries=[summary],
         )
         reply = decode(picks)
-        overrides, _, rejected = review(request, reply)
-        assert not rejected
-        return overrides["features"].text
+        return review(request, reply)
 
     valid = "商品情報を8区分に分けて検索し、差分ファイルに出力します。"
-    assert valid in proposed(valid)
-    assert "9区分" not in proposed(valid.replace("8", "9"))
-    assert "顧客" not in proposed(valid.replace("商品", "顧客"))
+    overrides, _, rejected = proposed(valid)
+    assert not rejected and valid in overrides["features"].text
+    for invalid in (valid.replace("8", "9"), valid.replace("商品", "顧客")):
+        overrides, accepted, rejected = proposed(invalid)
+        assert "features" not in overrides
+        assert all(row.field != "features" for row in accepted.descriptions)
+        assert rejected == [{"index": 1, "reason": "unsupported_text"}]
+        assert invalid not in str((accepted, rejected))
     assert "features" in read_claims(
         sections(
             md.replace("取得し、差分ファイルに書き込み", "検索し、差分ファイルに出力し")

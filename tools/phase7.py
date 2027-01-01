@@ -73,6 +73,11 @@ def execute(source, method, layout, record, first, again):
     with (
         # Keep the measured fixed version alongside the original AI selections.
         patch("proofreadme.single.generate", generate_baseline),
+        # Replay the recorded model ranking before rules-3 introduced protection.
+        patch(
+            "proofreadme.single.preview_order",
+            lambda store, layout, audit, plan, info=None: (audit, plan),
+        ),
         # Reproduce the same synthetic CI fixture across all three old methods.
         # Production previews require a separate attestation for these claims.
         patch("proofreadme.single.preview_audit", lambda store, audit: audit),

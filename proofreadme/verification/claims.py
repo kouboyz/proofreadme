@@ -8,18 +8,13 @@ from ..analysis.evidence import Evidence, EvidenceStore, Fact, MainFlow
 from ..analysis.records import parse_xml
 from ..generation.contract import Audit, in_scope
 from ..generation.draft import (
-    entry_feature,
-    entry_summary,
-    export_phrases,
-    io_feature,
-    io_overview,
     java_tree,
     technology_summary,
     technology_text,
 )
 from ..generation.flow import batch_feature, batch_summary, linked_batch
 from ..generation.render import UNKNOWN
-from ..generation.roles import role_phrases, role_summary
+from . import java_claims
 from .guidance import read_supplement
 
 EDGE = re.compile(r'    (m\d+)\["([^"]+)"\] -->\|"([^"]+)"\| (m\d+)\["([^"]+)"\]')
@@ -146,26 +141,29 @@ def feature_list(
     refs: dict[str, Evidence],
     store: EvidenceStore | None,
     *,
-    ai: bool = False,
+    proposals=(),
 ) -> bool:
     items = body.removeprefix("- ").split("\n- ")
     if not body.startswith("- ") or len(items) != len(chosen):
+        return False
+    if proposals and len(proposals) != len(chosen):
         return False
     for item, fact in zip(items, chosen, strict=True):
         flow = refs[fact.evidence_id].main_flow
         if store is not None and not flow:
             # A root class's description may be a suffix of a child module's item.
             # Match the complete item against its own source, including the link.
-            if io := io_feature(fact, store):
-                if item != io and not (ai and item in export_phrases(fact, store)):
+            checked = java_claims.feature(
+                item, fact, refs[fact.evidence_id], store, proposals
+            )
+            if checked is not None:
+                if not checked:
                     return False
                 continue
-            if phrases := role_phrases(fact, refs[fact.evidence_id], store):
-                if item not in (phrases if ai else phrases[:1]):
-                    return False
+            if proposals and item == batch_feature(fact, store):
                 continue
-            if item == (entry_feature(fact, store) or batch_feature(fact, store)):
-                continue
+        if proposals and not flow:
+            item = checked_phrasing(item, fact)
         label, sep, details = item.partition("\n  ")
         if not phrase(
             label,
@@ -175,7 +173,9 @@ def feature_list(
         ):
             return False
         if flow:
-            if not main_details(details, flow):
+            if not java_claims.cited(proposals, item, [fact]) or not main_details(
+                details, flow
+            ):
                 return False
         elif sep:
             return False
@@ -325,23 +325,16 @@ def command(body: str, section: str, f: Fact, audit: Audit) -> bool:
     return bool(match and match.groups() == expected)
 
 
-def checked_phrasing(body, chosen):
-    """Strip only approved sentence endings before reading the full feature list."""
-    lines = body.split("\n- ")
-    if len(lines) != len(chosen):
-        return body
-    for index, fact in enumerate(chosen):
-        if fact.relation in {"declares_job_bean", "declares_step_bean"}:
-            suffixes = (" があります。",)
-        elif fact.relation == "has_step":
-            suffixes = ("しています。",)
-        else:
-            suffixes = (" を宣言しています。", " を定義しています。")
-        for suffix in suffixes:
-            if lines[index].endswith(suffix):
-                lines[index] = lines[index][: -len(suffix)]
-                break
-    return "\n- ".join(lines)
+def checked_phrasing(item, fact):
+    """Strip sentence endings only on literal declaration labels."""
+    if fact.relation in {"declares_job_bean", "declares_step_bean"}:
+        return item.removesuffix(" があります。")
+    if fact.relation == "has_step":
+        return item.removesuffix("しています。")
+    for suffix in (" を宣言しています。", " を定義しています。"):
+        if item.endswith(suffix):
+            return item.removesuffix(suffix)
+    return item
 
 
 def read_claims(
@@ -350,6 +343,9 @@ def read_claims(
     facts = {f.id: f for f in store.facts}
     refs = {e.id: e for e in store.evidence}
     invalid = set()
+    descriptions = (
+        audit.proposal.descriptions if audit.policy_version == "verified-ai-2" else []
+    )
     for section, items in audit.sections:
         body = bodies[section].partition("\n")[2].strip()
         if (
@@ -376,6 +372,7 @@ def read_claims(
                     invalid.add(section)
                 continue
         chosen = [facts[i.fact_id] for i in items]
+        proposals = [d for d in descriptions if d.field == section]
         if not chosen:
             valid = body == UNKNOWN[section] and (
                 section != "badges" or len(files) == 1
@@ -383,74 +380,46 @@ def read_claims(
         elif section == "architecture":
             valid = relationships(body, chosen)
         elif section == "features":
-            if audit.policy_version == "verified-ai-1":
-                body = checked_phrasing(body, chosen)
-            hints = audit.guidance and (
-                audit.policy_version == "verified-ai-1"
-                or store.method_sites
-                or store.io_calls
-                or store.java_titles
-                or store.public_members
-                or any(f.fact_type == "endpoint" for f in chosen)
-            )
             valid = feature_list(
                 body,
                 chosen,
                 refs,
-                store if hints else None,
-                ai=audit.policy_version == "verified-ai-1",
+                store if audit.guidance else None,
+                proposals=proposals,
             )
         elif section == "overview":
-            if audit.policy_version == "verified-ai-1" and body.endswith(
-                "の HTTP マッピングを定義しています。"
-            ):
+            sentence = body.replace("\n", " ")
+            if proposals and body.endswith("の HTTP マッピングを定義しています。"):
                 body = body.removesuffix("定義しています。") + "宣言しています。"
-            valid = overview(body, chosen, store)
-            if audit.guidance and body.replace("\n", " ") == role_summary(
-                chosen, store, refs
-            ):
-                valid = True
-            if audit.guidance and body.replace("\n", " ") == io_overview(chosen, store):
-                valid = True
-            if audit.policy_version == "verified-ai-1":
-                sentence = body.replace("\n", " ")
-                summary = io_overview(chosen, store)
-                if (
-                    summary
-                    and summary.endswith("に出力します。")
-                    and sentence
-                    == summary.removesuffix("に出力します。") + "に書き出します。"
-                ):
-                    valid = True
-                if (summary := entry_summary(store)) and sentence in {
-                    summary,
-                    summary.replace("Java の実行入口は", "処理の入口は"),
-                }:
-                    valid = True
-                if linked_batch(store):
-                    from ..analysis.batch_store import BatchStore
-                    from ..generation.descriptions import batch_text
-                    from ..generation.flow import passages
+            valid = overview(body, chosen, store) and java_claims.matches(
+                proposals, sentence, [f.id for f in chosen]
+            )
+            if audit.guidance and not valid:
+                valid = java_claims.overview(sentence, chosen, refs, store, proposals)
+            if proposals and linked_batch(store):
+                from ..analysis.batch_store import BatchStore
+                from ..generation.descriptions import batch_text
+                from ..generation.flow import passages
 
-                    data = BatchStore(
-                        snapshot=store.snapshot, facts=store.batch_links, unresolved=[]
-                    )
-                    summary = batch_text(data, passages(store, data))["overview"].text
-                    valid |= sentence in {
-                        summary,
-                        batch_summary(store),
-                        summary.replace(
-                            "を読み取ります。", "を読み取るよう設定されています。"
-                        ),
-                        summary.replace("を大文字に変換します。", "を大文字にします。"),
-                        summary.replace("に登録します。", "に書き込みます。"),
-                    }
+                data = BatchStore(
+                    snapshot=store.snapshot, facts=store.batch_links, unresolved=[]
+                )
+                summary = batch_text(data, passages(store, data))["overview"].text
+                valid |= sentence in {
+                    summary,
+                    batch_summary(store),
+                    summary.replace(
+                        "を読み取ります。", "を読み取るよう設定されています。"
+                    ),
+                    summary.replace("を大文字に変換します。", "を大文字にします。"),
+                    summary.replace("に登録します。", "に書き込みます。"),
+                }
         elif section == "badges":
             if audit.guidance:
                 body, _, explanation = body.partition("\n\n")
                 names = [refs[f.evidence_id].technology for f in chosen]
                 expected = {technology_text(names)}
-                if audit.policy_version == "verified-ai-1":
+                if proposals:
                     expected.add(technology_summary(names))
                 if explanation not in expected:
                     invalid.add(section)
