@@ -1366,6 +1366,26 @@ groupIdは先頭の2件が `io.helidon.applications`、残りの3件が `io.heli
 [合成テスト](tests/test_helidon_parents.py)では実物のPOMを使わず、途中の欠落・改変や
 宣言の取り違えで継承を保留し、古いスナップショットを拒否することを確かめます。
 
+### v0.4.6 の回帰テスト
+
+```sh
+uv run --locked --offline pytest -q \
+  tests/test_export_scope.py tests/test_boolean_roles.py \
+  tests/test_local_examples.py tests/test_name_diagnostics.py
+PROOFREADME_REAL_SYNTAX=1 uv run --locked --offline pytest -q \
+  tests/test_export_scope.py tests/test_line_warnings.py
+```
+
+2 番目のコマンドでは[構文検査ツール](#markdownと図の検査)を使います。実モデルや対象の実行は不要です。
+合成 reactor の CI 記録と同じ `api` モジュールに、空の `main` から呼ばれない出力処理と、
+真偽値を返す `isInputFile` を別々に追加します。正しい説明なら `COMPLETE`、
+旧版の誤った文に差し替えれば `claim_mismatch` で `REJECT` になることを検査します。
+公開メソッドの正しい取得・設定の説明と、入口から直接呼ぶ補助メソッドの出典も確認します。
+
+Maven では `local` に依存の版だけを設定した例と外部の同名ライブラリを比較します。
+入力名のテストでは、空白を詰めて検出したマーカーを 1 件だけ集計し、
+元の名前や本文を保存せず、対象外にできる CSV の範囲も変わらないことを確認します。
+
 ### Java の主要機能と Maven の実行例を検証する
 
 ```sh
