@@ -1394,6 +1394,59 @@ groupIdは先頭の2件が `io.helidon.applications`、残りの3件が `io.heli
 [合成テスト](tests/test_helidon_parents.py)では実物のPOMを使わず、途中の欠落・改変や
 宣言の取り違えで継承を保留し、古いスナップショットを拒否することを確かめます。
 
+### 1件のフィードバックを確認する
+
+`generate --feedback` はソース 1 件から診断を作成します。
+実機で使うときは[Codex 用の検証プロンプト](docs/codex-feedback.md)を参照してください。
+次の例は外部通信や実モデルを使いません。表示には `jq` を使います。
+
+```sh
+uv run --locked --offline pytest -q tests/test_feedback*.py
+mkdir -p reports
+work=$(mktemp -d "$PWD/reports/feedback.XXXXXXXX")
+uv run --locked --offline proofreadme generate --no-ai --feedback \
+  --repo fixtures/analysis/reactor/source \
+  --context fixtures/verification/reactor.json \
+  --output-dir "$work/bundle" > "$work/result.json"
+report=$(jq -r .feedback "$work/result.json")
+jq '{version, options, analysis, features, commands, ai}' "$report"
+jq -e '.features.shown == 4 and .features.modules.shown == 3 and
+  .commands.test.execution == "none" and .publication == "not_evaluated"' "$report"
+```
+
+`feedback` は生成物とは別の非公開一時ディレクトリの `feedback.json` を指します。
+`--output-dir` の指定時も同様です。検証用ディレクトリにコピーすると
+未許可ファイルとして拒否されます。通常の生成と同じく未解決があれば終了コードは 1 です。
+生成できない場合の終了コードは 2 で、診断が得られないことがあります。
+保存済みの証拠だけを使う `--evidence` は対象外です。
+
+#### feedback-1 の読み方
+
+- `version` と `policy` は CLI と選定規則の版です。`options` は指定の有無だけを示します。
+- `analysis` は未解決、除外した入力、危険な名前、追加のバッチ解析を分けて集計します。
+  `lifecycle_reasons` には、手順欄に理由が出ない場合も Maven の解析で判明した
+  制約を記録します。`null` は未測定、`other` は分類外です。同じ入力が重複するため合算しません。
+- `features` は検出した機能関連の事実を `detected`、候補にしなかった理由を
+  `filtered`、候補数を `eligible`、選定数を `selected`、主要機能欄の掲載数を
+  `shown` に記録します。`omissions` は候補のうち未掲載の理由別件数です。
+  掲載上限は `feature_limit`、独自書式に載らない場合は `template` です。
+  `modules` は該当モジュール数です。正解を用意するまで再現率と誤記件数は未評価です。
+- `features.items` の `position` は選定順を 1 から示します。
+  `ref` の `F3` は同じ生成の `evidence.json` の `facts[2]` を指します。
+  番号は実行ごとの参照です。比較には手元で出典の一致を確認します。
+- `architecture` は入口、直接呼び出し、値の受け渡しとモジュール間の出典
+  `module_citations` を数えます。図の矢印 1 本に出典が複数ある場合があります。
+- `commands` は手順の出典 `source`、対象モジュール数、手順欄の見送り理由と
+  CI の確認結果 `execution` を分けます。手順数は欄ごとに数え、同じ実行が両欄に
+  該当する場合もあります。`rendered` はその欄を出力したかを示します。
+- `ai` は選定、説明、構成の各段階で呼び出し・採用・却下・固定版に戻った理由を示します。
+  再生時の呼び出しは 0 回で、新しい採否は未評価です。
+- `missing` は標準の検証に必要な出典がない欄です。例では POM から手順を表示しても、
+  CI の裏付けがないためビルドとテストが残ります。`publication` は常に未評価です。
+
+診断には名称、パス、プロファイル名、コマンド本文、モデルへの送信内容や応答原文を
+保存しません。標準出力の JSON と README、証拠・監査記録は手元で扱ってください。
+
 ### v0.5.0 の回帰テスト
 
 比較する各チェックアウトで次を実行します。生成先は版ごとに新しく作ります。
