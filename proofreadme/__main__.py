@@ -123,6 +123,11 @@ def main() -> int:
     summary.add_argument(
         "--manifest", type=Path, required=True, help="管理側の対象一覧"
     )
+    summary.add_argument(
+        "--diagnostics",
+        action="store_true",
+        help="対象別の次の確認事項と採点結果の内訳を追加",
+    )
     for command in (diagnostic, verify, summary):
         command.add_argument("--node", type=Path, help="Node.js 本体の絶対パス")
         command.add_argument(
@@ -300,7 +305,10 @@ def main() -> int:
             if args.output:
                 parser.error("集計結果は標準出力に書き出します")
             result = summarize_publication(
-                args.manifest, node=args.node, tools_dir=args.tools_dir
+                args.manifest,
+                node=args.node,
+                tools_dir=args.tools_dir,
+                diagnostics=args.diagnostics,
             )
             totals = result["totals"]
             partial = bool(
