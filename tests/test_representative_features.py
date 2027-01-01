@@ -236,3 +236,61 @@ def test_ai_does_not_replace_a_dedicated_action_with_a_nested_collection():
     }
     ids, fallback = protected_order(store, pool, Plan(selected=[1, 4, 14, 15, 18]))
     assert not fallback and ids == [1, 4, 14, 15, 18]
+
+
+@pytest.mark.parametrize("prefix", ["Alpha", "Zulu"])
+@pytest.mark.parametrize("record", [True, False])
+def test_utility_mains_do_not_displace_public_contract(tmp_path, prefix, record):
+    for name in ("Input", "Result"):
+        code = (
+            f"public record {name}(int value) {{}}"
+            if record
+            else f"public class {name} {{}}"
+        )
+        write(tmp_path, name, code)
+    write(tmp_path, "Calculate", "public interface Calculate { Result cost(Input x); }")
+    for i in range(6):
+        name = f"{prefix}{i}"
+        write(
+            tmp_path,
+            name,
+            f"public class {name} {{ public static void main(String[] args) {{}} }}",
+        )
+    menu = selected(analyze(tmp_path))
+    assert {"example.Calculate", "example.Input", "example.Result"} <= set(menu)
+
+
+def test_job_titles_beat_undocumented_entry_points(tmp_path):
+    for i in range(7):
+        heading = "/** ジョブ名：明細作成 */\n" if i == 6 else ""
+        write(
+            tmp_path,
+            f"Task{i}",
+            f"\n{heading}public class Task{i} {{ public static void main(String[] args) {{}} }}",
+        )
+    assert "example.Task6" in selected(analyze(tmp_path))
+
+
+def test_prefer_distinct_documented_types_across_modules(tmp_path):
+    for module in ["sales", "returns"]:
+        (tmp_path / module).mkdir()
+        (tmp_path / module / "pom.xml").write_text(
+            "<project><modelVersion>4.0.0</modelVersion><groupId>demo</groupId><artifactId>"
+            + module
+            + "</artifactId><version>1</version></project>"
+        )
+        for name in ["A", "B", "C"]:
+            write(
+                tmp_path / module,
+                name,
+                f"public class {name} {{ public String getJobName() {{return null;}} }}",
+            )
+        write(
+            tmp_path / module,
+            "Tool",
+            "public class Tool { public static void main(String[] args) {} }",
+        )
+    store = analyze(tmp_path)
+    menu = selected(store)
+    assert len(menu) == 5 and len(set(menu[:2])) == 2
+    assert "example.Tool" not in menu

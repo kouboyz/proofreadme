@@ -157,9 +157,13 @@ def spread(candidates: list[Fact], store: EvidenceStore | None = None) -> list[F
     freq = Counter(r for f in types for r in links.get(f.id, {}))
     entries = {e.fact_id for e in store.entries} if store else set()
 
+    contracts = {f.module for f in types if f.relation == "declares_interface"}
+    entry_names = Counter(f.object for f in types if f.id in entries)
+
     def type_rank(f):
-        if f.id in entries:
+        if store and f.id in store.java_jobs:
             return (0,)
+
         if f.id in links:
             peers = links[f.id].keys()
             used = [s for s in chosen if s.module == f.module and s.id in links]
@@ -173,7 +177,16 @@ def spread(candidates: list[Fact], store: EvidenceStore | None = None) -> list[F
         if freq[f.id]:
             used_records = sum(s.module == f.module and s.id in freq for s in chosen)
             return (1, used_records, 0, -freq[f.id])
-        return (2,)
+        if f.relation == "declares_interface":
+            return (2,)
+        if f.id in entries:
+            # A bare main is weak evidence in a library or a shared helper.
+            if f.module in contracts or entry_names[f.object] > 1:
+                return (6,)
+            return (3,)
+        if store and f.id in store.public_members:
+            return (4, any(s.object == f.object for s in chosen))
+        return (5,)
 
     ranks = {"endpoint": http_rank, "job": maintenance, "java_type": type_rank}
     reserved = {f.id for f in chosen}

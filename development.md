@@ -2568,3 +2568,16 @@ uv run --locked --offline pytest -q tests/test_java_roles.py tests/test_verified
 テスト用 CSV は含みません。集計値はスナップショットの識別子や公開判定の根拠に使いません。
 同じ場所にある未読のファイル名を変更して除外理由だけが変わる例では、標準出力の集計が変わり、
 保存した根拠、監査記録、README が一致することも確認します。
+
+バッチの Javadoc を変更した場合は
+`uv run --offline pytest tests/test_java_roles.py` で、7件の抽出、
+テストコードの除外、曖昧な入力や機微語の拒否、再抽出時の改変検出を確認します。
+
+### v0.5.1 の選定と根拠の回帰検査
+
+`uv run --offline pytest tests/test_representative_features.py tests/test_java_roles.py`
+で、補助ツールの名前順、通常クラスとレコードの違い、ジョブ名の有無、
+モジュールをまたぐ同名クラスを確認します。公開契約とその入出力を調べられることを
+合格条件にします。通常クラスの型参照は解決していないため、クラスが多い場合に
+すべての引数型を選ぶ保証はありません。旧版の監査記録は同じソースと取得情報で
+再生成してください。

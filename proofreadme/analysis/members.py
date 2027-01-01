@@ -159,7 +159,7 @@ def public_members(body, interface, unit):
 
 # Only a short noun phrase in the first line of an attached Javadoc.
 # Never include tags, examples, prose, arguments, or field values.
-TITLE = r"[一-龯ァ-ヺーのれ]{2,32}(?:HTTPクライアントクラス|API|DTO|処理|バッチ|サービス|変換|検索|取得|登録|更新|集計|作成|送信|クライアント|を変換するクラス)"
+TITLE = r"[一-龯ァ-ヺーのれ]{2,32}(?:HTTPクライアントクラス|コントローラー|サービス実装クラス|API|DTO|処理|バッチ|サービス|変換|検索|取得|登録|更新|集計|作成|送信|クライアント|を変換するクラス)"
 
 
 class JavaTitle(Record):
