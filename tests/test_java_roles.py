@@ -409,3 +409,184 @@ def test_job_heading_allows_only_contiguous_line_notes(tmp_path, middle, expecte
     if expected:
         (job,) = jobs.values()
         assert job.line == 2 and job.label == "注文件数・手数料（区分毎）算出"
+
+
+@pytest.mark.parametrize("label", ["注文コントローラー", "注文サービス実装クラス"])
+def test_controller_and_service_impl_titles(tmp_path, label):
+    source(tmp_path, f"/** {label} */\npublic class Context {{}}")
+    store, audit, files, md = read(tmp_path)
+    (heading,) = store.java_titles.values()
+    assert (heading.label, heading.line) == (label, 2)
+    assert label in md
+    assert {"overview", "features"} <= read_claims(
+        sections(md.replace(label, "商品検索")), store, audit, files
+    )
+    store.java_titles.clear()
+    assert not trace(scan(tmp_path), store)
+
+
+@pytest.mark.parametrize(
+    "body,expected_label,expected_summary",
+    [
+        ("ジョブ名：暗証番号取得", None, None),
+        ("ジョブ名：明細作成\n * 機能概要：暗証番号を取得する。", "明細作成", None),
+        (
+            "ジョブ名：明細作成\n * 機能概要：明細を作成する。\n * 機能概要：明細を更新する。",
+            None,
+            None,
+        ),
+        ("@author hidden\n * ジョブ名：明細作成", None, None),
+        (
+            "ジョブ名：明細作成\n * @author hidden\n * 機能概要：明細を作成する。",
+            "明細作成",
+            None,
+        ),
+        ("機能概要：明細を作成する。\n * ジョブ名：明細作成", "明細作成", None),
+    ],
+)
+def test_job_evidence_edge_cases(tmp_path, body, expected_label, expected_summary):
+    source(tmp_path, f"/**\n * {body}\n */\npublic class Context {{}}")
+    jobs = read(tmp_path)[0].java_jobs
+    if expected_label is None:
+        assert not jobs
+    else:
+        (job,) = jobs.values()
+        assert job.label == expected_label
+        assert job.summary == expected_summary
+        if expected_summary is None:
+            assert job.summary_line is None
+
+
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        "public interface Context {}",
+        "public record Context(int id) {}",
+        "// \\u000a\npublic class Context {}",
+    ],
+)
+def test_job_evidence_excludes_non_classes_and_ambiguous_lexing(tmp_path, declaration):
+    source(tmp_path, f"/** ジョブ名：明細作成 */\n{declaration}")
+    assert not read(tmp_path)[0].java_jobs
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "interface",
+        "record",
+        "test_class",
+        "late_label",
+        "late_summary",
+        "summary_before_label",
+        "summary_without_line",
+        "line_without_summary",
+        "unsafe_label",
+        "unsafe_summary",
+    ],
+)
+def test_reject_inconsistent_saved_java_jobs(tmp_path, change):
+    from pydantic import ValidationError
+
+    from proofreadme.analysis.evidence import EvidenceStore
+
+    source(
+        tmp_path,
+        """/**
+ * ジョブ名：注文明細作成
+ * 機能概要：注文ファイルから、明細ファイルを作成する。
+ */
+public class Context {}""",
+    )
+    source(tmp_path, "public interface Contract {}", "Contract")
+    source(tmp_path, "public record Item(int id) {}", "Item")
+    source(tmp_path, "public class Example {}", "Example", "test")
+    store = extract(scan(tmp_path))
+    data = store.model_dump()
+    assert EvidenceStore.model_validate(data) == store
+    (owner,) = store.java_jobs
+    valid = data["java_jobs"].pop(owner)
+    if change == "interface":
+        target = next(f.id for f in store.facts if f.relation == "declares_interface")
+        data["java_jobs"][target] = valid
+    elif change == "record":
+        target = next(f.id for f in store.facts if f.relation == "declares_record")
+        data["java_jobs"][target] = valid
+    elif change == "test_class":
+        target = next(
+            f.id
+            for f in store.facts
+            if f.relation == "declares_class" and f.usage == "test"
+        )
+        data["java_jobs"][target] = valid
+    elif change == "late_label":
+        data["java_jobs"][owner] = {
+            "label": valid["label"],
+            "line": 7,
+            "summary": None,
+            "summary_line": None,
+        }
+    elif change == "late_summary":
+        valid["summary_line"] = 7
+        data["java_jobs"][owner] = valid
+    elif change == "summary_before_label":
+        valid["summary_line"] = valid["line"]
+        data["java_jobs"][owner] = valid
+    elif change == "summary_without_line":
+        valid["summary_line"] = None
+        data["java_jobs"][owner] = valid
+    elif change == "line_without_summary":
+        valid["summary"] = None
+        data["java_jobs"][owner] = valid
+    elif change == "unsafe_label":
+        valid["label"] = "暗証番号取得"
+        data["java_jobs"][owner] = valid
+    else:
+        valid["summary"] = "暗証番号を取得する。"
+        data["java_jobs"][owner] = valid
+    with pytest.raises(ValidationError):
+        EvidenceStore.model_validate(data)
+
+
+@pytest.mark.parametrize("field,value", [("label", "別業務作成"), ("line", 2)])
+def test_trace_and_verify_reject_tampered_job_evidence(tmp_path, syntax, field, value):
+    import json
+
+    from proofreadme.generation import save
+    from proofreadme.publication_report import publication
+    from proofreadme.verification import Context, run_verification
+
+    repo = tmp_path / "repo"
+    source(
+        repo,
+        """/**
+ * ジョブ名：注文明細作成
+ * 機能概要：注文ファイルから、明細ファイルを作成する。
+ */
+public class Context {}""",
+    )
+    snapshot = scan(repo)
+    store = extract(snapshot)
+    (owner,) = store.java_jobs
+    tampered = store.model_copy(deep=True)
+    setattr(tampered.java_jobs[owner], field, value)
+    assert not trace(snapshot, tampered)
+
+    target = {
+        "repository": "local",
+        "commit": "0" * 40,
+        "snapshot": snapshot.id,
+        "modules": store.modules,
+        "profile": "default",
+        "environment": "test",
+    }
+    context = Context(target=target, source=target, execution=None)
+    result = run_verification(repo, context, bind_context=True)
+    assert publication(result)["decision"] == "PARTIAL"
+    bundle = tmp_path / "bundle"
+    save(bundle, result.audit, result.files, result.store)
+    evidence = json.loads((bundle / "evidence.json").read_text(encoding="utf-8"))
+    evidence["java_jobs"][owner][field] = value
+    (bundle / "evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+    blocked = run_verification(repo, context, from_dir=bundle)
+    assert publication(blocked)["decision"] == "REJECT"
