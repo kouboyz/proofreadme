@@ -88,6 +88,11 @@ def main() -> int:
         type=Path,
         help="--ai で同じ入力の確定済み選択を使って説明文を再要求",
     )
+    generate_parser.add_argument(
+        "--feedback",
+        action="store_true",
+        help="1件の生成結果を名前やパスを含めず別の一時領域に集計",
+    )
     mode = generate_parser.add_mutually_exclusive_group()
     mode.add_argument("--ai", action="store_true", help="設定済みの接続先でプレビュー")
     mode.add_argument(
@@ -122,6 +127,11 @@ def main() -> int:
     )
     summary.add_argument(
         "--manifest", type=Path, required=True, help="管理側の対象一覧"
+    )
+    summary.add_argument(
+        "--diagnostics",
+        action="store_true",
+        help="対象別の次の確認事項と採点結果の内訳を追加",
     )
     for command in (diagnostic, verify, summary):
         command.add_argument("--node", type=Path, help="Node.js 本体の絶対パス")
@@ -210,6 +220,8 @@ def main() -> int:
             args.maven_profile = args.maven_profile[0]
         paths = [args.repo, args.output]
         if args.action == "generate":
+            if args.evidence and args.feedback:
+                parser.error("--feedback はソースからの生成に指定してください")
             if args.evidence and args.maven_profile is not None:
                 parser.error("--maven-profile はソースからの生成に指定してください")
             if args.evidence and args.parent_cache:
@@ -300,7 +312,10 @@ def main() -> int:
             if args.output:
                 parser.error("集計結果は標準出力に書き出します")
             result = summarize_publication(
-                args.manifest, node=args.node, tools_dir=args.tools_dir
+                args.manifest,
+                node=args.node,
+                tools_dir=args.tools_dir,
+                diagnostics=args.diagnostics,
             )
             totals = result["totals"]
             partial = bool(
@@ -402,6 +417,7 @@ def main() -> int:
                         ai=args.ai,
                         replay=args.replay,
                         reuse_selection=args.reuse_selection,
+                        feedback=args.feedback,
                         parent_cache=args.parent_cache,
                         maven_profile=args.maven_profile,
                     )

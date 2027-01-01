@@ -43,6 +43,7 @@ version と request_id を転記し、features には selected の整数列を�
 descriptions は field（欄のid）、text（その欄の options の text または alternatives から自然な表現を選択）、evidence（同じ案のID列）の組です。
 主要機能は選択したcandidateにつき1案、それ以外は欄ごとに最大1案です。
 draft がある場合は evidence と照合し、主要技術の役割、処理の入口や入出力を短く説明する案を優先します。
+メソッドごとの宣言行を示せる場合は、役割とリンクが対応する案を優先します。
 コマンド、ディレクトリと構成図はスクリプトが確定するため変更しません。事実を足さず、適さない案は省きます。"""
 
 
@@ -135,6 +136,24 @@ def fields(layout):
     return result
 
 
+def java_sources(facts, store, *, calls=False):
+    """Cite the declaration and the exact supporting rows in evidence.json."""
+    if calls:
+        section = "io_calls"
+    elif all(f.id in store.java_titles for f in facts):
+        section = "java_titles"
+    elif all(f.fact_type == "java_type" for f in facts):
+        section = "public_members"
+    else:
+        section = None  # Endpoint actions use the handler in the declaration.
+    ids = []
+    for fact in facts:
+        ids.extend([fact.id, fact.evidence_id])
+        if section:
+            ids.append(f"#/{section}/{fact.id}")
+    return ids
+
+
 def build_request(
     repo: Path | None, store, data, layout, audit, selected: list[int] | None
 ):
@@ -183,17 +202,16 @@ def build_request(
                 options[0]["alternatives"].insert(0, summary)
         elif key == "overview" and audit.sections.overview:
             ids = [c.fact_id for c in audit.sections.overview]
-            text = overview([facts[i] for i in ids], store)
-            if not layout and (io := io_overview([facts[i] for i in ids], store)):
-                options = [option(Passage(io, ids))]
+            chosen = [facts[i] for i in ids]
+            text = overview(chosen, store)
+            if not layout and (io := io_overview(chosen, store)):
+                options = [option(Passage(io, java_sources(chosen, store, calls=True)))]
                 if io.endswith("に出力します。"):
                     options[0]["alternatives"].append(
                         io.removesuffix("に出力します。") + "に書き出します。"
                     )
-            elif not layout and (
-                summary := role_summary([facts[i] for i in ids], store, pool.evidence)
-            ):
-                options = [option(Passage(summary, ids))]
+            elif not layout and (summary := role_summary(chosen, store, pool.evidence)):
+                options = [option(Passage(summary, java_sources(chosen, store)))]
             elif not layout and (summary := entry_summary(store)):
                 ids = list(dict.fromkeys([*ids, store.entries[0].id]))
                 options = [option(Passage(summary, ids))]
@@ -239,15 +257,22 @@ def build_request(
                         dict.fromkeys([fact.id, *details["overview"].ids])
                     )
                 if not layout and not ref.main_flow and (io := io_feature(fact, store)):
-                    choice = option(Passage(io, [fact.id]), candidate=i)
+                    ids = java_sources([fact], store, calls=True)
+                    choice = option(Passage(io, ids), candidate=i)
                     if variants := export_phrases(fact, store):
                         choice["alternatives"] = [v for v in variants if v != io]
                         choice["summarize"] = True
                 elif not layout and (phrases := role_phrases(fact, ref, store)):
-                    choice = option(Passage(phrases[0], [fact.id]), candidate=i)
+                    ids = java_sources([fact], store)
+                    choice = option(Passage(phrases[0], ids), candidate=i)
                     choice["alternatives"] = phrases[1:]
-                    if repo is not None and fact.fact_type == "endpoint":
-                        # Historical unbound previews used this exact, cited route.
+                    if (
+                        audit.template_version == "ja-1"
+                        and fact.fact_type == "endpoint"
+                    ):
+                        # Preserve the citation and literal route in archived
+                        # unbound previews. Bound proposals cite the handler too.
+                        choice["evidence"] = [fact.id]
                         choice["alternatives"].append(text)
                 if repo is None and ref.main_flow:
                     # The independent flow checker requires the exact linked steps.
@@ -260,7 +285,7 @@ def build_request(
     request = {
         "version": VERSION,
         "snapshot": store.snapshot,
-        "template_id": layout.id if layout else "ja-1",
+        "template_id": layout.id if layout else audit.template_version,
         "selected": selected,
         "limit": min(len(candidates), FEATURE_LIMIT),
         "fields": items,
@@ -275,6 +300,7 @@ def build_request(
         request["evidence"] = [
             {
                 "id": c.fact_id,
+                "evidence_id": c.evidence_id,
                 "file": pool.evidence[c.evidence_id].file,
                 "line": pool.evidence[c.evidence_id].line,
                 "relation": facts[c.fact_id].relation,
@@ -286,7 +312,8 @@ def build_request(
                 **(
                     {
                         "public_members": [
-                            m.model_dump() for m in store.public_members[c.fact_id]
+                            m.model_dump(include={"name", "line"})
+                            for m in store.public_members[c.fact_id]
                         ]
                     }
                     if c.fact_id in store.public_members

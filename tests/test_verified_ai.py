@@ -112,7 +112,7 @@ def test_reverify_after_removing_unproven_text(
     for _ in range(2):
         result = verify(project, key, out, pin)
         assert publication(result)["decision"] == decision
-        assert result.report["policy_version"] == "verified-ai-1"
+        assert result.report["policy_version"] == "verified-ai-2"
         assert result.report["ai_digest"] == pin
         assert all(
             (out / name).read_bytes() == text.encode()

@@ -299,6 +299,9 @@ class EvidenceStore(Record):
     source_snapshot: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=lambda value: value is None
     )
+    signature_records: dict[str, dict[str, int]] = Field(
+        default_factory=dict, exclude_if=lambda v: not v
+    )
     java_titles: dict[str, JavaTitle] = Field(
         default_factory=dict, exclude_if=lambda v: not v
     )
@@ -385,6 +388,8 @@ class EvidenceStore(Record):
             self.settings, self.files, self.facts, self.evidence, self.unresolved
         )
         validate_entries(self.entries, self.files, self.facts, self.evidence)
+        if self.signature_records:
+            self.check_signatures(refs)
         if self.java_titles or self.public_members:
             self.check_java_declarations(refs)
         if self.io_calls:
@@ -432,6 +437,36 @@ class EvidenceStore(Record):
             if fact.id != fact_id(self.repository, fact, ref.file, ref.symbol):
                 raise ValueError("inconsistent fact ID")
         return self
+
+    def check_signatures(self, refs: dict[str, Evidence]) -> None:
+        types = {
+            f.id: f
+            for f in self.facts
+            if f.fact_type == "java_type"
+            and f.usage == "production"
+            and refs[f.evidence_id].extractor == "java"
+        }
+        for key, records in self.signature_records.items():
+            owner = types.get(key)
+            if (
+                not owner
+                or owner.relation != "declares_interface"
+                or not 1 <= len(records) <= 32
+            ):
+                raise ValueError("invalid signature owner")
+            line = refs[owner.evidence_id].line
+            for target, site in records.items():
+                peer = types.get(target)
+                if not (
+                    peer
+                    and peer.relation == "declares_record"
+                    and peer.module == owner.module
+                    and peer.object.rpartition(".")[0]
+                    == owner.object.rpartition(".")[0]
+                    and line
+                    and site >= line
+                ):
+                    raise ValueError("invalid signature reference")
 
     def check_java_declarations(self, refs: dict[str, Evidence]) -> None:
         types = {}
@@ -636,6 +671,7 @@ class Collector:
         self.facts: dict[str, Fact] = {}
         self.evidence: dict[str, Evidence] = {}
         self.settings: list[Setting] = []
+        self.signature_records: dict[str, dict[str, int]] = {}
         self.java_titles: dict[str, JavaTitle] = {}
         self.public_members: dict[str, list[Member]] = {}
         self.io_calls: dict[str, list[FileCall]] = {}

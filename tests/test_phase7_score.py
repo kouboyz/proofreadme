@@ -18,9 +18,9 @@ ALL = ["input", "transform", "output", "chunk"]
         (
             "api",
             "benchmark/analysis/api-many",
-            ["lookup", "cancel"],
+            ["create", "lookup", "change", "confirm", "cancel"],
             [],
-            ["create", "change", "confirm"],
+            [],
         ),
         ("library", "evaluation/library", ["money"], [], []),
         ("mixed", "evaluation/mixed", ["lookup"], ["export"], []),

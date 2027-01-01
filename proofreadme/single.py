@@ -2,6 +2,7 @@
 
 import json
 import tempfile
+from functools import partial
 from pathlib import Path
 
 from .analysis import extract
@@ -113,6 +114,27 @@ def description_status(errors, retryable, calls, issues, rejected, accepted):
     return stage(status, calls, accepted, reasons, bool(calls and retryable))
 
 
+def record_fallback(info, plan, fallback):
+    if fallback and not plan.fallback:
+        info["selection"].update(status="fallback", accepted=0)
+        info["selection"]["reasons"].append("protected_features")
+        info["fallback"] = "protected_features"
+
+
+def preview_order(store, layout, audit, plan, info=None):
+    """Replay the same protection as a bound proposal for standard previews."""
+    from .verification.ai import protected_order
+
+    if layout:
+        return audit, plan
+    ids, fallback = protected_order(store, prepare(store), plan)
+    if info is not None:
+        record_fallback(info, plan, fallback)
+    audit = verified_selection(store, None, omit_run=True, order=ids)
+    audit.policy_version = "preview-ai-2"
+    return audit, plan.model_copy(update={"selected": ids})
+
+
 def bound_preview(store, ctx):
     from .direct import configure, select
     from .verification.ai import pin, proposal_request, reconstruct
@@ -131,10 +153,7 @@ def bound_preview(store, ctx):
     info["descriptions"] = description_status(
         errors, retryable, calls, issues, rejected, len(audit.proposal.descriptions)
     )
-    if fallback and not plan.fallback:
-        info["selection"].update(status="fallback", accepted=0)
-        info["selection"]["reasons"].append("protected_features")
-        info["fallback"] = "protected_features"
+    record_fallback(info, plan, fallback)
     files = render(store, audit, replacements=overrides)
     return (
         audit,
@@ -188,8 +207,10 @@ def describe(store, flow, layout, audit, request, reply):
             store, audit, replacements={k: p.text for k, p in overrides.items()}
         )
         preview = Preview(
-            template_version="ai-preview-1",
-            template_id="ja-1",
+            template_version="ai-preview-2"
+            if audit.template_version == "ja-2"
+            else "ai-preview-1",
+            template_id=audit.template_version,
             slots=[],
             selection=audit,
         )
@@ -198,7 +219,9 @@ def describe(store, flow, layout, audit, request, reply):
     return preview, files
 
 
-def persist(directory, store, flow, audit, files, *, unsafe_names=None, **extra):
+def persist(
+    directory, store, flow, audit, files, *, unsafe_names=None, feedback=None, **extra
+):
     if unsafe_names:
         extra["unsafe_names"] = unsafe_names
     if isinstance(audit, Preview):
@@ -210,6 +233,15 @@ def persist(directory, store, flow, audit, files, *, unsafe_names=None, **extra)
             rejected=audit.rejected,
         )
     save(directory, audit, files, store)
+    if feedback is not None:
+        from .feedback import report
+
+        repo, options = feedback
+        data = report(store, flow, audit, options, unsafe_names, extra)
+        path = destination(repo, None) / "feedback.json"
+        with path.open("xb") as stream:
+            stream.write(json_text(data).encode())
+        extra["feedback"] = str(path)
     return {
         **extra,
         "readme": str(directory / "README.md"),
@@ -229,6 +261,7 @@ def run(
     reuse_selection: Path | None = None,
     parent_cache: Path | None = None,
     maven_profile: str | None = None,
+    feedback: bool = False,
 ) -> dict:
     from .direct import configure, select
 
@@ -239,10 +272,22 @@ def run(
         raise ValueError("selection reuse requires an external audit and AI")
     if (
         parent_cache is not None
-        and output is None
+        and (output is None or feedback)
         and overlaps(Path("/tmp"), parent_cache)
     ):
         raise ValueError("temporary output inside parent cache")
+    finish = persist
+    if feedback:
+        from .feedback import Options
+
+        options = Options(
+            context=context is not None,
+            parent_cache=parent_cache is not None,
+            maven_profile=maven_profile is not None,
+            template=template is not None,
+            reuse_selection=reuse_selection is not None,
+        )
+        finish = partial(persist, feedback=(repo, options))
     if context is not None:
         if reuse_selection or replay or template or overlaps(context, repo):
             raise ValueError(
@@ -271,7 +316,7 @@ def run(
             extra = {}
         if ctx.managed is not None:
             files, extra["changes"] = propose(repo, ctx.managed, files)
-        return persist(
+        return finish(
             destination(repo, output),
             store,
             None,
@@ -303,7 +348,8 @@ def run(
             0,
             replay=plan_data,
         )
-        request = build_request(repo, store, flow, layout, audit, selection.selected)
+        audit, applied = preview_order(store, layout, audit, selection)
+        request = build_request(repo, store, flow, layout, audit, applied.selected)
         preview, files = describe(store, flow, layout, audit, request, reply)
         reconstructed = preview.model_dump()
         if preview.rejected or any(
@@ -320,7 +366,7 @@ def run(
     if replay:
         preview.method = "replay"
         preview.plan = selection.model_dump()
-        return persist(
+        return finish(
             destination(repo, output),
             store,
             flow,
@@ -337,9 +383,10 @@ def run(
             features=features,
             replay=plan_data if reuse_selection else None,
         )
-        request = build_request(repo, store, flow, layout, audit, selection.selected)
+        audit, applied = preview_order(store, layout, audit, selection, info)
+        request = build_request(repo, store, flow, layout, audit, applied.selected)
         reply, calls, issues, errors, retryable = request_proposal(
-            client, request, selection, [] if layout else store.entries, info
+            client, request, applied, [] if layout else store.entries, info
         )
         preview, files = describe(store, flow, layout, audit, request, reply)
         info["descriptions"] = description_status(
@@ -354,7 +401,7 @@ def run(
         preview.ai = {**info, "description_calls": calls}
         preview.plan = selection.model_dump()
         preview.rejected.extend(issues)
-        return persist(
+        return finish(
             directory,
             store,
             flow,
@@ -368,4 +415,4 @@ def run(
         )
     if layout:
         audit, files = custom(store, audit, layout, passages(store, flow))
-    return persist(directory, store, flow, audit, files, unsafe_names=diagnostics)
+    return finish(directory, store, flow, audit, files, unsafe_names=diagnostics)

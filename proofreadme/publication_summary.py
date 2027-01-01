@@ -13,6 +13,7 @@ from .generation_report import GenerationManifest, score_generation
 from .models import Identifier, Record, Text
 from .paths import check_parent_cache, overlaps
 from .publication import Decision
+from .publication_diagnostics import aggregate, diagnose
 from .publication_report import publication
 from .report import InputError, load
 from .scoring import metric
@@ -151,7 +152,7 @@ def _gold(raw: object, inputs: Inputs) -> tuple[Reference, Gold] | None:
         return None
 
 
-def _score(row: dict, case: Case, inputs: Inputs, result: Result | None) -> None:
+def _score(row: dict, case: Case, inputs: Inputs, result: Result | None) -> dict | None:
     base = inputs.manifest.parent
     if case.reference is None:
         row["score_failure"] = "no_reference"
@@ -180,9 +181,10 @@ def _score(row: dict, case: Case, inputs: Inputs, result: Result | None) -> None
         errors=score["errors"]["numerator"],
         coverage=score["coverage"],
     )
+    return score
 
 
-def _case(name: str, raw: object, inputs: Inputs) -> dict:
+def _case(name: str, raw: object, inputs: Inputs, diagnostics: bool) -> dict:
     row = {
         "case_id": name,
         "generated": False,
@@ -196,34 +198,35 @@ def _case(name: str, raw: object, inputs: Inputs) -> dict:
         "errors": None,
         "score_failure": "invalid_case",
     }
+    result = score = None
     try:
         case = Case.model_validate(raw)
     except ValueError:
         row["issues"] = ["invalid_case"]
-        if not isinstance(raw, dict):
-            return row
-        if expected := _gold(raw.get("reference"), inputs):
-            _, gold = expected
-            row["required_features"] = len(gold.required_features)
-        paths = raw.get("repo"), raw.get("from_dir")
-        if all(isinstance(p, str) and p.strip() for p in paths):
-            try:
-                repo, bundle = (inputs.manifest.parent / p for p in paths)
-                row["generated"], _ = _output(repo, bundle)
-            except (OSError, ValueError):
-                pass  # no independent evidence of output
-        return row
-    try:
-        result = _verify(row, case, inputs)
-    except Exception:  # noqa: BLE001 - keep the plan and never expose input or tool output
-        result = None
-        row["issues"] = ["verification_error"]
-    try:
-        _score(row, case, inputs, result)
-    except (InputError, ValueError, OSError):
-        row["score_failure"] = "invalid_reference"
-    except Exception:  # noqa: BLE001 - evaluation must not erase a live decision
-        row["score_failure"] = "scoring_error"
+        if isinstance(raw, dict):
+            if expected := _gold(raw.get("reference"), inputs):
+                _, gold = expected
+                row["required_features"] = len(gold.required_features)
+            paths = raw.get("repo"), raw.get("from_dir")
+            if all(isinstance(p, str) and p.strip() for p in paths):
+                try:
+                    repo, bundle = (inputs.manifest.parent / p for p in paths)
+                    row["generated"], _ = _output(repo, bundle)
+                except (OSError, ValueError):
+                    pass  # no independent evidence of output
+    else:
+        try:
+            result = _verify(row, case, inputs)
+        except Exception:  # noqa: BLE001 - keep the plan and never expose input or tool output
+            row["issues"] = ["verification_error"]
+        try:
+            score = _score(row, case, inputs, result)
+        except (InputError, ValueError, OSError):
+            row["score_failure"] = "invalid_reference"
+        except Exception:  # noqa: BLE001 - evaluation must not erase a live decision
+            row["score_failure"] = "scoring_error"
+    if diagnostics:
+        row["diagnostics"] = diagnose(row, result.report if result else None, score)
     return row
 
 
@@ -264,7 +267,11 @@ def _totals(rows: list[dict]) -> dict:
 
 
 def summarize_publication(
-    manifest: Path, *, node: Path | None = None, tools_dir: Path | None = None
+    manifest: Path,
+    *,
+    node: Path | None = None,
+    tools_dir: Path | None = None,
+    diagnostics: bool = False,
 ) -> dict:
     """Paths in the operator's manifest are relative to its parent directory."""
     if not _regular(manifest) or manifest.stat().st_size > 16 * 1024 * 1024:
@@ -281,5 +288,11 @@ def summarize_publication(
     }
     inputs = Inputs(manifest, SyntaxTools(node, tools_dir), roots)
     inputs.unsafe_tools = any(inputs.untrusted(path) for path in inputs.tools.paths())
-    rows = [_case(name, raw, inputs) for name, raw in sorted(plan.cases.items())]
-    return {"policy_version": "v0", "cases": rows, "totals": _totals(rows)}
+    rows = [
+        _case(name, raw, inputs, diagnostics)
+        for name, raw in sorted(plan.cases.items())
+    ]
+    totals = _totals(rows)
+    if diagnostics:
+        totals["diagnostics"] = aggregate(rows)
+    return {"policy_version": "v0", "cases": rows, "totals": totals}

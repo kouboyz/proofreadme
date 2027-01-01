@@ -471,12 +471,14 @@ def local_example(project, snapshot, local_projects):
         or len(project.xml.findall("profiles")) != 1
     ):
         return None
-    # Unselected profile dependencies do not contribute ordinary depends_on facts.
-    if len(local_projects) > 1:
+    # Ordinary dependencies may use versions supplied only by the local
+    # profile. Check both layers by group and artifact even without depends_on.
+    if local_projects:
         try:
             if any(
                 dependency_key(node, project) in local_projects
-                for node in defaults[0].findall("dependencies/dependency")
+                for layer in (project.xml, defaults[0])
+                for node in layer.findall("dependencies/dependency")
             ):
                 return None
         except ValueError:

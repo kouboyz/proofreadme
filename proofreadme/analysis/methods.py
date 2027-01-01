@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 
 from ..models import Record
 from .exports import ExportFlow, export_flow
+from .java_control import linear_statements, live_children
 
 VERBS = {
     "read": "読み込み",
@@ -97,14 +98,71 @@ class FileCall(Record):
         return self
 
 
-def file_calls(body):
-    from .java_names import TYPE_DECLARATIONS, children, line, text
+def _direct_methods(methods, entry):
+    """Use bound main calls, or public operations and simple library helpers."""
+    from collections import Counter
 
+    from .java_names import children, line, modifiers
+    from .main_flow import args, name, receiver
+
+    if entry:
+        targets = {("main", entry.line)}
+        targets.update(
+            (c.method, c.line)
+            for c in entry.calls
+            if (c.owner, c.file) == (entry.owner, entry.file)
+        )
+        # Overloads can have the same declaration line.
+        sites = {m: (name(m), line(m.child_by_field_name("name"))) for m in methods}
+        counts = Counter(sites.values())
+        return {m for m, key in sites.items() if key in targets and counts[key] == 1}
+
+    counts = Counter(map(name, methods))
+    if "main" in counts:
+        return set()
+    public = {m for m in methods if any(t.type == "public" for t in modifiers(m))}
+    helpers = {
+        name(m): m
+        for m in methods
+        if counts[name(m)] == 1
+        and any(t.type == "private" for t in modifiers(m))
+        and not children(m.child_by_field_name("parameters"))
+    }
+    if not helpers:
+        return public
+    direct = set(public)
+    for method in public:
+        for stmt in linear_statements(method.child_by_field_name("body")):
+            if stmt.type == "expression_statement":
+                call = children(stmt)[0]
+                if (
+                    call.type == "method_invocation"
+                    and name(call) in helpers
+                    and receiver(call) in {"", "this"}
+                    and not args(call)
+                ):
+                    direct.add(helpers[name(call)])
+    return direct
+
+
+def file_calls(body, entry=None):
+    """A call site alone never establishes a path from main to a writer."""
+    from .java_names import TYPE_DECLARATIONS, children, line, modifiers, text
+    from .main_flow import name
+
+    methods = [m for m in children(body) if m.type == "method_declaration"]
+    declared = {name(m) for m in methods}
+    direct = _direct_methods(methods, entry)
     found = {}
-    for method in children(body):
-        if method.type != "method_declaration":
+    # Give established paths priority over isolated calls in sibling methods.
+    for method in sorted(methods, key=lambda m: m not in direct):
+        eligible = method in direct
+        if not eligible and any(t.type == "private" for t in modifiers(method)):
             continue
-        stack = children(method.child_by_field_name("body"))[::-1]
+        block = method.child_by_field_name("body")
+        if not block:
+            continue
+        stack = live_children(block)[::-1]
         while stack:
             node = stack.pop()
             if node.type in TYPE_DECLARATIONS or node.type in {
@@ -114,14 +172,14 @@ def file_calls(body):
                 continue
             if node.type == "method_invocation":
                 token = node.child_by_field_name("name")
-                name = text(token)
-                if name in FILE_METHODS and name not in found:
-                    found[name] = FileCall(
-                        name=name,
+                label = text(token)
+                if label in FILE_METHODS and label not in found:
+                    found[label] = FileCall(
+                        name=label,
                         line=line(token),
-                        flow=export_flow(node, body)
-                        if name.startswith("write")
+                        flow=export_flow(node, body, declared)
+                        if eligible and label.startswith("write")
                         else None,
                     )
-            stack.extend(reversed(children(node)))
+            stack.extend(reversed(live_children(node)))
     return list(found.values())

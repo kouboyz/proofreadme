@@ -13,21 +13,14 @@ ADDED = FIXTURES / "benchmark"
 
 # All these facts should be extractable. Each large case has five required
 # groups but only room for one representative per group in an ideal selection.
-# Facts, published facts, available sections, covered groups, missed groups.
+# Distinct published facts include badges, the tree and module edges. For
+# example the archive Job still supplies the batch badge, outside the five slots.
 ADDED_COUNTS = {
-    "api-many": (23, 6, 4, ["cancel", "lookup"], ["change", "confirm", "create"]),
-    "batch-many": (21, 5, 4, ["collect", "export", "import"], ["rate", "validate"]),
-    "library-many": (
-        30,
-        5,
-        4,
-        ["address", "coordinates"],
-        ["geocode", "match", "plan"],
-    ),
-    # Four routes plus the Job. The Job was already cited by badges and tree,
-    # leaving eight distinct facts across all sections, including the import.
-    "mixed-skew": (14, 8, 5, ["dispatch", "events", "lookup"], ["parcel", "register"]),
-    "sparse": (2, 0, 0, [], []),
+    "api-many": (23, 6, 4, ["cancel", "change", "confirm", "create", "lookup"]),
+    "batch-many": (21, 6, 4, ["collect", "export", "import", "rate", "validate"]),
+    "library-many": (30, 5, 4, ["address", "coordinates", "geocode", "match", "plan"]),
+    "mixed-skew": (14, 8, 5, ["dispatch", "events", "lookup", "parcel", "register"]),
+    "sparse": (2, 0, 0, []),
 }
 
 # Candidates, primary hits / targets, overview hits / targets, format.
@@ -56,26 +49,26 @@ def test_added_analysis_and_generation(tmp_path):
     report = evaluate_generation(ADDED, samples_dir=tmp_path)
     generated = {r["case_id"]: r for r in report["cases"]}
     assert analyzed.keys() == generated.keys() == ADDED_COUNTS.keys()
-    for name, (facts, published, sections, covered, missed) in ADDED_COUNTS.items():
+    for name, (facts, published, sections, covered) in ADDED_COUNTS.items():
         source, output = analyzed[name], generated[name]
-        required = len(covered) + len(missed)
+        required = len(covered)
         assert source["status"] == output["status"] == "scored"
         assert source["unresolved"] == source["fp"] == source["fn"] == 0
         assert source["tp"] == facts
         assert source["traceability"] == ratio(facts, facts)
-        assert source["covered"] == sorted(covered + missed)
+        assert source["covered"] == covered
         assert source["coverage"] == ratio(required, required)
         assert output["errors"] == ratio(0, published)
         assert output["traceability"] == ratio(published, published)
         assert output["findings"] == output["missing_analysis"] == []
         assert output["sections"] == ratio(sections, sections)
         assert output["covered"] == covered
-        assert output["missing_generation"] == missed
+        assert output["missing_generation"] == []
         assert (
             output["coverage"] == output["inclusion"] == ratio(len(covered), required)
         )
 
-    assert generated["mixed-skew"]["module_coverage"] == ratio(2, 3)
+    assert generated["mixed-skew"]["module_coverage"] == ratio(3, 3)
     assert generated["sparse"]["module_coverage"] == ratio(0, 0)
     api = (tmp_path / "api-many/README.md").read_text()
     assert "DELETE /reservations/{id}" in api

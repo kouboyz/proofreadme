@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import Field, field_validator
 
 from ..models import Record
+from .java_control import linear_statements
 
 SUBJECT = r"[一-龯ァ-ヺー]{1,32}(?:情報|明細|データ|一覧|履歴|マスタ|契約|注文|商品|顧客|会員|売上|在庫)"
 SENSITIVE_SUBJECT = re.compile("秘密|機密|社外秘|認証|暗証|個人情報|パスワード")
@@ -35,42 +36,24 @@ def note(statement):
     return ""
 
 
-def partitions(outer, args, owner):
+def _started_loop(outer, owner):
+    """Check the initial test independently of any partition interpretation."""
     from .java_names import children, text
 
-    if outer.type != "for_statement" or not args:
+    if outer.type != "for_statement":
         return None
     init = text(outer.child_by_field_name("init"))
     match = re.fullmatch(r"int\s+([a-zA-Z]\w*)\s*=\s*1\s*;", init)
-    if not match or text(args[-1]) != match[1]:
+    if not match:
         return None
     index = match[1]
-    body = text(outer.child_by_field_name("body"))
-    if (
-        re.search(r"\b(break|continue|return|throw)\b", body)
-        or len(re.findall(rf"\b{index}\b", body)) != 1
-    ):
-        return None
     cond = text(outer.child_by_field_name("condition"))
     limit = re.fullmatch(rf"{index}\s*<=\s*([A-Z][A-Z0-9_]*|[1-9]\d{{0,4}})", cond)
-    updates = outer.children_by_field_name("update")
-    if (
-        not limit
-        or len(updates) != 1
-        or text(updates[0]) not in {index + "++", "++" + index}
-    ):
+    if not limit:
         return None
     value = limit[1]
-    # A loop index can also be a retry number, day or page number.
-    hint = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", f"{index} {value} {note(outer)}")
-    if not re.search(
-        r"(?<![a-z])(?:part|partition|range|subrange|shard|bucket)s?(?![a-z])|区分|分割|サブレンジ",
-        hint,
-        re.IGNORECASE,
-    ):
-        return None
     if value.isdigit():
-        return int(value)
+        return index, value, int(value)
     constants = [
         m[1]
         for node in children(owner)
@@ -83,12 +66,40 @@ def partitions(outer, args, owner):
         )
     ]
     if len(constants) == 1 and len(re.findall(rf"\b{value}\b", text(owner))) == 2:
-        return int(constants[0])
+        return index, value, int(constants[0])
     return None
 
 
-def export_flow(write, owner):
+def partitions(outer, args, bounds):
+    from .java_names import text
+
+    if not bounds or not args:
+        return None
+    index, value, count = bounds
+    body = text(outer.child_by_field_name("body"))
+    updates = outer.children_by_field_name("update")
+    if (
+        text(args[-1]) != index
+        or re.search(r"\b(break|continue|return|throw)\b", body)
+        or len(re.findall(rf"\b{index}\b", body)) != 1
+        or len(updates) != 1
+        or text(updates[0]) not in {index + "++", "++" + index}
+    ):
+        return None
+    # A loop index can also be a retry number, day or page number.
+    hint = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", f"{index} {value} {note(outer)}")
+    if re.search(
+        r"(?<![a-z])(?:part|partition|range|subrange|shard|bucket)s?(?![a-z])|区分|分割|サブレンジ",
+        hint,
+        re.IGNORECASE,
+    ):
+        return count
+    return None
+
+
+def export_flow(write, owner, declared):
     from .java_names import children, line, text
+    from .main_flow import name
 
     stmt = write.parent
     if stmt.type != "expression_statement" or stmt.parent.type != "block":
@@ -111,7 +122,26 @@ def export_flow(write, owner):
             return None
         pending.extend(children(node))
     block = loop.parent
-    preceding = [n for n in children(block) if n.end_byte <= loop.start_byte]
+    # Only a direct sequence in the method or one bounded, initially
+    # nonempty loop. Do not promote a call under an unknown guard.
+    bounds = None
+    if block.parent.type != "method_declaration":
+        outer = block.parent
+        if (
+            outer.parent.type != "block"
+            or outer.parent.parent.type != "method_declaration"
+        ):
+            return None
+        bounds = _started_loop(outer, owner)
+        if not bounds or outer not in linear_statements(outer.parent):
+            return None
+    preceding = []
+    for stmt_before in linear_statements(block):
+        if stmt_before == loop:
+            break
+        preceding.append(stmt_before)
+    else:
+        return None
     # Allow intervening counters, never a reassignment or mutation of the list.
     var = text(loop.child_by_field_name("value"))
     if not re.fullmatch(r"[A-Za-z_]\w*", var):
@@ -133,6 +163,10 @@ def export_flow(write, owner):
     if (
         not query
         or query.type != "method_invocation"
+        # A matching local method may ignore a partition or do no I/O.
+        # Do not guess the receiver type from its spelling.
+        or name(query) in declared
+        or name(write) in declared
         or not re.fullmatch(
             r"(?:get|find|select|fetch|load|read|list)[A-Z]\w*",
             text(query.child_by_field_name("name")),
@@ -169,5 +203,5 @@ def export_flow(write, owner):
         output=output[1],
         query_line=line(query),
         dated=dated,
-        partitions=partitions(block.parent, args, owner),
+        partitions=partitions(block.parent, args, bounds),
     )

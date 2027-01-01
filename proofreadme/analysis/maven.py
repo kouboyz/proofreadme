@@ -1420,9 +1420,10 @@ def extract_maven(
     by_path = {
         name: p for name, p in models.items() if name not in snapshot.parent_contents
     }
+    builds = {path: p for path, p in by_path.items() if p.source.usage == "build"}
     by_ga = defaultdict(list)
     for name, item in models.items():
-        if name in by_path and item.source.usage == "build":
+        if name in builds:
             by_ga[item.gav.rsplit(":", 1)[0]].append(item)
         if name in by_path or item.gav in snapshot.external_boms:
             resolve_management(item)
@@ -1443,6 +1444,8 @@ def extract_maven(
         )
     resolve_imports(models, snapshot, out)
     sites = PomSites(snapshot)
+    # Two projects may share a group and artifact but have different versions.
+    local_candidates = by_ga.keys() if len(builds) > 1 else ()
     for module, project in by_path.items():
         src = project.source
         for reason, places in project.issues:
@@ -1481,7 +1484,7 @@ def extract_maven(
             )
         if src.usage == "build" and project.profiles.selected and safe(project.gav):
             out.profile_modules.add(module)
-        if plan := lifecycle(project, snapshot, by_ga.keys()):
+        if plan := lifecycle(project, snapshot, local_candidates):
             out.lifecycles.append(plan)
         out.settings.extend(sites.packaging(project))
         java_version(project, out, sites)
@@ -1546,7 +1549,6 @@ def extract_maven(
                 )
     _pending_modules(poms, by_path, out)
     out.settings.extend(sites.declarations(poms, out.issues))
-    builds = {path: p for path, p in by_path.items() if p.source.usage == "build"}
     artifacts = {path: p.gav.split(":")[1] for path, p in builds.items()}
     dependencies = {
         path: local_dependencies(p, by_ga, out) for path, p in builds.items()

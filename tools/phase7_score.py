@@ -70,6 +70,9 @@ def features(gold, store, audit, sections):
         if fact["fact_type"] == "endpoint":
             # These fixtures have fixed, independently reviewed handler locations.
             handlers = {
+                "create": (8, "作成"),
+                "update": (11, "更新"),
+                "confirm": (13, ""),
                 "cancel": (14, ""),
                 "removeGuest": (23, "削除"),
                 "removeNote": (32, "削除"),

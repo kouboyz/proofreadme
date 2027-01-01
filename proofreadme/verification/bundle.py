@@ -58,7 +58,7 @@ def read_bundle(root: Path, store: EvidenceStore) -> tuple[Audit, dict[str, str]
     # Decode the supplied shape only. The caller sets the required contract.
     kind = Audit
     if isinstance(raw, dict):
-        if raw.get("policy_version") == "verified-ai-1":
+        if raw.get("policy_version") == "verified-ai-2":
             if not has_evidence:
                 raise ValueError("missing AI evidence")
             kind = ProposedAudit

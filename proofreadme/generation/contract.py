@@ -118,7 +118,7 @@ class Audit(Record):
 
     @model_validator(mode="after")
     def versioned_fields(self) -> Self:
-        if self.policy_version in {"rules-2", "verified-ai-1"}:
+        if self.policy_version in {"rules-3", "verified-ai-2", "preview-ai-2"}:
             if (
                 self.template_version != "ja-2"
                 or self.module_status is None

@@ -46,11 +46,11 @@ def action(fact, ref):
 
 
 def concepts(members):
-    groups = {"get": [], "set": [], "constant": [], "operation": []}
+    groups = {"get": {}, "set": {}, "is": {}, "constant": {}, "operation": {}}
     for member in members:
         kind, label = meaning(member.name)
-        if label not in groups[kind]:
-            groups[kind].append(label)
+        if kind != "is" or member.predicate:
+            groups[kind].setdefault(label, member.line)
     return groups
 
 
@@ -98,12 +98,28 @@ def role_summary(facts, store, refs):
         names = concepts(store.public_members[fact.id])["get"]
         if not names:
             return None
-        labels.extend(names[:3])
+        labels.extend(list(names)[:3])
     return (
         prefix
         + "、".join(list(dict.fromkeys(labels))[:5])
         + "の取得に使う公開メソッドがあります。"
     )
+
+
+def accessor_example(owner, file, members):
+    """Link the entire short list only if each accessor has a known role."""
+    if len(members) > 3:
+        return None
+    endings = {"get": "取得", "set": "設定", "is": "判定"}
+    links = []
+    for member in members:
+        kind, label = meaning(member.name)
+        if kind not in endings or (kind == "is" and not member.predicate):
+            return None
+        link = f"[`{member.name}`](./{file}#L{member.line})"
+        links.append(f"{label}の{endings[kind]}（{link}）")
+    sentence = f"{owner} の公開メソッド例は、" + "、".join(links) + "です。"
+    return sentence if len(sentence) < 4096 else None
 
 
 def role_phrases(fact, ref, store):
@@ -150,30 +166,37 @@ def role_phrases(fact, ref, store):
     def join(names):
         return "・".join(names[:3])
 
+    # Link by role as well as label: isInputFile may precede getInputFile.
+    site = None
     if shared:
         clauses.append(join(shared) + "の取得と設定")
-    for key, ending in (("get", "の取得"), ("set", "の設定"), ("operation", "")):
-        names = [x for x in groups[key] if x not in shared]
+        site = min(groups[k][shared[0]] for k in ("get", "set"))
+    for key, ending in (
+        ("get", "の取得"),
+        ("set", "の設定"),
+        ("is", "の判定"),
+        ("operation", ""),
+    ):
+        names = [x for x in groups[key] if key not in {"get", "set"} or x not in shared]
         if names:
             clauses.append(join(names) + ending)
-    # Link to the declaration of the first concept actually described.
-    first = (
-        shared
-        or groups["get"]
-        or groups["set"]
-        or groups["operation"]
-        or groups["constant"]
-    )[0]
-    site = next(m for m in members if meaning(m.name)[1] == first)
-    label = f"{scope}[`{simple}`](./{ref.file}#L{site.line})"
+            site = site or groups[key][names[0]]
+    if not site:
+        site = next(iter(groups["constant"].values()), None)
+        if not site:
+            return []
+    label = f"{scope}[`{simple}`](./{ref.file}#L{site})"
     if not clauses:
-        names = join(groups["constant"])
+        names = join(list(groups["constant"]))
         return [
             f"{label} は{names}を定数として公開しています。",
             f"{label} には{names}の定数があります。",
         ]
     detail = "、".join(clauses)
-    return [
+    variants = [
         f"{label} は{detail}に使うメソッドを公開しています。",
         f"{label} には{detail}のためのメソッドがあります。",
     ]
+    if example := accessor_example(f"{scope}`{simple}`", ref.file, members):
+        variants.append(example)
+    return variants

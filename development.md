@@ -242,7 +242,7 @@ uv run ruff format --check .
 
 ### モジュール別の選定を再現する
 
-標準生成と `evaluate-generation` は[選定規則 `rules-2` と書式 `ja-2`](docs/generation.md#モジュールの選定と掲載率)を使います。
+標準生成と `evaluate-generation` は[選定規則 `rules-3` と書式 `ja-2`](docs/generation.md#モジュールの選定と掲載率)を使います。
 次のテストは5モジュールの作成順を逆にして全出力を照合し、入れ子の20モジュールでは
 掲載5件と全パスの索引を検査します。HTTP操作とJobの保護、テスト用の型、候補なし、上限超過、
 旧版の監査や改変したリンクの拒否も検査します。構文検査はテスト内で模擬します。
@@ -715,7 +715,9 @@ uv run python -m proofreadme decide-publication --input reports/input.json
 ハッシュが変わりました。さらに `reactor` では、ルートの `packaging` とルート・子3件の
 コンパイル対象を示す `settings` 5件を追加したため、ハッシュを更新しました。
 Maven の実行フェーズの出典 `lifecycles` も `api` の1件と `reactor` の3件が照合対象です。
-この追加による差分は両ケースの `store_digest` だけで、固定10件の判定入力と結果は従来どおりです。
+v0.5.0 では `library-many` の公開インターフェースからレコードへの参照を
+`signature_records` に追加したため、この 1 件の `store_digest` も更新しました。
+固定 10 件の判定入力と結果は従来どおりです。
 
 ```sh
 uv run python -m proofreadme evaluate-publication \
@@ -805,6 +807,32 @@ uv run pytest -q tests/test_publication_summary.py tests/test_publication.py
   一覧全体の形式エラーや入出力異常は 2、それ以外は 0 です。正解を省略した場合も判定できます。
   [Python API](proofreadme/publication_summary.py) では
   `summarize_publication(Path("targets.json"))` で同じ結果を取得できます。
+
+### 一覧の診断
+
+前の例の一覧に `--diagnostics` を指定すると、対象別の診断と集計に加えて、
+まず調べる項目を各対象に 1 件ずつ返します。省略時は従来の JSON 形式です。
+
+```sh
+uv run --offline proofreadme summarize-publication \
+  --manifest "$work/targets.json" \
+  --diagnostics > "$work/details.json" || test "$?" = 1
+uv run --offline pytest -q tests/test_publication_diagnostics.py
+```
+
+- `cases[].diagnostics.next_action` は `collect_ci_evidence`（実行記録の確認）、
+  `check_extraction`（解析漏れ）、`check_selection`（選定漏れ）などです。
+  `totals.diagnostics.next_actions` の合計は未判定を含む全入力件数です。
+  `continue_validation` も追加確認へ進む目安です。自動で再実行や反映は行いません。
+- `missing_sections` と `has_executed_tests` は検証が成立した場合に返します。
+  `unresolved` には解析で残った理由ごとの件数を示します。
+- 独立した正解で採点できた場合、`missing_analysis` と `missing_generation` は
+  必須機能の解析漏れと選定漏れの件数、`fact_errors` は誤記件数と採点対象の事実数を示します。
+  採点できなければ各値は `null` です。集計時は `score_failures`（未採点の理由）、
+  `unknown_required`（必須機能数が不明な対象数）、`modules_checked`（掲載率の確認対象数）も確認します。
+- `complete_with_errors` は採点で誤記が見つかった `COMPLETE` の件数、
+  `complete_unscored` は未採点の `COMPLETE` の件数です。判定条件は変わりません。
+  個別レビューが必要な件数の実測には、運用側が実際に行った確認の記録が別途必要です。
 
 ## Phase 5eのSpring Batchの名前解決
 
@@ -1365,6 +1393,127 @@ groupIdは先頭の2件が `io.helidon.applications`、残りの3件が `io.heli
 未解決の管理依存やBOMは別の診断として残り、公開判定の停止条件も変わりません。
 [合成テスト](tests/test_helidon_parents.py)では実物のPOMを使わず、途中の欠落・改変や
 宣言の取り違えで継承を保留し、古いスナップショットを拒否することを確かめます。
+
+### 1件のフィードバックを確認する
+
+`generate --feedback` はソース 1 件から診断を作成します。
+実機で使うときは[Codex 用の検証プロンプト](docs/codex-feedback.md)を参照してください。
+次の例は外部通信や実モデルを使いません。表示には `jq` を使います。
+
+```sh
+uv run --locked --offline pytest -q tests/test_feedback*.py
+mkdir -p reports
+work=$(mktemp -d "$PWD/reports/feedback.XXXXXXXX")
+uv run --locked --offline proofreadme generate --no-ai --feedback \
+  --repo fixtures/analysis/reactor/source \
+  --context fixtures/verification/reactor.json \
+  --output-dir "$work/bundle" > "$work/result.json"
+report=$(jq -r .feedback "$work/result.json")
+jq '{version, options, analysis, features, commands, ai}' "$report"
+jq -e '.features.shown == 4 and .features.modules.shown == 3 and
+  .commands.test.execution == "none" and .publication == "not_evaluated"' "$report"
+```
+
+`feedback` は生成物とは別の非公開一時ディレクトリの `feedback.json` を指します。
+`--output-dir` の指定時も同様です。検証用ディレクトリにコピーすると
+未許可ファイルとして拒否されます。通常の生成と同じく未解決があれば終了コードは 1 です。
+生成できない場合の終了コードは 2 で、診断が得られないことがあります。
+保存済みの証拠だけを使う `--evidence` は対象外です。
+
+#### feedback-1 の読み方
+
+- `version` と `policy` は CLI と選定規則の版です。`options` は指定の有無だけを示します。
+- `analysis` は未解決、除外した入力、危険な名前、追加のバッチ解析を分けて集計します。
+  `lifecycle_reasons` には、手順欄に理由が出ない場合も Maven の解析で判明した
+  制約を記録します。`null` は未測定、`other` は分類外です。同じ入力が重複するため合算しません。
+- `features` は検出した機能関連の事実を `detected`、候補にしなかった理由を
+  `filtered`、候補数を `eligible`、選定数を `selected`、主要機能欄の掲載数を
+  `shown` に記録します。`omissions` は候補のうち未掲載の理由別件数です。
+  掲載上限は `feature_limit`、独自書式に載らない場合は `template` です。
+  `modules` は該当モジュール数です。正解を用意するまで再現率と誤記件数は未評価です。
+- `features.items` の `position` は選定順を 1 から示します。
+  `ref` の `F3` は同じ生成の `evidence.json` の `facts[2]` を指します。
+  番号は実行ごとの参照です。比較には手元で出典の一致を確認します。
+- `architecture` は入口、直接呼び出し、値の受け渡しとモジュール間の出典
+  `module_citations` を数えます。図の矢印 1 本に出典が複数ある場合があります。
+- `commands` は手順の出典 `source`、対象モジュール数、手順欄の見送り理由と
+  CI の確認結果 `execution` を分けます。手順数は欄ごとに数え、同じ実行が両欄に
+  該当する場合もあります。`rendered` はその欄を出力したかを示します。
+- `ai` は選定、説明、構成の各段階で呼び出し・採用・却下・固定版に戻った理由を示します。
+  再生時の呼び出しは 0 回で、新しい採否は未評価です。
+- `missing` は標準の検証に必要な出典がない欄です。例では POM から手順を表示しても、
+  CI の裏付けがないためビルドとテストが残ります。`publication` は常に未評価です。
+
+診断には名称、パス、プロファイル名、コマンド本文、モデルへの送信内容や応答原文を
+保存しません。標準出力の JSON と README、証拠・監査記録は手元で扱ってください。
+
+### v0.5.0 の回帰テスト
+
+比較する各チェックアウトで次を実行します。生成先は版ごとに新しく作ります。
+`evaluate-generation` はその版の選定、`evaluate-benchmark` は旧規則の固定比較です。
+
+```sh
+uv sync --locked
+export UV_OFFLINE=1 UV_PYTHON_DOWNLOADS=never
+mkdir -p reports
+out=$(mktemp -d "$PWD/reports/coverage.XXXXXXXX")
+uv run proofreadme --version
+for dataset in fixtures fixtures/benchmark; do
+  name=${dataset##*/}
+  uv run proofreadme evaluate-generation --dataset "$dataset" \
+    --samples-dir "$out/$name" --output "$out/$name.json"
+  uv run proofreadme evaluate-generation --dataset "$dataset" \
+    --from-dir "$out/$name" --output "$out/$name-repeat.json"
+  cmp "$out/$name.json" "$out/$name-repeat.json"
+done
+```
+
+| 合成入力 | v0.4.6 の必須機能 | v0.5.0 の必須機能 |
+| --- | ---: | ---: |
+| 標準 5 件 | 9/10 | 9/10 |
+| 追加の API | 2/5 | 5/5 |
+| 追加のバッチ | 3/5 | 5/5 |
+| 追加のライブラリ | 2/5 | 5/5 |
+| 追加の複合構成 | 3/5 | 5/5 |
+| テスト用宣言だけの例 | 0/0 | 0/0 |
+
+手書き正解の合計は 19/30 から 29/30、候補のあるモジュールは延べ 14/15 から 15/15 です。
+バッチでは先頭の Job が主要機能から外れてもバッジの根拠に残るため、重複を除いた掲載事実は
+5 件から 6 件になります。複合構成の `mixed` は CSV 出力が引き続き解析漏れです。
+10 件は選定規則の開発に使った合成入力で、実プロジェクト全体の推定値には使えません。
+
+次の検査は v0.5.0 のチェックアウトで実行します。
+500 件の合成テストは構文検査を模擬し、異なるスナップショット、改変、生成失敗、
+不正な行と正解のない行を混ぜ、入力順を反転しても同じ集計になることを確認します。
+AI は合成応答を使います。最後のコマンドには[構文検査環境](#markdownと図の検査)が必要です。
+
+```sh
+uv run pytest -q tests/test_representative_features.py \
+  tests/test_benchmark_data.py \
+  tests/test_description_sources.py tests/test_publication_diagnostics.py
+PROOFREADME_REAL_SYNTAX=1 uv run pytest -q tests/test_java_semantics.py \
+  tests/test_line_warnings.py tests/test_export_scope.py
+```
+
+### v0.4.6 の回帰テスト
+
+```sh
+uv run --locked --offline pytest -q \
+  tests/test_export_scope.py tests/test_boolean_roles.py \
+  tests/test_local_examples.py tests/test_name_diagnostics.py
+PROOFREADME_REAL_SYNTAX=1 uv run --locked --offline pytest -q \
+  tests/test_export_scope.py tests/test_line_warnings.py
+```
+
+2 番目のコマンドでは[構文検査ツール](#markdownと図の検査)を使います。実モデルや対象の実行は不要です。
+合成 reactor の CI 記録と同じ `api` モジュールに、空の `main` から呼ばれない出力処理と、
+真偽値を返す `isInputFile` を別々に追加します。正しい説明なら `COMPLETE`、
+旧版の誤った文に差し替えれば `claim_mismatch` で `REJECT` になることを検査します。
+公開メソッドの正しい取得・設定の説明と、入口から直接呼ぶ補助メソッドの出典も確認します。
+
+Maven では `local` に依存の版だけを設定した例と外部の同名ライブラリを比較します。
+入力名のテストでは、空白を詰めて検出したマーカーを 1 件だけ集計し、
+元の名前や本文を保存せず、対象外にできる CSV の範囲も変わらないことを確認します。
 
 ### Java の主要機能と Maven の実行例を検証する
 
@@ -2253,7 +2402,7 @@ cmp "$work/first/README.md" "$work/again/README.md"
 ### 取得記録付き AI 提案の再検証
 
 標準書式で `generate --context ... --ai` を併用すると、
-直接のプレビューとは別の監査形式 `verified-ai-1` を作れます。生成時の AI 設定と
+直接のプレビューとは別の監査形式 `verified-ai-2` を作れます。生成時の AI 設定と
 送信先を事前に確認してください。生成しただけでは公開可否は未評価です。
 次は管理側の取得記録を `$ctx`、読み取り専用のソースを `$source` とした例です。
 
@@ -2281,6 +2430,10 @@ uv run --offline proofreadme verify-readme "$@" --from-dir "$work/proposal" \
 3. 組み直した全文、図、画像、指定があれば手書き領域を再検証し、
    静的版と同じ公開条件を適用します。採点や保存済み判定は使いません。
 
+公開メソッドの説明では、取得・設定・判定の各宣言行を示す候補も使えます。
+Ollama の要約が許可された文面と合わない場合、`unsupported_text` に記録し固定文に戻します。
+取得記録なしの標準 `generate --ai` は `ai-preview-2` で、公開判定の対象外です。
+保存したモデル応答を使う際も、以前の版と出典や選定が一致しない場合は新しく生成します。
 旧プレビューの `--replay` と `--reuse-selection` はこの形式に変換しません。
 独自書式には対応しません。実モデルを使わない再現には次の検査を実行します。
 
