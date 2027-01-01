@@ -28,6 +28,7 @@ from .java_names import (
     line,
     modifiers,
     qualified_name,
+    supertypes,
     text,
     type_declarations,
     type_parameters,
@@ -293,12 +294,52 @@ def spring_batch(
     unit.out.issue(unit.source.file, "unresolved_batch_builder", line(method))
 
 
+def signature_sites(unit: Unit, node: Node) -> dict[str, int]:
+    """Bare types on an interface, for ranking only. Keep no method text."""
+    if unit.incomplete_scope or supertypes(node) or unit.static_stars:
+        return {}
+    sites = {}
+    for method in children(node.child_by_field_name("body")):
+        if method.type != "method_declaration" or any(
+            mod.type in {"private", "static"} for mod in modifiers(method)
+        ):
+            continue
+        blocked = (
+            unit.local
+            | type_parameters(method)
+            | unit.imports.keys()
+            | unit.static_imports.keys()
+        )
+        for decl in [method, *children(method.child_by_field_name("parameters"))]:
+            typ = decl.child_by_field_name("type")
+            if (
+                decl.type not in {"method_declaration", "formal_parameter"}
+                or decl.child_by_field_name("dimensions")
+                or not typ
+                or typ.type != "type_identifier"
+            ):
+                continue
+            simple = text(typ)
+            name = unit.package + simple
+            if simple in blocked:
+                continue
+            scopes = [
+                scope for scope, _ in unit.types.get(name, ()) if scope in unit.scopes
+            ]
+            if scopes == [(unit.source.module, "production")]:
+                sites.setdefault(name, line(typ))
+                if len(sites) > 32:
+                    return {}
+    return sites
+
+
 def declarations(
     unit: Unit,
     root: Node,
     owners: dict,
     methods: BatchMethods,
     *,
+    signatures: dict[str, dict[str, int]],
     reliable_lexing: bool,
     boolean_scope: bool,
 ) -> None:
@@ -366,6 +407,12 @@ def declarations(
             and direct_declarations
             and node.type in {"class_declaration", "interface_declaration"}
         ):
+            if (
+                node.type == "interface_declaration"
+                and reliable_lexing
+                and (sites := signature_sites(member, node))
+            ):
+                signatures[fact.id] = sites
             # Boxed Boolean requires checking the enclosing type and visible peers.
             scope = (
                 member if boolean_scope and inherited and inherited.complete else None
@@ -429,6 +476,7 @@ def extract_java(
         and src.language == "Java"
         and ambiguous_lexing(snapshot.contents.get(src.file, ""))
     }
+    signatures = {}
     entries = EntryIndex(snapshot, units)
     for unit in units:
         root = parser.parse(snapshot.contents[unit.source.file].encode()).root_node
@@ -438,6 +486,7 @@ def extract_java(
             root,
             owners,
             methods,
+            signatures=signatures,
             reliable_lexing=reliable_lexing,
             boolean_scope=(
                 reliable_lexing
@@ -497,6 +546,23 @@ def extract_java(
         and src.usage == "production"
         and src.file not in indexed
     }
+    records = {
+        (f.module, f.object): f.id
+        for f in out.facts.values()
+        if f.relation == "declares_record"
+        and f.usage == "production"
+        and f.object not in snapshot.withheld_public_types
+        and f.object.rpartition(".")[2] not in unreadable
+    }
+    for owner, sites in signatures.items():
+        module = out.facts[owner].module
+        found = {
+            records[module, name]: site
+            for name, site in sites.items()
+            if (module, name) in records
+        }
+        if found:
+            out.signature_records[owner] = found
     public_files = {
         out.evidence[f.evidence_id].file
         for f in out.facts.values()
