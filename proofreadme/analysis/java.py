@@ -300,6 +300,7 @@ def declarations(
     methods: BatchMethods,
     *,
     reliable_lexing: bool,
+    boolean_scope: bool,
 ) -> None:
     direct_declarations = not root.has_error and (
         reliable_lexing or not ambiguous_lexing(text(root))
@@ -328,12 +329,13 @@ def declarations(
         if node.type not in TYPES:
             continue
         body = node.child_by_field_name("body")
+        inherited = unit.inherited(owner) if not unit.incomplete_scope else None
         member = replace(
             unit,
             local=unit.local
             | type_declarations(body).keys()
             | type_parameters(node)
-            | (unit.inherited(owner).names if not unit.incomplete_scope else set()),
+            | (inherited.names if inherited else set()),
         )
         fact = unit.out.add(
             src,
@@ -364,7 +366,13 @@ def declarations(
             and direct_declarations
             and node.type in {"class_declaration", "interface_declaration"}
         ):
-            if members := public_members(body, node.type == "interface_declaration"):
+            # Boxed Boolean requires checking the enclosing type and visible peers.
+            scope = (
+                member if boolean_scope and inherited and inherited.complete else None
+            )
+            if members := public_members(
+                body, node.type == "interface_declaration", scope
+            ):
                 unit.out.public_members[fact.id] = members
             if heading := title(node):
                 unit.out.java_titles[fact.id] = heading
@@ -431,6 +439,17 @@ def extract_java(
             owners,
             methods,
             reliable_lexing=reliable_lexing,
+            boolean_scope=(
+                reliable_lexing
+                and unit.scopes.isdisjoint(entries.missing)
+                and not {"Boolean", "java"} & snapshot.uncertain_java_names
+                and not {
+                    "java.lang.Boolean",
+                    unit.package + "Boolean",
+                    unit.package + "java",
+                }
+                & snapshot.withheld_public_types
+            ),
         )
         if reliable_lexing:
             entries.collect(unit, root)
@@ -446,7 +465,10 @@ def extract_java(
                 or text(node.child_by_field_name("name")) != entry.owner.split(".")[-1]
             ):
                 continue
-            for method in children(node.child_by_field_name("body")):
+            body = node.child_by_field_name("body")
+            if calls := file_calls(body, entry):
+                out.io_calls[entry.fact_id] = calls
+            for method in children(body):
                 if (
                     method.type != "method_declaration"
                     or not method.child_by_field_name("body")

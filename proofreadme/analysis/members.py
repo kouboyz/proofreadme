@@ -52,9 +52,7 @@ def meaning(name):
         return "operation", "終了処理"
     for prefix in ("get", "is", "set"):
         if name.startswith(prefix) and name[len(prefix) :] in PROPERTIES:
-            return ("set" if prefix == "set" else "get"), PROPERTIES[
-                name[len(prefix) :]
-            ]
+            return prefix, PROPERTIES[name[len(prefix) :]]
     if label := role(name):
         return "operation", label
     return None
@@ -63,15 +61,49 @@ def meaning(name):
 class Member(Record):
     name: str = Field(max_length=64)
     line: int = Field(ge=1)
+    # Older snapshots kept isXxx without checking the return type.
+    predicate: bool = Field(default=False, exclude_if=lambda value: not value)
 
     @model_validator(mode="after")
     def known(self):
-        if not meaning(self.name):
+        info = meaning(self.name)
+        if not info or (self.predicate and info[0] != "is"):
             raise ValueError("unknown public member")
         return self
 
 
-def public_members(body, interface):
+def return_type(method) -> str:
+    from .java_names import qualified_name, text
+
+    node = method.child_by_field_name("type")
+    # Ignore type-use annotations and comments between identifiers, without
+    # collapsing Boolean[] or a generic container into its element type.
+    if node and node.type == "scoped_type_identifier":
+        return qualified_name(node)
+    return text(node)
+
+
+def boolean_result(method, unit) -> bool:
+    from .java_names import type_parameters
+    from .main_flow import jdk
+
+    if method.child_by_field_name("dimensions"):
+        return False
+    result = return_type(method)
+    if result == "boolean":
+        return True
+    if (
+        unit is None
+        or result not in {"Boolean", "java.lang.Boolean"}
+        or result.partition(".")[0] in type_parameters(method)
+        or unit.static_stars
+        or unit.stars - {"java.lang", "java.io", "java.util", "java.nio.file"}
+    ):
+        return False
+    return jdk(unit, result, "java.lang.Boolean")
+
+
+def public_members(body, interface, unit):
     from .java_names import children, line, modifiers, text
 
     found = {}
@@ -100,16 +132,29 @@ def public_members(body, interface):
                 and text(p.child_by_field_name("name")) != "this"
                 for p in children(declaration.child_by_field_name("parameters"))
             )
-            if info[0] == "get" and (
-                count or text(declaration.child_by_field_name("type")) == "void"
-            ):
+            if info[0] == "is" and (count or not boolean_result(declaration, unit)):
                 continue
+            if info[0] == "get":
+                result = return_type(declaration)
+                # Only an initialization state is itself a boolean property.
+                if (
+                    count
+                    or result == "void"
+                    or (
+                        result in {"boolean", "Boolean", "java.lang.Boolean"}
+                        and name != "getInitialized"
+                    )
+                ):
+                    continue
             if (info[0] == "set" and count != 1) or (name == "close" and count):
                 continue
             found.setdefault(name, line(token))
     if found.keys() == {"close"}:
         return []
-    return [Member(name=n, line=found[n]) for n in list(found)[:16]]
+    return [
+        Member(name=n, line=found[n], predicate=n.startswith("is"))
+        for n in list(found)[:16]
+    ]
 
 
 # Only a short noun phrase in the first line of an attached Javadoc.

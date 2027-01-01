@@ -71,7 +71,7 @@ def entry_summary(store):
         edge = entry.transfers[0]
         first, last = (entry.calls[i] for i in (edge.source, edge.target))
         summary += f"`{first.owner}.{first.method}` の戻り値を `{last.owner}.{last.method}` に渡します。"
-    sites = [s for s in store.method_sites if s.entry_id == entry.id]
+    sites = _called_sites(store, entry)
     if sites and not entry.transfers:
         summary += (
             "メソッド名から、"
@@ -81,6 +81,17 @@ def entry_summary(store):
     return summary
 
 
+def _called_sites(store, entry):
+    direct = {
+        (call.method, call.line) for call in entry.calls if call.owner == entry.owner
+    }
+    return [
+        s
+        for s in store.method_sites
+        if s.entry_id == entry.id and (s.name, s.line) in direct
+    ]
+
+
 def entry_feature(fact, store):
     if fact.fact_type == "java_type" and any(
         entry.fact_id == fact.id for entry in store.entries
@@ -88,10 +99,17 @@ def entry_feature(fact, store):
         entry = next(e for e in store.entries if e.fact_id == fact.id)
         scope = f"`{fact.module}` の " if len(store.modules) > 1 else ""
         owner = f"{scope}`{fact.object}`"
-        sites = [s for s in store.method_sites if s.entry_id == entry.id]
+        sites = _called_sites(store, entry)
         if sites:
             return f"{owner} のメソッド名から推定した役割" + "".join(
                 f"\n  {role(site.name)}（`{site.name}`）。" for site in sites
+            )
+        names = [f"`{s.name}`" for s in store.method_sites if s.entry_id == entry.id]
+        if names:
+            return (
+                f"{owner} の `main` が処理の入口です。宣言されたメソッド名は"
+                + "、".join(names)
+                + "です。"
             )
         return f"{owner} の `main` が処理の入口です。"
     return None

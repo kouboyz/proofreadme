@@ -286,7 +286,8 @@ def build_request(
                 **(
                     {
                         "public_members": [
-                            m.model_dump() for m in store.public_members[c.fact_id]
+                            m.model_dump(include={"name", "line"})
+                            for m in store.public_members[c.fact_id]
                         ]
                     }
                     if c.fact_id in store.public_members
