@@ -198,25 +198,27 @@ def entry_target(path: PurePosixPath, info: os.stat_result) -> InputTarget:
     return "file"
 
 
-def excluded_csv(path: PurePosixPath, target: InputTarget) -> bool:
+def compact_test_csv(path: PurePosixPath, target: InputTarget) -> PurePosixPath | None:
     # A space between ordinary name components is the only exception. Never
     # open, traverse or export this single-link regular file.
-    return (
+    if (
         target == "csv"
         and path.parts[-4:-1] == ("src", "test", "data")
         and classify(path) == "test"
         and re.fullmatch(r"\w[\w.-]*(?: \w[\w.-]*)+\.csv", path.name) is not None
-        and safe(str(path))
-        and safe(str(path).replace(" ", ""))
-    )
+    ):
+        return path.with_name(path.name.replace(" ", ""))
+    return None
 
 
-def name_reason(path: PurePosixPath) -> str:
-    if CREDENTIAL.search(path.name):
+def name_reason(path: PurePosixPath, compact: PurePosixPath | None = None) -> str:
+    # Ignore permitted spacing for the marker checks, but measure the original path.
+    name = (compact or path).name
+    if CREDENTIAL.search(name):
         return "credential_marker"
-    if "token" in path.name.lower():
+    if "token" in name.lower():
         return "token_marker"
-    if not NAME.fullmatch(path.name):
+    if not NAME.fullmatch(name):
         return "characters"
     if len(str(path)) > MAX_VALUE:
         return "path_limit"
@@ -310,13 +312,14 @@ def scan(
             file=str(path.parent if unsafe else path), reason=reason, target=target
         )
         pending[path] = issue
-        if unsafe and excluded_csv(path, target):
+        compact = compact_test_csv(path, target) if unsafe else None
+        if compact is not None and safe(str(path)) and safe(str(compact)):
             excluded_inputs.append(issue)
         else:
             issues.append(issue)
             if unsafe:
                 counts = unsafe_names.setdefault(target, {})
-                category = name_reason(path)
+                category = name_reason(path, compact)
                 counts[category] = counts.get(category, 0) + 1
 
     def maven_settings(fd: int, directory: PurePosixPath, hidden: str) -> None:
