@@ -169,12 +169,15 @@ PY
 次の検査は外部の構文検査を模擬し、モデルやネットワークを使いません。
 
 ```sh
-uv run --locked --offline pytest -q tests/test_input_diagnostics.py \
+uv run --locked --offline pytest -q tests/test_scoped_names.py \
+  tests/test_input_diagnostics.py \
   tests/test_analysis_security.py tests/test_java_safety.py \
   tests/test_maven_production_sources.py tests/test_verification.py \
   tests/test_publication.py tests/test_publication_report.py
 ```
 
+- `tests/test_scoped_names.py` は、長い業務型名の宣言一致と不一致、テストデータを除外したときの
+  出力の同一性と取得記録の失効を検査します。リンク、本番ソース、認証情報を示す名前は保留します。
 - `src/test/data/sample 01.csv` は、単独の通常ファイルで名前の問題が単語間の半角空白だけなら
   読み込まずに対象外として記録します。同じ場所にリンク、FIFO、種別不明の項目や
   読めない Java ソースがあれば `REJECT` です。従来の安全性テストにあった `pipe.java` も
