@@ -169,7 +169,8 @@ PY
 次の検査は外部の構文検査を模擬し、モデルやネットワークを使いません。
 
 ```sh
-uv run --locked --offline pytest -q tests/test_scoped_names.py tests/test_input_diagnostics.py \
+uv run --locked --offline pytest -q tests/test_scoped_names.py \
+  tests/test_input_diagnostics.py \
   tests/test_analysis_security.py tests/test_java_safety.py \
   tests/test_maven_production_sources.py tests/test_verification.py \
   tests/test_publication.py tests/test_publication_report.py
