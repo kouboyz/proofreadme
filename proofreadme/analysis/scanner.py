@@ -211,6 +211,36 @@ def compact_test_csv(path: PurePosixPath, target: InputTarget) -> PurePosixPath 
     return None
 
 
+def fixture_candidate(path: PurePosixPath, target: InputTarget, owner: str) -> bool:
+    """Recognize only opaque non-source fixtures. Never open or export them."""
+    relative = path.relative_to(owner)
+    if (
+        len(str(path)) > MAX_VALUE
+        or CREDENTIAL.search(path.name)
+        or "token" in path.name.lower()
+        or not relative.is_relative_to("src/test")
+        or "src" in relative.parts[2:]
+        or "src" in PurePosixPath(owner).parts
+    ):
+        return False
+    if target == "file" and relative.is_relative_to("src/test/ita/input"):
+        return safe(str(path)) and bool(
+            re.fullmatch(r"~\$[A-Za-z0-9_]+\.xlsx", path.name)
+        )
+    if not 48 <= len(path.name) <= 96 or not re.fullmatch(
+        r"[a-zA-Z0-9]{1,40}(?:_[a-zA-Z0-9]{1,40}){4,20}", path.name
+    ):
+        return False
+    if target == "directory":
+        return any(
+            relative.is_relative_to("src/test/ita/" + folder)
+            for folder in ("data", "input", "expected")
+        )
+    return target == "file" and relative.parent == PurePosixPath(
+        "src/test/resources/definition"
+    )
+
+
 def name_reason(path: PurePosixPath, compact: PurePosixPath | None = None) -> str:
     # Ignore permitted spacing for the marker checks, but measure the original path.
     name = (compact or path).name
@@ -236,6 +266,7 @@ def scan(
     unsafe_names = {}
     # Keep an entry's actual path only until the Maven roots are known.
     pending: dict[PurePosixPath, Issue] = {}
+    blocked_names: dict[int, PurePosixPath] = {}
     directories = []
     paths = []
     withheld: dict[PurePosixPath, tuple[str | None, set[str] | None]] = {}
@@ -316,11 +347,9 @@ def scan(
         if compact is not None and safe(str(path)) and safe(str(compact)):
             excluded_inputs.append(issue)
         else:
-            issues.append(issue)
             if unsafe:
-                counts = unsafe_names.setdefault(target, {})
-                category = name_reason(path, compact)
-                counts[category] = counts.get(category, 0) + 1
+                blocked_names[len(issues)] = path
+            issues.append(issue)
 
     def maven_settings(fd: int, directory: PurePosixPath, hidden: str) -> None:
         # Probe only fixed names by descriptor. Their presence can change the
@@ -573,6 +602,30 @@ def scan(
     for path, issue in pending.items():
         if path not in withheld:
             assign(path, issue, None)
+    # Wait for module ownership and production source roots before relaxing
+    # diagnostics. Names, contents and descendants never enter the inventory.
+    ignored = set()
+    for index, path in blocked_names.items():
+        issue = issues[index]
+        owner = module_for(path, build_roots)
+        layout = snapshot.source_layouts.get(owner)
+        if (
+            issue.usage == "test"
+            and fixture_candidate(path, issue.target, owner)
+            and not (
+                layout and path.relative_to(owner).is_relative_to(layout.directory)
+            )
+        ):
+            ignored.add(index)
+            excluded_inputs.append(issue)
+            continue
+        counts = unsafe_names.setdefault(issue.target, {})
+        category = name_reason(path, compact_test_csv(path, issue.target))
+        counts[category] = counts.get(category, 0) + 1
+    if ignored:
+        issues[:] = [
+            issue for index, issue in enumerate(issues) if index not in ignored
+        ]
     # Withheld files may still disprove import uniqueness. Apply the same Maven
     # boundaries without adding their paths or contents to the exported inventory.
     for path, (content, public) in withheld.items():

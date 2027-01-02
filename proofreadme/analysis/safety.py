@@ -72,6 +72,21 @@ AUTH_CONTEXT = re.compile(
 )
 
 
+# Additional vocabulary only for long, structured names. Do not use it
+# to expand the set of permitted suffixes after an ambiguous Token.
+LONG_ROLES = {"Api", "Dao", "Dto", "Editor", "Mapper", "Validator", "Facade"}
+OPERATIONS = {
+    "Create",
+    "Update",
+    "Delete",
+    "Transfer",
+    "Payment",
+    "Refund",
+    "Import",
+    "Export",
+}
+
+
 def type_candidate(name: str) -> bool:
     """A bounded candidate still needs a matching declaration, even under tests."""
     if (
@@ -95,12 +110,17 @@ def type_candidate(name: str) -> bool:
     ):
         return False
     test = words[-1] in {"Test", "Tests"}
-    if len(name) >= 48 and (
-        len(set(words)) < 5
-        or not TYPE_ROLES.intersection(words)
-        or not (test or words[-1] in TYPE_ROLES)
-    ):
-        return False
+    if len(name) >= 48:
+        roles = TYPE_ROLES if "token" in name.lower() else TYPE_ROLES | LONG_ROLES
+        operation = (
+            "token" not in name.lower()
+            and len(set(words)) >= 6
+            and len(OPERATIONS.intersection(words)) >= 2
+        )
+        if len(set(words)) < 5 or not (
+            (roles.intersection(words) and (test or words[-1] in roles)) or operation
+        ):
+            return False
     if "token" not in name.lower():
         return True
 
@@ -113,6 +133,13 @@ def type_candidate(name: str) -> bool:
     index = words.index(word)
     suffix = words[index + 1 : -1 if test else None]
     prefix = words[:index]
+    if word == "Detoken":
+        return (
+            not prefix
+            and len(suffix) == 2
+            and suffix[0] in {"Brand", "Result", "Status", "Response", "Request"}
+            and suffix[1] in {"Category", "Division", "Type", "Code"}
+        )
     if word not in PARSER_WORDS and word != "Token":
         return False
     if not TYPE_ROLES.issuperset(suffix):
